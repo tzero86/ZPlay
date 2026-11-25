@@ -48,6 +48,7 @@ import 'package:zplay/services/metadata/metadata_service.dart';
 import 'package:zplay/widgets/common/card_focus_expansion.dart';
 import 'package:zplay/widgets/movie/movie_card.dart';
 
+import '../dpad/support/focus_probe.dart';
 import '../support/tv_nav_harness.dart';
 
 /// The window the television lays out against.
@@ -169,6 +170,12 @@ Finder _surface() => find.descendant(
 /// The copy's card half, which is what the panel hangs under.
 Finder _copyCard() => find.byKey(CardFocusExpansion.copyCardKey);
 
+/// The focus node the card built for the remote.
+FocusNode _focusCard(WidgetTester tester) => focusNodeOf(
+  tester,
+  find.descendant(of: find.byType(MovieCard), matching: find.byType(Text)).first,
+);
+
 /// Mounts [page], puts focus on its card the way the remote does - through the
 /// node the card itself built - and lets the pop open.
 Future<void> _open(WidgetTester tester, Widget page) async {
@@ -176,13 +183,7 @@ Future<void> _open(WidgetTester tester, Widget page) async {
   final card = find.byType(MovieCard);
   expect(card, findsOneWidget, reason: 'precondition: one card on this page');
 
-  final detector = find.descendant(
-    of: card,
-    matching: find.byType(FocusableActionDetector),
-  );
-  final node = tester.widget<FocusableActionDetector>(detector).focusNode;
-  expect(node, isNotNull, reason: 'precondition: the card is a D-pad target');
-  node!.requestFocus();
+  _focusCard(tester).requestFocus();
 
   // A fixed sequence of frames rather than `pumpAndSettle`: the synopsis
   // placeholder is an endless animation, so "settled" never arrives. Fourteen
@@ -414,14 +415,7 @@ void main() {
       );
       final before = tester.getRect(find.byType(MovieCard));
 
-      final detector = find.descendant(
-        of: find.byType(MovieCard),
-        matching: find.byType(FocusableActionDetector),
-      );
-      tester
-          .widget<FocusableActionDetector>(detector)
-          .focusNode!
-          .requestFocus();
+      _focusCard(tester).requestFocus();
       for (var i = 0; i < 14; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }

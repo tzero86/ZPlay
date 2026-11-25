@@ -30,6 +30,8 @@ import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/widgets/common/card_focus_expansion.dart';
 import 'package:zplay/widgets/movie/movie_card.dart';
 
+import '../dpad/support/focus_probe.dart';
+
 /// The rect [finder]'s render box actually paints at, with every paint
 /// transform on the way up applied. `WidgetController.getRect` reports the
 /// *layout* rect - exactly what must not move - while this reports what the
@@ -73,17 +75,6 @@ Finder _panelFacts() => find.descendant(
 );
 
 void main() {
-  // `onShowFocusHighlight` is only reported in the traditional highlight mode,
-  // which is what a D-pad television is. Force it so focus reads the same in a
-  // widget test as it does on the device.
-  setUp(() {
-    FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.alwaysTraditional;
-  });
-  tearDown(() {
-    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
-  });
-
   Movie movie(String id) => Movie(
     id: id,
     name: 'Title $id',
@@ -99,8 +90,8 @@ void main() {
   /// height to fill and lets its width come from its own content, which is the
   /// dimension a careless focus treatment actually inflates (a border or
   /// padding that appears on focus widens the card and re-flows the row).
-  Widget host({VoidCallback? onTap, double height = 340}) => MaterialApp(
-    home: Scaffold(
+  Widget host({VoidCallback? onTap, double height = 340}) => dpadHost(
+    Scaffold(
       body: Center(
         child: SizedBox(
           height: height,
@@ -122,13 +113,22 @@ void main() {
     ),
   );
 
-  /// Tab reaches the first card, arrowRight walks to the middle one - the same
+  /// The remote takes charge and lands on the first card.
+  Future<void> focusFirstCard(WidgetTester tester) async {
+    await enterRemoteMode(tester);
+    focusNodeOf(
+      tester,
+      find.descendant(of: find.byType(MovieCard).first, matching: find.byType(Text)).first,
+    ).requestFocus();
+    await tester.pump();
+  }
+
+  /// The remote lands on the first card, arrowRight walks to the middle one - the same
   /// keys a remote's D-pad sends - and lands the pop *mid-animation*: the copy
   /// mounts on the frame after focus lands, and its first animation tick comes
   /// after that.
   Future<void> focusMiddleCard(WidgetTester tester) async {
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
+    await focusFirstCard(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     await tester.pump();
@@ -401,10 +401,11 @@ void main() {
               (widget.decoration as BoxDecoration).border != null,
         ),
       ),
-      findsOneWidget,
+      findsNothing,
       reason:
-          'the popped card draws one edge - its focus ring - not a ring and '
-          'a box around the extra',
+          'the focus ring now comes from the root layer (FocusChrome), so the '
+          'copy itself draws no edge at all - in particular no box around the '
+          'extra',
     );
 
     // It hangs clear of the card's *painted* bottom edge (plus the clamp's
@@ -512,8 +513,7 @@ void main() {
           .first,
     );
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
+    await focusFirstCard(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     await tester.pump();

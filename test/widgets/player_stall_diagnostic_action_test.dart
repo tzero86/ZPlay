@@ -8,7 +8,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zplay/widgets/common/focusable_card.dart';
+import 'package:zplay/dpad/focus_chrome.dart';
 import 'package:zplay/widgets/player/player_loading_overlay.dart';
 
 import '../support/tv_nav_harness.dart';
@@ -65,13 +65,16 @@ void main() {
       ),
     );
 
+    await tester.pump(tvSettleStep); // the ring eases in
     expect(entry.hasPrimaryFocus, isTrue);
     expect(
-      tester
-          .widgetList<CardFocusRing>(find.byType(CardFocusRing))
-          .any((ring) => ring.focused),
+      find
+          .byType(FocusChrome)
+          .evaluate()
+          .any((e) => ((e.widget as FocusChrome).progress?.value ?? 0) > 0),
       isTrue,
     );
+    expect(focusedId(tester), 'Choose another source');
   });
 
   testWidgets('the action is absent when no handler is supplied', (

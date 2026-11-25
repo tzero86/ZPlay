@@ -27,28 +27,17 @@ import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/services/theme/design_tokens.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 
-/// The ring [CardFocusRing] paints, and only that: the accent ring. Every
-/// ordinary border and hairline on the page is 1 px, so the width separates the
-/// focus indicator from the surface's own outline.
-Finder _focusRings() => find.byWidgetPredicate(
-  (w) =>
-      w is DecoratedBox &&
-      w.decoration is BoxDecoration &&
-      ((w.decoration as BoxDecoration).border?.top.width ?? 0.0) > 1.0,
-);
+import '../dpad/support/focus_probe.dart';
 
 /// The focusable row whose title is [title].
 Finder _row(String title) =>
     find.ancestor(of: find.text(title), matching: find.byType(FocusableCard));
 
-/// The `FocusNode` a card installs. `FocusableActionDetector` passes its own
-/// node explicitly, so the outermost `Focus` inside the card is the card's.
-FocusNode _nodeOf(WidgetTester tester, Finder card) {
-  final focus = tester.widget<Focus>(
-    find.descendant(of: card, matching: find.byType(Focus)).first,
-  );
-  return focus.focusNode!;
-}
+/// The `FocusNode` the card's `FocusableWrapper` owns.
+FocusNode _nodeOf(WidgetTester tester, Finder card) => focusNodeOf(
+  tester,
+  find.descendant(of: card, matching: find.byType(Text)).first,
+);
 
 /// Walks down the page with the remote's own key until focus is on [row].
 ///
@@ -68,7 +57,6 @@ FocusNode _nodeOf(WidgetTester tester, Finder card) {
 /// back up from the bottom is what a person does about that, and it is the same
 /// claim being tested: the row is on a D-pad path.
 Future<void> _dpadToRow(WidgetTester tester, Finder row) async {
-  final rowRect = tester.getRect(row);
   final path = <String>[];
 
   Future<bool> walk(LogicalKeyboardKey key, Finder from) async {
@@ -76,10 +64,15 @@ Future<void> _dpadToRow(WidgetTester tester, Finder row) async {
     await tester.pump();
     for (var press = 0; press < 40; press++) {
       final focused = tester.binding.focusManager.primaryFocus;
-      if (_inside(rowRect, focused)) return true;
+      if (_inside(tester.getRect(row), focused)) {
+        // let the ring finish arriving
+        await tester.pump(const Duration(milliseconds: 300));
+        return true;
+      }
       path.add(_describe(focused));
       await tester.sendKeyEvent(key);
-      await tester.pump();
+      // The layer takes one move per ~100 ms, as a remote's auto-repeat does.
+      await tester.pump(const Duration(milliseconds: 250));
     }
     return false;
   }
@@ -128,19 +121,15 @@ Future<void> _pumpSettings(WidgetTester tester) async {
   DeviceProfile.debugSetTelevision(value: true);
   addTearDown(() => DeviceProfile.debugSetTelevision(value: false));
 
-  await tester.pumpWidget(const MaterialApp(home: SettingsPage()));
+  await tester.pumpWidget(dpadHost(const SettingsPage()));
   await tester.pump();
+  await enterRemoteMode(tester);
 }
 
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     ContentSettings.adultEnabled.value = false;
-    // A TV has no touch and no pointer, so a focus highlight is always drawn.
-    // Under the default `automatic` strategy the app starts in touch mode and
-    // `FocusableActionDetector` never reports the focus highlight at all.
-    FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.alwaysTraditional;
   });
 
   testWidgets('the adult-content toggle row rings and states its value', (
@@ -154,14 +143,14 @@ void main() {
 
     // Idle: the row carries its value, and nothing is drawn around it.
     expect(_valueText(tester, row, 'Off').style!.color, tokens.textMuted);
-    expect(find.descendant(of: row, matching: _focusRings()), findsNothing);
+    expect(ringShown(tester, row), isFalse);
     expect(_switchValue(tester, row), isFalse);
 
     await _dpadToRow(tester, row);
 
     expect(
-      find.descendant(of: row, matching: _focusRings()),
-      findsOneWidget,
+      ringShown(tester, row),
+      isTrue,
       reason: 'a remote on this row has to see where it is',
     );
     expect(
@@ -183,8 +172,8 @@ void main() {
       reason: 'the row has to say what it is now set to',
     );
     expect(
-      find.descendant(of: row, matching: _focusRings()),
-      findsOneWidget,
+      ringShown(tester, row),
+      isTrue,
       reason: 'changing the value must not drop the focus indicator',
     );
   });
@@ -225,8 +214,8 @@ void main() {
       await _dpadToRow(tester, row);
 
       expect(
-        find.descendant(of: row, matching: _focusRings()),
-        findsOneWidget,
+      ringShown(tester, row),
+      isTrue,
         reason: '$title does not mark focus',
       );
       expect(
@@ -250,8 +239,9 @@ void main() {
     DeviceProfile.debugSetTelevision(value: true);
     addTearDown(() => DeviceProfile.debugSetTelevision(value: false));
 
-    await tester.pumpWidget(const MaterialApp(home: SettingsPage()));
+    await tester.pumpWidget(dpadHost(const SettingsPage()));
     await tester.pump();
+    await enterRemoteMode(tester);
 
     // 'APP' names both a sidebar item and its section heading; only the sidebar
     // one is inside a card.

@@ -185,6 +185,8 @@ Widget _page(ScrollController controller) => SingleChildScrollView(
 /// rail forces a tight 176 x 307.58 either way); the only variable against
 /// the `MovieCard` run is whether `SizeTransition` ever mounts an extra.
 Widget _bareCard(Movie movie) => FocusableCard(
+  // a card with no action is not a focus target any more; MovieCard has one
+  onTap: () {},
   builder: (_, state) => CardFocusExpansion(
     focused: state.focused,
     expandedExtra: null,
@@ -265,14 +267,6 @@ void main() {
   // and lose every directional search in this file to the cards, and if one
   // ever won, the focus preconditions below would fail loudly. The television
   // shape comes from `pumpTelevision` and `tester.view`, not the platform.
-  setUp(() {
-    FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.alwaysTraditional;
-  });
-  tearDown(() {
-    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
-  });
-
   /// Sends [key] and settles fully: enough frames for focus to land, the copy
   /// to mount on the following frame, the pop's 320 ms growth (and the clamp
   /// displacement, which rides the same progress) to finish, any focus-driven
@@ -459,10 +453,11 @@ void main() {
       final card = _focusedCardRect();
       expect(
         card.right,
-        greaterThan(_window.width - 1.0),
+        // the D-pad layer follows a card in with a 12 dp margin: near the edge, not flush
+        greaterThan(_window.width - 13.0),
         reason:
             'precondition: this really is the rail\'s right-most card, '
-            'flush against the window edge (box right = ${card.right})',
+            'against the window edge (box right = ${card.right})',
       );
       final surface = tester.getSize(_surface().first);
       final unclampedRight = card.center.dx + surface.width / 2;

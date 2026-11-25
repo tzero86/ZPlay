@@ -15,14 +15,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/common/section_header.dart';
 
-void main() {
-  setUp(() {
-    FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.alwaysTraditional;
-  });
+import 'dpad/support/focus_probe.dart';
 
-  Widget host({int? count, VoidCallback? onSeeAll}) => MaterialApp(
-    home: Scaffold(
+void main() {
+  Widget host({int? count, VoidCallback? onSeeAll}) => dpadHost(
+    Scaffold(
       body: SectionHeader(
         title: 'Because you watched',
         count: count,
@@ -59,7 +56,11 @@ void main() {
       reason: 'See All must clear the comfortable minimum target',
     );
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await enterRemoteMode(tester);
+    focusNodeOf(
+      tester,
+      find.descendant(of: action, matching: find.byType(Text)).first,
+    ).requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump();

@@ -83,6 +83,7 @@ void main() {
       ),
     );
 
+    await tester.pump(tvSettleStep);
     expect(entry.hasPrimaryFocus, isTrue);
     expect(focusedId(tester), 'Find best source');
 
@@ -138,6 +139,7 @@ void main() {
   ) async {
     await pumpTelevision(tester, _overlay(entry: entry, onAction: (_) {}));
 
+    await tester.pump(tvSettleStep);
     expect(entry.hasPrimaryFocus, isTrue);
     expect(focusedId(tester), 'Choose another source');
     expect(find.text('Find best source'), findsNothing);

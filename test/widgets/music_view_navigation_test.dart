@@ -19,9 +19,11 @@ import 'package:zplay/pages/music/music_page.dart';
 import 'package:zplay/services/theme/app_theme_service.dart';
 import 'package:zplay/widgets/common/tab_strip.dart';
 
-Widget host() => MaterialApp(
+import '../dpad/support/focus_probe.dart';
+
+Widget host() => dpadHost(
+      const MusicPage(),
       theme: AppThemeService.createThemeData(AppThemeService.palettes.first),
-      home: const MusicPage(),
     );
 
 /// The focus node of the pill labelled [label] inside the switcher.
@@ -35,16 +37,7 @@ FocusNode pill(WidgetTester tester, String label) {
     of: find.byType(TabStrip<MusicView>),
     matching: find.text(label),
   );
-  FocusNode? node;
-  tester.element(text).visitAncestorElements((element) {
-    if (element.widget is Focus) {
-      node = (element.widget as Focus).focusNode;
-      return false;
-    }
-    return true;
-  });
-  expect(node, isNotNull, reason: 'the "$label" pill is not focusable');
-  return node!;
+  return focusNodeOf(tester, text);
 }
 
 void main() {
@@ -138,6 +131,7 @@ void main() {
   testWidgets('a remote can reach the views the pointer can', (tester) async {
     await tester.pumpWidget(host());
     await tester.pump();
+    await enterRemoteMode(tester);
 
     pill(tester, MusicView.library.label).requestFocus();
     await tester.pump();

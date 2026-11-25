@@ -18,6 +18,8 @@ import 'package:zplay/services/theme/design_tokens.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/common/segmented_tabs.dart';
 
+import 'dpad/support/focus_probe.dart';
+
 void main() {
   const options = <SegmentedTabOption<String>>[
     SegmentedTabOption(value: 'all', label: 'All', count: 412),
@@ -30,8 +32,8 @@ void main() {
     void Function(String) onSelected, {
     String? semanticsLabel,
   }) =>
-      MaterialApp(
-        home: Scaffold(
+      dpadHost(
+        Scaffold(
           body: Center(
             child: SizedBox(
               width: 360,
@@ -45,11 +47,6 @@ void main() {
           ),
         ),
       );
-
-  setUp(() {
-    FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.alwaysTraditional;
-  });
 
   /// The one accent-filled decoration: the selection indicator.
   Finder indicator(WidgetTester tester) {
@@ -70,14 +67,18 @@ void main() {
     expect(find.byType(FocusableCard), findsNWidgets(options.length),
         reason: 'segments must be built on the focus primitive');
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await enterRemoteMode(tester);
+    focusNodeOf(
+      tester,
+      find.descendant(of: find.byType(FocusableCard).first, matching: find.byType(Text)).first,
+    ).requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump();
     expect(picked, ['all'], reason: 'select is the Android TV centre key');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     expect(picked, ['all', 'movies'], reason: 'arrowRight must traverse');

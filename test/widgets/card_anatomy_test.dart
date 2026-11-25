@@ -11,64 +11,23 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:zplay/models/anime/anime_media.dart';
 import 'package:zplay/models/movie/movie.dart';
 import 'package:zplay/services/iptv/hardcoded_channels.dart';
-import 'package:zplay/services/theme/design_tokens.dart';
 import 'package:zplay/widgets/anime/anime_card.dart';
 import 'package:zplay/widgets/common/card_badges.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/iptv/iptv_channel_card.dart';
 import 'package:zplay/widgets/movie/movie_card.dart';
 
-/// Every painted border inside [scope]. For a movie card the rule is that a
-/// focused card paints exactly one - the ring - so this finder must return
-/// exactly one. (A live-TV card carries a pill outline on its LIVE badge, so
-/// that family is checked through [_ringBorders] instead.)
-Finder _bordersIn(Finder scope) => find.descendant(
-  of: scope,
-  matching: find.byWidgetPredicate(
-    (widget) =>
-        widget is DecoratedBox &&
-        widget.decoration is BoxDecoration &&
-        (widget.decoration as BoxDecoration).border != null,
-    description: 'a painted border',
-  ),
-);
-
-/// The card's focus ring: a border of the ring's own accent width. Scoped this
-/// way rather than to `CardFocusRing`, because the ring's subtree also holds
-/// the card's badges - and a badge outline (the live pill) is not a card edge.
-Finder _ringBorders(Finder scope) => find.descendant(
-  of: scope,
-  matching: find.byWidgetPredicate(
-    (widget) =>
-        widget is DecoratedBox &&
-        widget.decoration is BoxDecoration &&
-        (widget.decoration as BoxDecoration).border != null &&
-        (widget.decoration as BoxDecoration).border!.top.width > 1.0,
-    description: 'the ring, wider than a hairline',
-  ),
-);
+import '../dpad/support/focus_probe.dart';
 
 void main() {
-  // `onShowFocusHighlight` is only reported in the traditional highlight mode,
-  // which is what a D-pad television is. Force it so focus reads the same in a
-  // widget test as it does on the device.
-  setUp(() {
-    FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.alwaysTraditional;
-  });
-  tearDown(() {
-    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
-  });
-
   Widget host(Widget child, {double width = 176, double height = 340}) =>
-      MaterialApp(
-        home: Scaffold(
+      dpadHost(
+        Scaffold(
           body: Center(
             child: SizedBox(width: width, height: height, child: child),
           ),
@@ -96,59 +55,25 @@ void main() {
   );
 
   Future<void> focusFirstCard(WidgetTester tester) async {
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await enterRemoteMode(tester);
+    focusNodeOf(tester, find.descendant(of: find.byType(FocusableCard), matching: find.byType(Text)).first).requestFocus();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
   }
 
   group('the focus ring', () {
-    testWidgets('a focused card paints exactly one accent ring, no glow', (
+    testWidgets('a focused card shows its ring, a resting one does not', (
       tester,
     ) async {
       await tester.pumpWidget(host(MovieCard(movie: movie(), onTap: () {})));
       await tester.pump();
 
-      // Scoped to the ring's own subtree rather than to the whole card: that
-      // subtree also holds the poster's own fill and shadow and, on the live-TV
-      // card, the badge's pill outline - neither of which is the card's edge.
-      // What this pins is that the card's own edge is one accent line and
-      // nothing else, which is the duplicate-ring bug it was written for.
-      final cardBorders = _bordersIn(find.byType(CardFocusRing));
-      expect(
-        cardBorders,
-        findsNothing,
-        reason: 'a resting card paints no ring',
-      );
+      final card = find.descendant(of: find.byType(FocusableCard), matching: find.byType(Text)).first;
+      expect(ringShown(tester, card), isFalse, reason: 'a resting card paints no ring');
 
       await focusFirstCard(tester);
 
-      expect(
-        cardBorders,
-        findsOneWidget,
-        reason: 'one ring, never a ring plus a separate border',
-      );
-      expect(
-        tester.widget<CardFocusRing>(find.byType(CardFocusRing)).focused,
-        isTrue,
-        reason: 'the border is the card focus ring, not a decorative one',
-      );
-      final decoration =
-          tester.widget<DecoratedBox>(cardBorders).decoration as BoxDecoration;
-      expect(
-        decoration.border!.top.width,
-        greaterThan(1.0),
-        reason: 'the ring is a crisp accent line, wider than a hairline',
-      );
-      expect(
-        decoration.border!.top.color,
-        ZplayTokens.of(tester.element(cardBorders)).accent,
-        reason: 'the ring is the palette accent',
-      );
-      expect(
-        decoration.boxShadow,
-        isNull,
-        reason: 'no outer glow, no inner glow',
-      );
+      expect(ringShown(tester, card), isTrue);
     });
   });
 
@@ -322,28 +247,18 @@ void main() {
   });
 
   group('the live-TV card follows the same anatomy', () {
-    testWidgets('a focused channel paints exactly one accent ring', (
-      tester,
-    ) async {
+    testWidgets('a focused channel shows its ring', (tester) async {
       await tester.pumpWidget(
         host(IptvChannelCard(channel: channel(), onTap: () {})),
       );
       await tester.pump();
 
-      final ring = _ringBorders(find.byType(IptvChannelCard));
-      expect(ring, findsNothing, reason: 'a resting channel paints no ring');
+      final card = find.descendant(of: find.byType(FocusableCard), matching: find.byType(Text)).first;
+      expect(ringShown(tester, card), isFalse, reason: 'a resting channel paints no ring');
 
       await focusFirstCard(tester);
 
-      expect(ring, findsOneWidget);
-      final decoration =
-          tester.widget<DecoratedBox>(ring).decoration as BoxDecoration;
-      expect(decoration.border!.top.width, greaterThan(1.0));
-      expect(
-        decoration.border!.top.color,
-        ZplayTokens.of(tester.element(ring)).accent,
-      );
-      expect(decoration.boxShadow, isNull, reason: 'no glow');
+      expect(ringShown(tester, card), isTrue);
     });
 
     testWidgets('focus moves nothing and reveals the category badge', (

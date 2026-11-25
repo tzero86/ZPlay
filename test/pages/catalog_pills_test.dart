@@ -34,12 +34,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:zplay/dpad/focus_chrome.dart';
 import 'package:zplay/models/addon/addon.dart';
 import 'package:zplay/models/movie/movie_section.dart';
 import 'package:zplay/pages/catalog/catalog_page.dart';
 import 'package:zplay/services/metadata/metadata_service.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 
+import '../dpad/support/focus_probe.dart';
 import '../support/tv_nav_harness.dart';
 
 /// Enough genres that the row is wider than the 960 dp canvas, so the reveal
@@ -83,9 +85,6 @@ Finder _pill(String label) => find.ancestor(
       matching: find.byType(FocusableCard),
     );
 
-Finder _pillRing(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(CardFocusRing));
-
 /// The pill row's scroll view, found through a pill so nothing else on the page
 /// can match: there is exactly one, and it is the row's viewport.
 Finder _pillScrollView() => find.ancestor(
@@ -93,26 +92,24 @@ Finder _pillScrollView() => find.ancestor(
       matching: find.byType(ListView),
     );
 
-/// The ring [CardFocusRing] paints, and only that: the 3 dp accent border. Every
-/// ordinary border on a pill is a 1 dp hairline, so the width separates the
-/// focus indicator from the pill's own edge.
-Finder _ringBorder(String label) => find.descendant(
-      of: _pillRing(label),
-      matching: find.byWidgetPredicate(
-        (w) =>
-            w is DecoratedBox &&
-            w.decoration is BoxDecoration &&
-            (w.decoration as BoxDecoration).border is Border &&
-            ((w.decoration as BoxDecoration).border as Border).top.width == 3,
-      ),
-    );
+/// Whether the pill's focus ring is up: the root layer's `FocusChrome` around it.
+bool _ringDrawn(WidgetTester tester, String label) =>
+    ringShown(tester, _pill(label));
 
-bool _ringDrawn(String label) =>
-    _ringBorder(label).evaluate().isNotEmpty;
-
+/// The colour the pill's ring is drawn in (it must be up).
 Color _ringColour(WidgetTester tester, String label) {
-  final box = tester.widget<DecoratedBox>(_ringBorder(label).first);
-  return (((box.decoration as BoxDecoration).border as Border).top.color);
+  final chromes = <FocusChrome>[];
+  _pill(label).evaluate().first.visitAncestorElements((e) {
+    if (e.widget is FocusChrome) chromes.add(e.widget as FocusChrome);
+    return true;
+  });
+  void down(Element e) {
+    if (e.widget is FocusChrome) chromes.add(e.widget as FocusChrome);
+    e.visitChildElements(down);
+  }
+
+  down(_pill(label).evaluate().first);
+  return chromes.firstWhere((c) => (c.progress?.value ?? 0) > 0).color;
 }
 
 /// The pill's fill, or null when the pill is not in the tree - a list only
@@ -138,14 +135,10 @@ Color _pillFill(WidgetTester tester, String label) {
 /// read off the card the pill built, so the assertion is about the pill the user
 /// is on rather than about a node this test invented.
 Future<void> _focusPill(WidgetTester tester, String label) async {
-  final detector = find.descendant(
-    of: _pill(label),
-    matching: find.byType(FocusableActionDetector),
-  );
-  final node = tester.widget<FocusableActionDetector>(detector).focusNode;
-  expect(node, isNotNull, reason: 'a pill has to be reachable by a remote');
-  node!.requestFocus();
+  final node = focusNodeOf(tester, _pill(label));
+  node.requestFocus();
   await tester.pump();
+  await tester.pump(const Duration(milliseconds: 200)); // the ring eases in
 }
 
 /// Mounts the page and lets the catalog load land. No `pumpAndSettle`: the
@@ -187,14 +180,14 @@ void main() {
       // selection fill is not a focus indicator.
       expect(_pillFill(tester, 'All'), isNot(_pillFill(tester, 'Action')),
           reason: 'a selected pill is a fill, and it has to be visible');
-      expect(_ringDrawn('All'), isFalse);
+      expect(_ringDrawn(tester, 'All'), isFalse);
 
       final before = tester.getRect(_pill('Action'));
       await _focusPill(tester, 'Action');
 
-      expect(_ringDrawn('Action'), isTrue,
+      expect(_ringDrawn(tester, 'Action'), isTrue,
           reason: 'the pill the remote is on must draw the ring');
-      expect(_ringDrawn('All'), isFalse,
+      expect(_ringDrawn(tester, 'All'), isFalse,
           reason: 'selection is not focus');
       expect(tester.getRect(_pill('Action')), before,
           reason: 'the ring is painted over the pill\'s own edge: focus must '
@@ -206,7 +199,7 @@ void main() {
       await _mount(tester);
       await _focusPill(tester, 'All');
 
-      expect(_ringDrawn('All'), isTrue,
+      expect(_ringDrawn(tester, 'All'), isTrue,
           reason: 'focus is still painted on the selected pill');
 
       // Drawn is not the same as visible: an accent ring around an accent fill
@@ -248,7 +241,7 @@ void main() {
           reason: 'the rest of the row has to still be there to compare');
       expect(others, isNot(contains(selected)),
           reason: 'exactly one pill carries the applied filter');
-      expect(_ringDrawn('Drama'), isTrue,
+      expect(_ringDrawn(tester, 'Drama'), isTrue,
           reason: 'applying a filter must not cost the user the focus ring: '
               'the remote is still on that pill');
 
@@ -289,6 +282,9 @@ void main() {
       // passes the pills that were already visible.
       for (var i = 0; i < _genres.length && focusedId(tester) != _lastPill; i++) {
         await pressDpad(tester, LogicalKeyboardKey.arrowRight, step: 'row$i');
+        // let the reveal scroll finish: a press that lands while the row is still
+        // gliding does not step (and a pill still off screen has no label yet)
+        await tester.pump(const Duration(milliseconds: 300));
       }
       expect(focusedId(tester), _lastPill, reason: 'the row has to reach its end');
 

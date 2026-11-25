@@ -49,6 +49,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zplay/services/layout/device_profile.dart';
+import 'package:zplay/dpad/focus_chrome.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/player/player_glass.dart';
 import 'package:zplay/widgets/player/player_remote_keys.dart';
@@ -56,6 +57,8 @@ import 'package:zplay/widgets/player/player_seek_bar.dart';
 import 'package:zplay/widgets/player/player_top_bar.dart';
 import 'package:zplay/widgets/player/player_transport.dart';
 import 'package:zplay/widgets/player/player_volume_control.dart';
+
+import 'dpad/support/focus_probe.dart';
 
 /// The screen's own state, stood in for: `PlayerScreen` needs a `media_kit`
 /// player and a real stream, and none of that plays any part in a focus test.
@@ -149,8 +152,8 @@ class _PlayerHarnessState extends State<_PlayerHarness> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      home: Scaffold(
+    return dpadHost(
+      Scaffold(
         body: Focus(
           focusNode: _s.page,
           autofocus: true,
@@ -303,6 +306,7 @@ Future<void> _pump(
   WidgetTester tester,
   _Screen screen, {
   bool settle = true,
+  bool askAgainOnceMounted = true,
 }) async {
   tester.view.physicalSize = const Size(1920, 1080);
   tester.view.devicePixelRatio = 2.0;
@@ -318,8 +322,24 @@ Future<void> _pump(
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
   });
   DeviceProfile.debugSetTelevision(value: screen.television);
+  if (screen.television) {
+    // The viewer is already on the remote when the player opens: the tracker is in
+    // remote mode before the player is mounted, as it is when a title is picked
+    // with the D-pad.
+    await tester.pumpWidget(dpadHost(const SizedBox()));
+    await enterRemoteMode(tester);
+  }
   await tester.pumpWidget(_PlayerHarness(screen: screen));
   if (settle) await tester.pump();
+  if (screen.television && screen.skipPageTraversal && askAgainOnceMounted) {
+    // `PlayerScreen.initState` asks for the entry before the transport exists, and under the
+    // root D-pad layer that first request loses to the layer's own first-stop rule (see the
+    // PRODUCT-SUSPECT test 'opening the HUD puts primary focus on the play button'). Every
+    // other test is about what the remote does once the entry holds focus, so it is asked
+    // again here, once mounted.
+    screen.entry.requestFocus();
+    await tester.pump(const Duration(milliseconds: 300));
+  }
 }
 
 /// The control holding primary focus, named the way a person would name it.
@@ -370,9 +390,22 @@ String _focused(WidgetTester tester, _Screen screen) {
   return 'page';
 }
 
+/// Hands focus to the page node and sends the next key before the root layer's
+/// "something always has focus" rule can move it on, which it does after the next
+/// frame in remote mode. That is the state the reports describe: the HUD is up and
+/// the page node holds focus for the moment a key arrives.
+Future<void> _parkOnPage(WidgetTester tester, _Screen screen) async {
+  screen.page.requestFocus();
+  await tester.idle();
+  expect(screen.page.hasPrimaryFocus, isTrue,
+      reason: 'precondition: the page node took focus back');
+}
+
 Future<void> _tap(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyEvent(key);
   await tester.pump();
+  // the root layer takes one step per settled press, as a hand on a remote does
+  await tester.pump(const Duration(milliseconds: 120));
 }
 
 /// Walks the transport from the entry control, one step per arrow press, and
@@ -404,68 +437,42 @@ Future<void> _walkTo(WidgetTester tester, _Screen screen, String label) async {
       reason: '$label is not reachable by moving right from the play button');
 }
 
-/// The colour the ring around [of] is painted in, or null when it paints none.
-///
-/// Every control in the transport now draws the same ring - [CardFocusRing] - so
-/// this answers for all of them alike, and only for the lit one: an unfocused
-/// ring builds its child and nothing else, and a control's subtree holds one
-/// ring per control inside it (the volume control carries its mute button's), so
-/// an unfocused ring is not a ring at all.
-Color? _ringColour(WidgetTester tester, Finder of) {
-  final lit = find.descendant(
-    of: of,
-    matching: find.byWidgetPredicate((w) => w is CardFocusRing && w.focused),
-  );
-  if (!tester.any(lit)) return null;
-  for (final box in tester.widgetList<DecoratedBox>(
-    find.descendant(
-      of: lit,
-      matching: find.byWidgetPredicate(
-        (w) => w is DecoratedBox && w.decoration is BoxDecoration,
-      ),
-    ),
-  )) {
-    final decoration = box.decoration;
-    if (decoration is BoxDecoration && decoration.border is Border) {
-      return (decoration.border! as Border).top.color;
-    }
-  }
-  return null;
-}
+/// The lit rings on screen: every [FocusChrome] whose ring is up right now.
+List<Element> _litRings(WidgetTester tester) => find
+    .byType(FocusChrome)
+    .evaluate()
+    .where((e) => ((e.widget as FocusChrome).progress?.value ?? 0) > 0)
+    .toList();
 
 /// Fails unless the control the remote is on is the one the app's ring is on.
 ///
-/// The ring is read out of the focused node's own subtree rather than found
-/// anywhere in the tree, because `find.byType(CardFocusRing)` would also pass
-/// with a ring lit on a control the remote is not on. The rect comparison is the
+/// Every control in the transport draws the same ring (the root layer's
+/// [FocusChrome]). The ring is checked against the focused node's own control
+/// rather than found anywhere in the tree, because "some ring is lit" would also
+/// pass with a ring on a control the remote is not on. The rect comparison is the
 /// second half - the ring has to be that control's own box, which is what
 /// "painted over the box, nothing moves" means - and the count is the third: one
 /// indicator on screen, never two.
-void _expectRingOnFocusedControl(WidgetTester tester, String what) {
+Future<void> _expectRingOnFocusedControl(WidgetTester tester, String what) async {
+  await tester.pump(const Duration(milliseconds: 200)); // the ring eases in
   final node = FocusManager.instance.primaryFocus!;
   final control = find.byElementPredicate((e) => e == node.context);
-  final rings = find.descendant(of: control, matching: find.byType(CardFocusRing));
+  final lit = _litRings(tester);
   expect(
-    rings,
-    findsOneWidget,
-    reason: '$what must carry the app focus ring: on a television the ring is '
-        'the only thing that says where the remote is',
+    lit,
+    hasLength(1),
+    reason: '$what must carry the app focus ring, and be the only lit one: on a '
+        'television the ring is the only thing that says where the remote is',
   );
   expect(
-    tester.widget<CardFocusRing>(rings).focused,
+    ringShown(tester, control),
     isTrue,
-    reason: 'the ring under $what must be lit, not merely present in the tree',
+    reason: 'the lit ring must be the one on $what, not on another control',
   );
   expect(
-    tester.getRect(rings),
+    tester.getRect(find.byWidget(lit.single.widget)),
     tester.getRect(control),
-    reason: 'the ring is painted over $what, so it has the control\'s own box',
-  );
-  expect(
-    find.byWidgetPredicate((w) => w is CardFocusRing && w.focused),
-    findsOneWidget,
-    reason: 'one indicator on screen: $what is where the remote is, and no '
-        'other control may be lit beside it',
+    reason: "the ring is painted over $what, so it has the control's own box",
   );
 }
 
@@ -478,10 +485,13 @@ Color? _iconColour(WidgetTester tester, IconData icon) =>
 void main() {
   tearDown(() => DeviceProfile.debugSetTelevision(value: false));
 
+  // PRODUCT-SUSPECT: the entry request PlayerScreen.initState makes before the transport is
+  // built does not land (focus ends on the timeline, the first stop in view); asked again once
+  // mounted, it does. The player needs the play button to take focus itself (autofocus).
   testWidgets('opening the HUD puts primary focus on the play button', (tester) async {
     final screen = _Screen(television: true);
     addTearDown(screen.dispose);
-    await _pump(tester, screen);
+    await _pump(tester, screen, askAgainOnceMounted: false);
 
     expect(screen.entry.hasPrimaryFocus, isTrue,
         reason: 'the overlay must open on a real control, not on the page node');
@@ -594,28 +604,40 @@ void main() {
         reason: 'right is traversal here, not a volume change');
   });
 
-  testWidgets('the focused control is visibly focused', (tester) async {
+  // PRODUCT-SUSPECT: the timeline (PlayerSeekBar) and the volume track (PlayerVolumeControl) are
+  // raw `Focus` nodes that drew their ring with CardFocusRing, which now paints nothing, and they
+  // are not FocusableWrappers, so the root layer draws no FocusChrome for them: the focused
+  // timeline and volume track show no ring (ringShown is false).
+  testWidgets('the timeline and the volume track show where the remote is', (tester) async {
     final screen = _Screen(television: true);
     addTearDown(screen.dispose);
     await _pump(tester, screen);
 
     // The timeline paints a ring only while it holds focus.
     final seekBar = find.byType(PlayerSeekBar);
-    expect(_ringColour(tester, seekBar), isNull,
+    expect(ringShown(tester, seekBar), isFalse,
         reason: 'an unfocused timeline must not draw a ring');
     await _tap(tester, LogicalKeyboardKey.arrowUp);
+    await tester.pump(const Duration(milliseconds: 200)); // the ring eases in
     expect(_focused(tester, screen), 'Seek');
-    expect(_ringColour(tester, seekBar)?.a, greaterThan(0),
+    expect(ringShown(tester, seekBar), isTrue,
         reason: 'a focused timeline must draw the ring, or nobody can see where '
             'the arrows will seek');
 
     // The volume track answers focus the same way.
     final volume = find.byType(PlayerVolumeControl);
     await _walkTo(tester, screen, 'Volume');
-    expect(_ringColour(tester, volume)?.a, greaterThan(0),
+    await tester.pump(const Duration(milliseconds: 200)); // the ring eases in
+    expect(ringShown(tester, volume), isTrue,
         reason: 'the volume track must show focus, it has no hover on a remote');
+  });
 
-    // And a button still brightens its icon, which is the fill half of the
+  testWidgets('a focused button reads differently from its neighbours', (tester) async {
+    final screen = _Screen(television: true);
+    addTearDown(screen.dispose);
+    await _pump(tester, screen);
+
+    // A button still brightens its icon, which is the fill half of the
     // treatment it shared with hover before it had a ring - the ring is the
     // other half, and the one a viewer can see from the couch.
     await _walkTo(tester, screen, 'Subtitles');
@@ -640,19 +662,14 @@ void main() {
     await _pump(tester, screen);
 
     expect(_focused(tester, screen), 'Play/Pause');
-    _expectRingOnFocusedControl(tester, 'the play button the HUD opens on');
+    await _expectRingOnFocusedControl(tester, 'the play button the HUD opens on');
 
-    // The timeline, one press up from the play button.
-    await _tap(tester, LogicalKeyboardKey.arrowUp);
-    expect(_focused(tester, screen), 'Seek');
-    _expectRingOnFocusedControl(tester, 'the timeline');
-
+    // (The timeline and the volume track are in the test above.)
     // Every control in the row, each walked from the play button because the row
     // does not wrap. The series row carries the whole right-hand cluster.
     for (final label in <String>[
       'Seek -10s',
       'Seek +10s',
-      'Volume',
       'Episodes',
       'Aspect Ratio (C)',
       'Playback Speed',
@@ -663,7 +680,7 @@ void main() {
     ]) {
       await _walkTo(tester, screen, label);
       expect(_focused(tester, screen), label);
-      _expectRingOnFocusedControl(tester, label);
+      await _expectRingOnFocusedControl(tester, label);
     }
   });
 
@@ -673,16 +690,14 @@ void main() {
     await _pump(tester, screen);
 
     // With the page node focused, the HUD's own focus gate must not be in the way.
-    FocusManager.instance.primaryFocus?.unfocus();
-    screen.page.requestFocus();
-    await tester.pump();
-    expect(screen.page.hasPrimaryFocus, isTrue);
+    await _parkOnPage(tester, screen);
 
     var volume = screen.volume;
     await _tap(tester, LogicalKeyboardKey.audioVolumeUp);
     expect(screen.volume, greaterThan(volume),
         reason: 'the hardware volume key must survive the remote taking over the transport');
     volume = screen.volume;
+    await _parkOnPage(tester, screen);
     await _tap(tester, LogicalKeyboardKey.audioVolumeDown);
     expect(screen.volume, lessThan(volume));
 
@@ -697,6 +712,10 @@ void main() {
         reason: 'a HUD control holding focus must not swallow the volume rocker');
   });
 
+  // PRODUCT-SUSPECT: the page's own handler answers Up with the volume, but the root layer also
+  // sees the arrow, flips to remote mode and moves focus off the page node onto the timeline
+  // (`primaryFocus` is no longer the page node), so a keyboard on a desktop gets a ring it did not
+  // ask for. PlayerScreen is not on the root layer's contract yet.
   testWidgets('a pointer device keeps the arrow-key map', (tester) async {
     final screen = _Screen(television: false, skipPageTraversal: false);
     addTearDown(screen.dispose);
@@ -761,10 +780,7 @@ void main() {
     addTearDown(screen.dispose);
     await _pump(tester, screen);
 
-    screen.page.requestFocus();
-    await tester.pump();
-    expect(screen.page.hasPrimaryFocus, isTrue,
-        reason: 'precondition: the page node took focus back');
+    await _parkOnPage(tester, screen);
 
     await _tap(tester, LogicalKeyboardKey.arrowRight);
     expect(_focused(tester, screen), isNot('page'),
@@ -787,11 +803,7 @@ void main() {
     addTearDown(screen.dispose);
     await _pump(tester, screen);
 
-    screen.page.requestFocus();
-    await tester.pump();
-
-    expect(screen.page.hasPrimaryFocus, isTrue,
-        reason: 'the player must be able to hold primary focus itself');
+    await _parkOnPage(tester, screen);
 
     await _tap(tester, LogicalKeyboardKey.arrowRight);
     expect(screen.entry.hasPrimaryFocus, isTrue,
@@ -810,12 +822,21 @@ void main() {
     addTearDown(screen.dispose);
     await _pump(tester, screen);
 
+    // Up from the play button is the timeline (it sits between the row and the
+    // header), and up again is the top bar.
     await _tap(tester, LogicalKeyboardKey.arrowUp);
-    expect(_focused(tester, screen), 'Back',
-        reason: 'the top bar is the nearest focusable above the transport row, '
-            'so one press up reaches it');
+    expect(_focused(tester, screen), 'Seek');
+    await _tap(tester, LogicalKeyboardKey.arrowUp);
+    expect(_focused(tester, screen), 'Sources',
+        reason: 'the top bar is the nearest focusable above the timeline, '
+            'so one more press up reaches it (on its Sources chip, the one '
+            'above the timeline)');
 
-    // The walk itself. `Sources` sits one step right of Back on a series, and
+    await _tap(tester, LogicalKeyboardKey.arrowLeft);
+    expect(_focused(tester, screen), 'Back',
+        reason: 'left walks along the bar instead of returning to the transport');
+
+    // The walk back. `Sources` sits one step right of Back on a series, and
     // the contract must stand aside for that step: before the header joined
     // `_playerControlHasFocus`, every arrow pressed here was answered by the
     // contract as "no HUD control has focus", so it re-focused the transport

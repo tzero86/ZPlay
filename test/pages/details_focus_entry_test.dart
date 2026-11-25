@@ -8,8 +8,8 @@
 ///
 /// On a television the ring is the *only* proof that a control is reachable, so
 /// these tests assert two things the widget tree cannot answer on its own:
-/// that the element holding primary focus actually paints a focused
-/// [CardFocusRing], and that the first activation runs the page's primary
+/// that the element holding primary focus actually draws the root layer's
+/// focus ring (`FocusChrome`), and that the first activation runs the page's primary
 /// action rather than popping the route.
 library;
 
@@ -26,6 +26,8 @@ import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/services/metadata/metadata_service.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/common/pill_button.dart';
+
+import '../dpad/support/focus_probe.dart';
 
 const _seriesMeta = '''
 {"meta":{"id":"tt0903747","type":"series","name":"Breaking Bad",
@@ -56,36 +58,42 @@ Movie _row(String type) => Movie(
 
 /// Pumps the real page on the 1920x1080 @ 2x television surface, past the meta
 /// fetch and the 650 ms entrance animation.
-Future<void> _pumpTvDetails(WidgetTester tester, String type) async {
+///
+/// [remote] is whether the viewer is already on the remote when the page opens (the
+/// sweep's flow presses OK on a Home card first), so the app is in remote mode.
+Future<void> _pumpTvDetails(
+  WidgetTester tester,
+  String type, {
+  bool remote = true,
+}) async {
   tester.view.physicalSize = const Size(1920, 1080);
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.reset);
 
-  await tester.pumpWidget(MaterialApp(home: DetailsPage(movie: _row(type))));
+  final navigatorKey = GlobalKey<NavigatorState>();
+  if (remote) {
+    await tester.pumpWidget(dpadHost(const SizedBox(), navigatorKey: navigatorKey));
+    await enterRemoteMode(tester);
+  }
+  await tester.pumpWidget(
+    dpadHost(DetailsPage(movie: _row(type)), navigatorKey: navigatorKey),
+  );
   for (var i = 0; i < 8; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
 }
 
-/// Whether the element that holds primary focus paints a *focused* ring.
+/// Whether the element that holds primary focus has its focus ring drawn.
 ///
-/// Walked down rather than looked up: `FocusableCard` installs the ring inside
-/// its own builder, so the ring is a descendant of the focused node and never
-/// an ancestor of it. A `find.byType(CardFocusRing)` here would find the rings
-/// of unfocused cards too, which is the assertion that passes while the screen
-/// shows nothing.
-bool _focusIsRinged() {
+/// Asked of the focused control itself: a ring drawn on some other control would
+/// pass a looser check while the screen shows the remote nowhere.
+bool _focusIsRinged(WidgetTester tester) {
   final context = FocusManager.instance.primaryFocus?.context;
   if (context == null) return false;
-  var ringed = false;
-  void walk(Element element) {
-    final widget = element.widget;
-    if (widget is CardFocusRing && widget.focused) ringed = true;
-    element.visitChildren(walk);
-  }
-
-  walk(context as Element);
-  return ringed;
+  return ringShown(
+    tester,
+    find.byElementPredicate((element) => identical(element, context)),
+  );
 }
 
 /// The focused element itself, so a descendant finder can prove *what* is
@@ -96,26 +104,11 @@ Finder _focusedElement() => find.byElementPredicate(
 
 /// The focus node a [FocusableCard] installs for itself.
 ///
-/// Looked up rather than assumed: `FocusableActionDetector` is what creates the
-/// node, so the first `Focus` under the card owns it, and requesting focus on
-/// that node is the only way to ask the question "if the remote landed here,
-/// would the user see it?" without simulating a traversal whose result depends
-/// on where the card happens to sit.
-FocusNode? _focusNodeOf(Element card) {
-  FocusNode? node;
-  void walk(Element element) {
-    if (node != null) return;
-    final widget = element.widget;
-    if (widget is Focus && widget.focusNode != null) {
-      node = widget.focusNode;
-      return;
-    }
-    element.visitChildren(walk);
-  }
-
-  walk(card);
-  return node;
-}
+/// Requesting focus on that node is the only way to ask the question "if the
+/// remote landed here, would the user see it?" without simulating a traversal
+/// whose result depends on where the card happens to sit.
+FocusNode? _focusNodeOf(WidgetTester tester, Element card) =>
+    focusNodeOf(tester, find.byElementPredicate((e) => identical(e, card)));
 
 /// The first label under a card, for a failure message that names the control.
 String _labelOf(Element card) {
@@ -176,8 +169,9 @@ void main() {
             'measuring the entry state',
       );
 
+      await tester.pump(const Duration(milliseconds: 200)); // the ring eases in
       expect(
-        _focusIsRinged(),
+        _focusIsRinged(tester),
         isTrue,
         reason: 'the page opened with focus on the route\'s FocusScope, which '
             'paints nothing: at ten feet a television with no ring reads as a '
@@ -196,8 +190,9 @@ void main() {
       // `IconButton` here is invisible on this scrim and its OK pops.
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200)); // the ring eases in
       expect(
-        _focusIsRinged(),
+        _focusIsRinged(tester),
         isTrue,
         reason: 'the way off the page is a focus stop, so it has to be '
             'visible; the sweep pressed OK on an unmarked one and left',
@@ -262,15 +257,16 @@ void main() {
 
       final ringless = <String>[];
       for (final card in cards) {
-        final node = _focusNodeOf(card);
+        final node = _focusNodeOf(tester, card);
         if (node == null) continue;
         node.requestFocus();
-        // Two frames: the first delivers the focus change and the card's own
-        // highlight callback, the second paints the ring the callback asked
-        // for.
+        // Frames: the first delivers the focus change and the card's own
+        // highlight callback, the next starts the ring's animation, and the
+        // last lets it run.
         await tester.pump();
         await tester.pump();
-        if (!_focusIsRinged()) ringless.add(_labelOf(card));
+        await tester.pump(const Duration(milliseconds: 200)); // the ring eases in
+        if (!_focusIsRinged(tester)) ringless.add(_labelOf(card));
       }
 
       expect(
@@ -286,10 +282,10 @@ void main() {
   testWidgets('a pointer surface is left alone', (tester) async {
     DeviceProfile.debugSetTelevision(value: false);
     MetadataService.client = _metaClient(_movieMeta);
-    await _pumpTvDetails(tester, 'movie');
+    await _pumpTvDetails(tester, 'movie', remote: false);
 
     expect(
-      _focusIsRinged(),
+      _focusIsRinged(tester),
       isFalse,
       reason: 'the ring is the television\'s model of "where am I"; a phone '
           'or a desktop window must not open with one drawn',

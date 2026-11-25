@@ -31,6 +31,7 @@ import 'package:zplay/shell/app_shell_scope.dart';
 import 'package:zplay/widgets/common/card_focus_expansion.dart';
 import 'package:zplay/widgets/movie/movie_card.dart';
 
+import '../dpad/support/focus_probe.dart';
 import '../support/tv_nav_harness.dart';
 
 /// One installed addon advertising a single movie catalog - what Browse needs to
@@ -198,17 +199,11 @@ void main() {
       await (page == 'See All' ? mountSeeAll(tester) : mountBrowse(tester));
       final card = _firstCard(tester);
       final cell = tester.getRect(card);
-      final detector = find.descendant(
-        of: card,
-        matching: find.byType(FocusableActionDetector),
+      final node = focusNodeOf(
+        tester,
+        find.descendant(of: card, matching: find.byType(Text)).first,
       );
-      final node = tester.widget<FocusableActionDetector>(detector).focusNode;
-      expect(
-        node,
-        isNotNull,
-        reason: 'precondition: the card is a D-pad target',
-      );
-      node!.requestFocus();
+      node.requestFocus();
       for (var i = 0; i < 40; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }

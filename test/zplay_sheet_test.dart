@@ -14,13 +14,20 @@ import 'package:zplay/services/theme/design_tokens.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/common/zplay_sheet.dart';
 
-void main() {
-  setUp(() {
-    FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.alwaysTraditional;
-  });
+import 'dpad/support/focus_probe.dart';
 
-  Widget host(Widget child) => MaterialApp(home: Scaffold(body: child));
+void main() {
+  Widget host(Widget child) => dpadHost(Scaffold(body: child));
+
+  /// The remote takes charge and lands on the sheet's first row.
+  Future<void> focusFirstRow(WidgetTester tester) async {
+    await enterRemoteMode(tester);
+    focusNodeOf(
+      tester,
+      find.descendant(of: find.byType(FocusableCard).first, matching: find.byType(Text)).first,
+    ).requestFocus();
+    await tester.pump();
+  }
 
   /// The shell itself is the outermost [Container] of the sheet.
   BoxDecoration shellDecoration(WidgetTester tester) {
@@ -84,8 +91,7 @@ void main() {
         greaterThanOrEqualTo(56),
         reason: 'rows must clear the comfortable minimum target');
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
+    await focusFirstRow(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pump();
     expect(taps, 1, reason: 'select is the Android TV centre key');
@@ -119,9 +125,12 @@ void main() {
 
     // Walking focus: if the actionless row were reachable, the second
     // activation would land on it and reach nothing.
+    await focusFirstRow(tester);
     for (var i = 0; i < 2; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
+      if (i > 0) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump(const Duration(milliseconds: 250));
+      }
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pump();
     }

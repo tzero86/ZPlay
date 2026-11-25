@@ -4,6 +4,8 @@ import 'package:zplay/pages/settings/palette_picker.dart';
 import 'package:zplay/services/theme/app_theme_service.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 
+import '../../dpad/support/focus_probe.dart';
+
 /// The theme picker has to be reachable from a sofa.
 ///
 /// It was three identical copies of a grid built from a bare `InkWell` -
@@ -18,7 +20,7 @@ void main() {
 
   testWidgets('every palette is a focus target a remote can reach', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: PalettePicker())),
+      dpadHost(const Scaffold(body: PalettePicker())),
     );
     await tester.pump();
 
@@ -26,19 +28,25 @@ void main() {
     expect(cards, findsNWidgets(AppThemeService.palettes.length),
         reason: 'one focusable row per palette');
 
-    // A `FocusableActionDetector` is what makes each row reachable; a bare
-    // `InkWell` renders the same pixels and answers none of these.
-    expect(
-      find.descendant(of: cards, matching: find.byType(FocusableActionDetector)),
-      findsNWidgets(AppThemeService.palettes.length),
-      reason: 'each row must install a real focus node, or it is pointer-only',
-    );
+    // A bare `InkWell` renders the same pixels and takes no remote focus: each
+    // row must own a node the D-pad can actually land on.
+    await enterRemoteMode(tester);
+    for (var i = 0; i < AppThemeService.palettes.length; i++) {
+      final node = focusNodeOf(
+        tester,
+        find.descendant(of: cards.at(i), matching: find.byType(Text)).first,
+      );
+      node.requestFocus();
+      await tester.pump();
+      expect(node.hasPrimaryFocus, isTrue,
+          reason: 'row $i must take remote focus, or it is pointer-only');
+    }
   });
 
   testWidgets('the centre key applies the palette a row is focused on',
       (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: PalettePicker())),
+      dpadHost(const Scaffold(body: PalettePicker())),
     );
     await tester.pump();
 

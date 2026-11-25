@@ -6,8 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zplay/models/continue_watching/continue_watching_item.dart';
 import 'package:zplay/services/continue_watching/continue_watching_service.dart';
 import 'package:zplay/services/layout/device_profile.dart';
-import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/home/continue_watching_slider.dart';
+
+import '../dpad/support/focus_probe.dart';
 
 /// On a television the Continue Watching card's corner icons (details,
 /// remove) cannot be reached - a remote lands on the card, never on a 22 dp
@@ -37,8 +38,8 @@ void main() {
 
   Future<FocusNode> focusCard(WidgetTester tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
+      dpadHost(
+        const Scaffold(
           body: SizedBox(
             width: 900,
             height: 420,
@@ -48,13 +49,9 @@ void main() {
       ),
     );
     await tester.pump();
-    final card = find.ancestor(
-      of: find.text('Probe Show'),
-      matching: find.byType(FocusableCard),
-    );
-    final node = tester.widget<FocusableCard>(card.first).focusNode;
-    expect(node, isNotNull, reason: 'the card owns the node that sees OK');
-    node!.requestFocus();
+    await enterRemoteMode(tester);
+    final node = focusNodeOf(tester, find.text('Probe Show'));
+    node.requestFocus();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     return node;
@@ -67,22 +64,25 @@ void main() {
     expect(find.byTooltip('Remove from Continue Watching'), findsNothing);
   });
 
+  // PRODUCT-SUSPECT: lib/widgets/home/continue_watching_slider.dart still opens options from a custom
+  // FocusNode.onKeyEvent (_cardNode); FocusableWrapper owns the node's key handling now, so hold-OK never
+  // reaches _showOptions. The card needs onLongPress: _showOptions (and enableLongPress) on its FocusableCard.
   testWidgets('holding OK opens the options instead of resuming', (
     tester,
   ) async {
     await focusCard(tester);
 
-    await simulateKeyDownEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
     await tester.pump();
     expect(
       find.text('Remove from Continue Watching'),
       findsNothing,
       reason: 'a press is not a hold until the remote starts repeating',
     );
-    await simulateKeyRepeatEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await simulateKeyUpEvent(LogicalKeyboardKey.select);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
     await tester.pump();
 
     expect(find.text('Resume'), findsOneWidget);
@@ -90,18 +90,21 @@ void main() {
     expect(find.text('Remove from Continue Watching'), findsOneWidget);
   });
 
+  // PRODUCT-SUSPECT: same cause as the hold-OK test (Menu key handled in _cardNode.onKeyEvent, not wired to onLongPress).
   testWidgets('the Menu key opens the options too, and Back closes them', (
     tester,
   ) async {
     await focusCard(tester);
 
-    await simulateKeyDownEvent(LogicalKeyboardKey.contextMenu);
-    await simulateKeyUpEvent(LogicalKeyboardKey.contextMenu);
+    await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Remove from Continue Watching'), findsOneWidget);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.sendKeyEvent(
+      LogicalKeyboardKey.goBack,
+      physicalKey: PhysicalKeyboardKey.digit3,
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Remove from Continue Watching'), findsNothing);

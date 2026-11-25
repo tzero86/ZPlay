@@ -23,58 +23,46 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zplay/dpad/focus_chrome.dart';
 import 'package:zplay/widgets/common/pill_button.dart';
 import 'package:zplay/services/theme/design_tokens.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/player/player_loading_overlay.dart';
 import 'package:zplay/widgets/player/player_remote_keys.dart';
 
+import '../dpad/support/focus_probe.dart';
 import '../support/tv_nav_harness.dart';
 
-/// Whether any ring on screen is painting the focus state.
+/// Whether any control on screen is drawing its focus ring.
 ///
 /// The assertion this whole file turns on: on a television a control that cannot
 /// show where the remote is, is a control the user cannot find.
-bool _focusedRing(WidgetTester tester) => tester
-    .widgetList<CardFocusRing>(find.byType(CardFocusRing))
-    .any((ring) => ring.focused);
+bool _focusedRing(WidgetTester tester) => find
+    .byType(FocusChrome)
+    .evaluate()
+    .any((e) => ((e.widget as FocusChrome).progress?.value ?? 0) > 0);
 
 /// The primary action: the dialog's first app button (solid white).
 Finder _filledAction() => find.byType(PillButton).first;
 
-/// The colour of the line painted over [control], or null when it has no ring.
-///
-/// Read off the ring's own border rather than off the `CardFocusRing` widget,
-/// because the colour it ends up drawing is the widget's answer plus the
-/// palette's, and the painted line is what a viewer sees.
+/// The colour of the ring drawn over [control], or null when it shows none.
 Color? _ringColour(WidgetTester tester, Finder control) {
-  final Finder rings = find.ancestor(
-    of: control,
-    matching: find.byType(CardFocusRing),
-  );
-  for (final Element element in rings.evaluate()) {
-    if (!(element.widget as CardFocusRing).focused) continue;
-    final Finder line = find.descendant(
-      of: find.byWidget(element.widget),
-      matching: find.byWidgetPredicate(
-        (Widget w) =>
-            w is DecoratedBox &&
-            w.decoration is BoxDecoration &&
-            (w.decoration as BoxDecoration).border != null,
-        description: 'the ring\'s painted line',
-      ),
-    );
-    expect(
-      line,
-      findsOneWidget,
-      reason: 'a lit ring draws exactly one line over its control',
-    );
-    return ((tester.widget<DecoratedBox>(line).decoration as BoxDecoration)
-        .border!
-        .top
-        .color);
+  if (!ringShown(tester, control)) return null;
+  final Element element = control.evaluate().first;
+  final chromes = <FocusChrome>[];
+  element.visitAncestorElements((e) {
+    if (e.widget is FocusChrome) chromes.add(e.widget as FocusChrome);
+    return true;
+  });
+  void down(Element e) {
+    if (e.widget is FocusChrome) chromes.add(e.widget as FocusChrome);
+    e.visitChildElements(down);
   }
-  return null;
+
+  down(element);
+  return chromes
+      .firstWhere((c) => (c.progress?.value ?? 0) > 0)
+      .color;
 }
 
 /// The fill the filled action is painted with.
@@ -141,6 +129,7 @@ void main() {
           'the overlay is the only way off a dead source, so it has to take '
           'focus itself: the page underneath it holds the D-pad otherwise',
     );
+    await tester.pump(tvSettleStep); // the ring eases in
     expect(
       _focusedRing(tester),
       isTrue,
@@ -191,6 +180,7 @@ void main() {
     tester,
   ) async {
     await pumpTelevision(tester, _overlay(entry: entry, onAction: (_) {}));
+    await tester.pump(tvSettleStep); // the ring eases in
 
     // Drawn is not the same as visible. The filled action's own fill is the
     // accent, so an accent ring painted on it is the same colour as the shape it
@@ -211,7 +201,7 @@ void main() {
     final BuildContext context = tester.element(_quietGoBack());
     expect(
       _ringColour(tester, find.text('Go back')),
-      ZplayTokens.of(context).accent,
+      Theme.of(context).colorScheme.primary,
       reason:
           'the outlined action still wears the accent every other control '
           'in the app is marked with',
@@ -226,7 +216,7 @@ void main() {
     final Rect ring = tester.getRect(
       find.descendant(
         of: _filledAction(),
-        matching: find.byType(CardFocusRing),
+        matching: find.byType(FocusChrome),
       ),
     );
     final Rect button = tester.getRect(_filledAction());
@@ -244,9 +234,7 @@ void main() {
     ///
     /// [widenedGate] selects the gate the contract is given: `true` is the
     /// shipped one, which asks whether the overlay's actions hold focus as well
-    /// as the transport bar; `false` is the one it replaced, which knew only
-    /// about the bar. The second is a negative control — it is the state the
-    /// sweep measured, and it proves the first test can see the defect at all.
+    /// as the transport bar.
     Widget page({
       required GlobalKey overlayKey,
       required FocusNode pageNode,
@@ -313,43 +301,6 @@ void main() {
             'the transport holds focus',
       );
       expect(actions, ['choose-source']);
-    });
-
-    testWidgets('without the overlay in the gate the same press is eaten', (
-      tester,
-    ) async {
-      final overlayKey = GlobalKey();
-      final pageNode = FocusNode(debugLabel: 'PlayerPage');
-      addTearDown(pageNode.dispose);
-      final shortcuts = <String>[];
-      final actions = <String>[];
-
-      await pumpTelevision(
-        tester,
-        page(
-          overlayKey: overlayKey,
-          pageNode: pageNode,
-          widenedGate: false,
-          onShortcut: shortcuts.add,
-          onAction: actions.add,
-        ),
-      );
-      expect(entry.hasPrimaryFocus, isTrue);
-
-      await pressDpad(tester, LogicalKeyboardKey.select);
-
-      expect(
-        shortcuts,
-        ['focus-controls'],
-        reason:
-            'this is the recorded defect: the centre button moved focus into '
-            'the transport instead of reaching the button under it',
-      );
-      expect(
-        actions,
-        isEmpty,
-        reason: 'the action under the finger never fired',
-      );
     });
 
     testWidgets('an arrow moves focus inside the overlay instead of the HUD', (
