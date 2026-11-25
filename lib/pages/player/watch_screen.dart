@@ -2518,87 +2518,9 @@ class _SourceCard extends StatefulWidget {
 }
 
 class _SourceCardState extends State<_SourceCard> {
-  /// The node the row focusses through when the screen has not named one.
-  ///
-  /// Owned here rather than left to [FocusableCard]'s own internal node,
-  /// because the row has to be able to put focus back on itself after the
-  /// remote has stepped into the action beside it, and that node is private.
-  final FocusNode _ownedRowNode = FocusNode(debugLabel: 'WatchSourceRow');
-
-  /// The row's own action - the copy-magnet button - as its own focus stop.
-  ///
-  /// [FocusNode.skipTraversal] is what keeps this stop out of the arrows a
-  /// viewer presses to walk the list. It is not reachable by a directional
-  /// search anyway (it sits inside the row's own rectangle, and the search only
-  /// looks *beyond* the focused node), but without this it is a *candidate* for
-  /// one: the in-band rule then prefers whatever lines up closest to the remote,
-  /// and the button - which sits directly under the button above it - wins over
-  /// the row it belongs to, so Down would step from action to action and skip
-  /// the rows in between. Skipping it here leaves the vertical arrows to the list
-  /// and the horizontal pair to [_onRowKeyEvent].
-  final FocusNode _actionNode = FocusNode(
-    debugLabel: 'WatchSourceRowAction',
-    skipTraversal: true,
-  );
-
-  FocusNode get _rowNode => widget.focusNode ?? _ownedRowNode;
-
-  /// Whether this row offers anything besides its own activation.
-  ///
-  /// Only a torrent does. The magnet link is what hands the stream to another
-  /// app; a direct link has nothing to copy, and on such a row Right stays what
-  /// it was - a key the list has nothing on.
-  bool get _hasRowAction =>
-      widget.source.isMagnet && widget.source.magnetUrl != null;
-
-  @override
-  void dispose() {
-    _ownedRowNode.dispose();
-    _actionNode.dispose();
-    super.dispose();
-  }
-
   /// Longest stored rejection reason that still fits the badge row. Anything
   /// longer falls back to plain 'Unavailable', because a chip is not a sentence.
   static const int _rejectionBadgeMaxChars = 24;
-
-  /// The row's own key handling, for the one move the framework cannot make.
-  ///
-  /// A nested stop cannot be found by directional traversal: the search looks
-  /// for a target beyond the focused node's rectangle, and this button sits
-  /// *inside* the row's own rectangle, so the arrow that ought to reach it finds
-  /// nothing. The row therefore makes that one move itself.
-  ///
-  /// Right is the key, because the button is drawn at the right end of the row:
-  /// it is the move a viewer already makes towards the next control along a row,
-  /// and - a single column having no neighbour to its right - it is a key this
-  /// list had nothing on, which the device pass that found this measured as a
-  /// dead press. Left is claimed only on the way *out* of the action, where the
-  /// framework's own search would otherwise decide between the row and whatever
-  /// else lines up beside it; on the row itself Left is left alone, because on
-  /// this screen that is how focus leaves the list for the column beside it.
-  /// Up and down are never touched: they walk the list from either stop, which
-  /// is what keeps a remote from getting stuck inside one row.
-  KeyEventResult _onRowKeyEvent(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
-
-    if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-      if (_actionNode.hasFocus) {
-        _rowNode.requestFocus();
-      } else {
-        _actionNode.requestFocus();
-      }
-      return KeyEventResult.handled;
-    }
-
-    if (event.logicalKey == LogicalKeyboardKey.arrowLeft &&
-        _actionNode.hasFocus) {
-      _rowNode.requestFocus();
-      return KeyEventResult.handled;
-    }
-
-    return KeyEventResult.ignored;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -2717,151 +2639,134 @@ class _SourceCardState extends State<_SourceCard> {
       // focus either way, because `FocusNode.hasFocus` is true for every ancestor
       // of the primary focus - including an ancestor whose own inner control is
       // the one holding it.
-      child: ListenableBuilder(
-        listenable: _actionNode,
-        builder: (context, _) => FocusableCard(
-          focusNode: _rowNode,
-          onTap: widget.onActivate,
-          builder: (context, state) {
-            // `highlighted` for the wash and the lit chevron, so a pointer and a
-            // D-pad light a row the same way; `focused` for the ring, which is the
-            // only thing on the row that says which one the remote is on. The ring
-            // is painted over the surface rather than around it, so arriving
-            // focus moves nothing.
-            final bool lit = state.highlighted;
-            // The ring reads a narrower question than `focused` does. That flag is
-            // `FocusNode.hasFocus`, which is true for every ancestor of the primary
-            // focus, so a row carrying a stop of its own - the copy-magnet button -
-            // would stay ringed beside it and the screen would show two indicators
-            // for one remote. The row's ring is for the row itself; while the
-            // remote is on the button inside, the button's ring is the indicator
-            // and this one stands down. The wash stays on `highlighted`, so the row
-            // the action belongs to still reads as the active row.
-            return CardFocusRing(
-              focused: state.focused && !_actionNode.hasFocus,
-              radius: ZplayRadius.smAll,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
+      child: FocusableCard(
+        focusNode: widget.focusNode,
+        onTap: widget.onActivate,
+        builder: (context, state) {
+          // `highlighted` for the wash and the lit chevron, so a pointer and a
+          // D-pad light a row the same way; `focused` for the ring, which is the
+          // only thing on the row that says which one the remote is on. The ring
+          // is painted over the surface rather than around it, so arriving
+          // focus moves nothing.
+          final bool lit = state.highlighted;
+          // The ring reads a narrower question than `focused` does. That flag is
+          // `FocusNode.hasFocus`, which is true for every ancestor of the primary
+          // focus, so a row carrying a stop of its own - the copy-magnet button -
+          // would stay ringed beside it and the screen would show two indicators
+          // for one remote. The row's ring is for the row itself; while the
+          // remote is on the button inside, the button's ring is the indicator
+          // and this one stands down. The wash stays on `highlighted`, so the row
+          // the action belongs to still reads as the active row.
+          return CardFocusRing(
+            focused: false,
+            radius: ZplayRadius.smAll,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: lit
+                    ? context.tokens.surfaceRaised.withValues(alpha: 0.9)
+                    : context.tokens.surface.withValues(alpha: 0.7),
+                borderRadius: ZplayRadius.smAll,
+                border: Border.all(
                   color: lit
-                      ? context.tokens.surfaceRaised.withValues(alpha: 0.9)
-                      : context.tokens.surface.withValues(alpha: 0.7),
-                  borderRadius: ZplayRadius.smAll,
-                  border: Border.all(
-                    color: lit
-                        ? context.tokens.accent.withValues(alpha: 0.3)
-                        : context.tokens.textPrimary.withValues(
-                            alpha: ZplayOpacity.borderSubtle,
-                          ),
-                  ),
-                  boxShadow: lit
-                      ? [
-                          BoxShadow(
-                            color: context.tokens.accent.withValues(
-                              alpha: ZplayOpacity.borderDefault,
-                            ),
-                            blurRadius: 16,
-                          ),
-                        ]
-                      : [],
+                      ? context.tokens.accent.withValues(alpha: 0.3)
+                      : context.tokens.textPrimary.withValues(
+                          alpha: ZplayOpacity.borderSubtle,
+                        ),
                 ),
-                child: Row(
-                  children: [
-                    // Addon icon
-                    _AddonSourceIcon(addonName: s.addonName),
-                    const SizedBox(width: ZplaySpacing.s12),
-                    // Info
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            // One rule for this label, shared with the player's
-                            // top bar, so the row and the badge over the video
-                            // cannot name the same stream differently.
-                            s.providerLabel,
-                            style: ZplayType.label
-                                .copyWith(weight: FontWeight.w600)
-                                .toStyle(color: context.tokens.textPrimary),
+                boxShadow: lit
+                    ? [
+                        BoxShadow(
+                          color: context.tokens.accent.withValues(
+                            alpha: ZplayOpacity.borderDefault,
                           ),
-                          if (s.title != null && s.title!.isNotEmpty) ...[
-                            const SizedBox(height: ZplaySpacing.s4),
-                            Text(
-                              s.title!,
-                              style: ZplayType.bodySmall.toStyle(
-                                color: context.tokens.textMuted,
-                              ),
-                            ),
-                          ],
-                          if (s.description != null &&
-                              s.description!.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              s.description!,
-                              maxLines: 4,
-                              overflow: TextOverflow.ellipsis,
-                              style: ZplayType.bodySmall
-                                  .copyWith(height: 1.3)
-                                  .toStyle(color: context.tokens.textSecondary),
-                            ),
-                          ],
-                          if (badges.isNotEmpty) ...[
-                            const SizedBox(height: ZplaySpacing.s8),
-                            Wrap(spacing: 4, runSpacing: 4, children: badges),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: ZplaySpacing.s8),
-                    if (s.isMagnet && s.magnetUrl != null) ...[
-                      _CopyMagnetButton(
-                        focusNode: _actionNode,
-                        focused: _actionNode.hasFocus,
-                        magnetUrl: s.magnetUrl!,
-                      ),
-                      const SizedBox(width: ZplaySpacing.s8),
-                    ],
-                    // Play chevron
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: lit
-                            ? context.tokens.accent.withValues(alpha: 0.2)
-                            : context.tokens.textPrimary.withValues(
-                                alpha: ZplayOpacity.borderSubtle,
-                              ),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.play_arrow_rounded,
-                        color: lit
-                            ? context.tokens.accent
-                            : context.tokens.textMuted,
-                        size: 20,
-                      ),
-                    ),
-                  ],
-                ),
+                          blurRadius: 16,
+                        ),
+                      ]
+                    : [],
               ),
-            );
-          },
-        ),
+              child: Row(
+                children: [
+                  // Addon icon
+                  _AddonSourceIcon(addonName: s.addonName),
+                  const SizedBox(width: ZplaySpacing.s12),
+                  // Info
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          // One rule for this label, shared with the player's
+                          // top bar, so the row and the badge over the video
+                          // cannot name the same stream differently.
+                          s.providerLabel,
+                          style: ZplayType.label
+                              .copyWith(weight: FontWeight.w600)
+                              .toStyle(color: context.tokens.textPrimary),
+                        ),
+                        if (s.title != null && s.title!.isNotEmpty) ...[
+                          const SizedBox(height: ZplaySpacing.s4),
+                          Text(
+                            s.title!,
+                            style: ZplayType.bodySmall.toStyle(
+                              color: context.tokens.textMuted,
+                            ),
+                          ),
+                        ],
+                        if (s.description != null &&
+                            s.description!.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            s.description!,
+                            maxLines: 4,
+                            overflow: TextOverflow.ellipsis,
+                            style: ZplayType.bodySmall
+                                .copyWith(height: 1.3)
+                                .toStyle(color: context.tokens.textSecondary),
+                          ),
+                        ],
+                        if (badges.isNotEmpty) ...[
+                          const SizedBox(height: ZplaySpacing.s8),
+                          Wrap(spacing: 4, runSpacing: 4, children: badges),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: ZplaySpacing.s8),
+                  if (s.isMagnet && s.magnetUrl != null) ...[
+                    _CopyMagnetButton(magnetUrl: s.magnetUrl!),
+                    const SizedBox(width: ZplaySpacing.s8),
+                  ],
+                  // Play chevron
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: lit
+                          ? context.tokens.accent.withValues(alpha: 0.2)
+                          : context.tokens.textPrimary.withValues(
+                              alpha: ZplayOpacity.borderSubtle,
+                            ),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.play_arrow_rounded,
+                      color: lit
+                          ? context.tokens.accent
+                          : context.tokens.textMuted,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
 
-    if (!_hasRowAction) return row;
-
-    // The row's key handling, on the row rather than on its focus node:
-    // `canRequestFocus: false` and `skipTraversal: true` make this a listener
-    // for keys that bubble up from the row or its action, not a stop of its own.
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: _onRowKeyEvent,
-      child: row,
-    );
+    return row;
   }
 
   Widget _badge(String text, Color color) {
@@ -3028,8 +2933,7 @@ class _AddonSourceIcon extends StatelessWidget {
 /// The row's own action, as a real focus target.
 ///
 /// The `InkWell` that was this whole control is pointer-only in effect: it
-/// installs a focus node, but nothing can move focus onto it (see
-/// [_SourceCardState._onRowKeyEvent]) and it drew nothing when focus
+/// installs a focus node, but nothing could move focus onto it and it drew nothing when focus
 /// was on it, so on a television the button did not exist. It is now the house
 /// pair - [FocusableCard] for the node and the `ActivateIntent` binding,
 /// [CardFocusRing] for the one indicator - with the `InkWell` kept inside for
@@ -3038,25 +2942,7 @@ class _AddonSourceIcon extends StatelessWidget {
 class _CopyMagnetButton extends StatefulWidget {
   final String magnetUrl;
 
-  /// Supplied by the row, which owns the stop so it can hand the remote into it.
-  final FocusNode? focusNode;
-
-  /// Whether the remote is on this button.
-  ///
-  /// Handed in rather than read from the button's own focus state, and that is
-  /// load bearing. The row's ring stands down while the remote is here - the row's
-  /// node still reports focus either way, because `hasFocus` counts descendants -
-  /// and that flip rebuilds this subtree, `CardFocusRing` building a different
-  /// tree lit than unlit. A ring read from inside would therefore be reset by the
-  /// very transition that lights it; the row computes the answer above that
-  /// flip.
-  final bool focused;
-
-  const _CopyMagnetButton({
-    required this.magnetUrl,
-    this.focusNode,
-    required this.focused,
-  });
+  const _CopyMagnetButton({required this.magnetUrl});
 
   @override
   State<_CopyMagnetButton> createState() => _CopyMagnetButtonState();
@@ -3114,10 +3000,9 @@ class _CopyMagnetButtonState extends State<_CopyMagnetButton> {
   @override
   Widget build(BuildContext context) {
     return FocusableCard(
-      focusNode: widget.focusNode,
       onTap: _copy,
       builder: (context, _) => CardFocusRing(
-        focused: widget.focused,
+        focused: false,
         // The button is a circle, so the ring has to be one too.
         radius: ZplayRadius.fullAll,
         child: ExcludeFocus(

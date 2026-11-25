@@ -33,8 +33,11 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zplay/dpad/focusable_wrapper.dart';
 import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
+
+import '../dpad/support/focus_probe.dart';
 
 /// The television's logical canvas: 1920x1080 physical at DPR 2.
 const Size tvLogicalCanvas = Size(960, 540);
@@ -44,7 +47,7 @@ const double tvDpr = 2.0;
 
 /// Settle delay after a D-pad press: one frame for traversal plus time for
 /// the scroll jump it triggers to land, so the read below is post-layout.
-const Duration tvSettleStep = Duration(milliseconds: 120);
+const Duration tvSettleStep = Duration(milliseconds: 240);
 
 /// Pumps [child] on the television canvas with the television profile and an
 /// always-on focus highlight (a TV has no touch, so `automatic` would paint
@@ -53,22 +56,20 @@ Future<void> pumpTelevision(WidgetTester tester, Widget child) async {
   DeviceProfile.debugSetTelevision(value: true);
   tester.view.devicePixelRatio = tvDpr;
   tester.view.physicalSize = tvLogicalCanvas * tvDpr;
-  FocusManager.instance.highlightStrategy =
-      FocusHighlightStrategy.alwaysTraditional;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(() {
     DeviceProfile.debugSetTelevision(value: false);
-    FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.automatic;
   });
-  await tester.pumpWidget(MaterialApp(home: Scaffold(body: child)));
+  await tester.pumpWidget(dpadHost(Scaffold(body: child)));
   await tester.pump();
+  // a remote is in charge: rings show, OK and the arrows act
+  await enterRemoteMode(tester);
 }
 
 /// The label of the card owning [node], or null when focus is not on a card.
 ///
-/// Reads the enclosing [FocusableActionDetector]'s public `focusNode` from a
+/// Reads the enclosing [FocusableWrapper]'s own focus node from a
 /// [Text] descendant upward, so the answer is the node the remote is actually
 /// on - not the nearest ancestor above the widget, which is the page's own
 /// node and reports one fullscreen rect for every card.
@@ -76,9 +77,25 @@ String? labelForNode(WidgetTester tester, FocusNode node) {
   for (final el in find.byType(Text).evaluate()) {
     FocusNode? owner;
     el.visitAncestorElements((ancestor) {
-      final w = ancestor.widget;
-      if (w is FocusableActionDetector) {
-        owner = w.focusNode;
+      if (ancestor.widget is FocusableWrapper) {
+        FocusNode? found;
+        void first(Element e) {
+          if (found != null) return;
+          if (e.widget is Focus) {
+            e.visitChildElements(
+              (c) => found ??= Focus.maybeOf(
+                c,
+                scopeOk: false,
+                createDependency: false,
+              ),
+            );
+            return;
+          }
+          e.visitChildElements(first);
+        }
+
+        first(ancestor);
+        owner = found;
         return false;
       }
       return true;
@@ -96,7 +113,7 @@ String describePrimaryFocus(WidgetTester tester, {String step = ''}) {
   final rect = r.isEmpty
       ? 'no-rect'
       : '${r.left.toStringAsFixed(0)},${r.top.toStringAsFixed(0)} '
-          '${r.width.toStringAsFixed(0)}x${r.height.toStringAsFixed(0)}';
+            '${r.width.toStringAsFixed(0)}x${r.height.toStringAsFixed(0)}';
   return '[$step] id=${labelForNode(tester, node) ?? node.runtimeType} '
       'rect=$rect hasFocus=${node.hasFocus}';
 }
@@ -120,7 +137,11 @@ Future<String> pressDpad(
 }) async {
   await tester.sendKeyEvent(key);
   await tester.pump();
-  await tester.pump(tvSettleStep);
+  // several frames: a move can scroll the list (a frame), build the next rows (a frame), reveal
+  // the new focus (a frame) and then animate it (frames)
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(tvSettleStep ~/ 2);
+  }
   final label = key.keyLabel.isEmpty ? (key.debugName ?? '?') : key.keyLabel;
   final line = describePrimaryFocus(tester, step: step ?? label);
   debugPrint(line);
@@ -136,8 +157,7 @@ void expectFocusHeld(WidgetTester tester, {required String reason}) {
 /// The layout box of the card showing [label]. Used by the
 /// expansion/misplacement guard: focus may repaint, it must never re-flow.
 Rect cardLayoutRect(WidgetTester tester, String label) {
-  return tester.getRect(find.ancestor(
-    of: find.text(label),
-    matching: find.byType(FocusableCard),
-  ));
+  return tester.getRect(
+    find.ancestor(of: find.text(label), matching: find.byType(FocusableCard)),
+  );
 }

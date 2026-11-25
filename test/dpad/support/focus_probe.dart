@@ -32,7 +32,7 @@ Future<void> enterRemoteMode(WidgetTester tester) async {
 FocusNode focusNodeOf(WidgetTester tester, Finder control) {
   final element = control.evaluate().first;
   // inside a wrapper: nearest enclosing Focus
-  final up = Focus.maybeOf(element, scopeOk: false);
+  final up = Focus.maybeOf(element, scopeOk: false, createDependency: false);
   if (up != null && up.context != null && !(up.context!.widget is FocusScope)) {
     // `Focus.maybeOf` from a descendant answers the wrapper's own node
     return up;
@@ -41,7 +41,7 @@ FocusNode focusNodeOf(WidgetTester tester, Finder control) {
   void visit(Element e) {
     if (found != null) return;
     if (e.widget is Focus) {
-      e.visitChildElements((c) => found ??= Focus.maybeOf(c, scopeOk: false));
+      e.visitChildElements((c) => found ??= Focus.maybeOf(c, scopeOk: false, createDependency: false));
       return;
     }
     e.visitChildElements(visit);
