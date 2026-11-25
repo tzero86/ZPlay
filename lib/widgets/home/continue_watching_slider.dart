@@ -164,70 +164,10 @@ class _ContinueWatchingCard extends StatefulWidget {
 }
 
 class _ContinueWatchingCardState extends State<_ContinueWatchingCard> {
-  /// On a television the card's two corner actions (details, remove) are
-  /// unreachable - a remote lands on the card, never on a 22 dp icon inside it
-  /// - so the card itself takes the long press: a short press of OK resumes,
-  /// holding OK (or the remote's Menu key) opens the card's options.
-  ///
-  /// Handled on the card's own focus node, which sees the key before the
-  /// card's activation shortcut does: left to the shortcut, OK would resume
-  /// playback on key-down, before a hold could ever be told from a press.
-  late final FocusNode _cardNode = FocusNode(
-    debugLabel: 'ContinueWatchingCard',
-    onKeyEvent: _onCardKey,
-  );
-
-  /// Whether an OK press is in progress on this card.
-  bool _okDown = false;
-
-  /// Whether the current OK press already opened the options.
-  bool _okHeld = false;
-
-  static bool _isOk(LogicalKeyboardKey key) =>
-      key == LogicalKeyboardKey.select ||
-      key == LogicalKeyboardKey.enter ||
-      key == LogicalKeyboardKey.numpadEnter ||
-      key == LogicalKeyboardKey.gameButtonA;
-
-  static bool _isMenu(LogicalKeyboardKey key) =>
-      key == LogicalKeyboardKey.contextMenu ||
-      key == LogicalKeyboardKey.gameButtonY ||
-      key == LogicalKeyboardKey.info;
-
-  KeyEventResult _onCardKey(FocusNode node, KeyEvent event) {
-    if (!FormFactorService.hasRemoteInput) return KeyEventResult.ignored;
-    final key = event.logicalKey;
-    if (_isMenu(key)) {
-      if (event is KeyDownEvent) _showOptions();
-      return KeyEventResult.handled;
-    }
-    if (!_isOk(key)) return KeyEventResult.ignored;
-    if (event is KeyDownEvent) {
-      _okDown = true;
-      _okHeld = false;
-    } else if (event is KeyRepeatEvent) {
-      // A remote only starts repeating a held key after the system's
-      // long-press delay (about half a second), so the first repeat *is* the
-      // hold - no timer of our own, and nothing to drift from the platform's
-      // own idea of a long press.
-      if (_okDown && !_okHeld) {
-        _okHeld = true;
-        _showOptions();
-      }
-    } else if (event is KeyUpEvent) {
-      final wasPress = _okDown && !_okHeld;
-      _okDown = false;
-      _okHeld = false;
-      if (wasPress) widget.onTap();
-    }
-    return KeyEventResult.handled;
-  }
-
-  @override
-  void dispose() {
-    _cardNode.dispose();
-    super.dispose();
-  }
+  // On a television the card's two corner actions (details, remove) are unreachable - a remote
+  // lands on the card, never on a 22 dp icon inside it - so the card itself takes the long press:
+  // a short press of OK resumes, holding OK (or the remote's Menu key) opens the card's options
+  // (`FocusableCard.onLongPress`, handled by the root D-pad layer).
 
   Future<void> _showOptions() async {
     final choice = await showGeneralDialog<_CardOption>(
@@ -339,7 +279,7 @@ class _ContinueWatchingCardState extends State<_ContinueWatchingCard> {
       onTap: widget.onTap,
       child: FocusableCard(
         onTap: widget.onTap,
-        focusNode: _cardNode,
+        onLongPress: _showOptions,
         builder: (_, state) => AnimatedContainer(
           duration: ZplayMotion.base,
           curve: ZplayMotion.standard,

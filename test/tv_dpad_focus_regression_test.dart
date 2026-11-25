@@ -199,16 +199,12 @@ FocusNode _ownNode(Element widget) {
   void visit(Element element) {
     if (found != null) return;
     final w = element.widget;
-    if (w is FocusableActionDetector) {
-      found = w.focusNode;
-      return;
-    }
     if (w is Focus) {
       var queried = false;
       element.visitChildElements((child) {
         if (queried) return;
         queried = true;
-        found = Focus.maybeOf(child, scopeOk: true);
+        found = Focus.maybeOf(child, scopeOk: true, createDependency: false);
       });
       if (found != null) return;
     }

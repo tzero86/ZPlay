@@ -99,11 +99,7 @@ class _LibraryPageState extends State<LibraryPage> {
         FormFactorService.of(context) == FormFactor.television;
     final double gutter = television ? ZplaySpacing.s32 : ZplaySpacing.s20;
 
-    return FocusTraversalGroup(
-      // Scopes D-pad order to this subtree, so the switcher is reached before
-      // the visible tab instead of Flutter guessing one geometric order over the
-      // switcher row and the content together.
-      child: Column(
+    return Column(
         // Stretch, not the default centre: the row's padding has to reach both
         // page edges so the switcher sits on the same gutter every other page
         // header uses; a centre aligned Column would size the row to the control
@@ -186,7 +182,6 @@ class _LibraryPageState extends State<LibraryPage> {
             ),
           ),
         ],
-      ),
-    );
+      );
   }
 }

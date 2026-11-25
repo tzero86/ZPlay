@@ -81,11 +81,6 @@ class _HomePageState extends State<HomePage> {
   /// in [_scrollPageForKey] bumps this.
   final ValueNotifier<int> _pageScrollPulse = ValueNotifier<int>(0);
 
-  /// How far one UP or DOWN moves the page, in logical pixels. Roughly two rail
-  /// pitches, so a press carries the focus past the row it is leaving rather
-  /// than nudging the page a few pixels at a time.
-  static const double _keyScrollStep = 120;
-
   bool _loading = true;
   final List<MovieSection> _sections = [];
   String? _error;
@@ -131,322 +126,6 @@ class _HomePageState extends State<HomePage> {
   /// inside it. See that method for why the band is one unit.
   final GlobalKey _heroKey = GlobalKey();
 
-  /// The two controls in the page's own top row, in the row's own order.
-  ///
-  /// Owned here rather than by the row, because something outside the row needs
-  /// to name them: the shell's bar, which hands DOWN out of its own rows into
-  /// this row (`AppShellController.pageTopChrome`). The row itself is stateless
-  /// and is rebuilt on every scroll tick.
-  ///
-  /// Keyed to the buttons that are actually on screen: a `FocusNode` whose
-  /// control has been switched off in Settings is not attached, so it has no
-  /// context and no rect, and the bar reads that as "there is nothing under me"
-  /// rather than focusing nothing.
-  final FocusNode _quizFocus = FocusNode(debugLabel: 'Home AI quiz');
-  final FocusNode _calendarFocus = FocusNode(debugLabel: 'Home calendar');
-
-  /// The page's own top row as an entry point, or null when neither of its two
-  /// actions is on screen.
-  ///
-  /// The row's *first* control, so a hand-over lands the way the row reads and
-  /// `Right` walks to the other one. The shell's bar is the only caller; see
-  /// `AppShellState._handOverDownToPage`.
-  FocusNode? get _chromeEntry {
-    for (final node in <FocusNode>[_quizFocus, _calendarFocus]) {
-      if (node.context != null) return node;
-    }
-    return null;
-  }
-
-  /// Publishes [_chromeEntry] for the shell's bar, and republishes whenever the
-  /// row's own furniture changes: the two settings that switch it off are read
-  /// through [_onSettingsChanged], so that is the one other moment the answer can
-  /// move.
-  void _publishChromeEntry() {
-    final shell = _shellController;
-    if (shell == null) return;
-    final entry = _chromeEntry;
-    if (identical(shell.pageTopChrome, entry)) return;
-    shell.pageTopChrome = entry;
-  }
-
-  /// Focus that landed off-screen, and the focus manager telling us so.
-  ///
-  /// `FocusManager` is a [ChangeNotifier] that fires exactly when the primary
-  /// focus node changes (see `FocusManager._notify`), so this is the cue that
-  /// focus has moved rather than the key handler guessing whether it will.
-  FocusNode? _lastFocused;
-
-  /// How far past a viewport edge a focused widget has to sit before the arrow
-  /// key is treated as having nowhere left to go.
-  ///
-  /// Half a rail pitch. A TV card is ~118 dp wide and the 540 dp canvas is
-  /// measured against the whole window, so a threshold narrower than that
-  /// would fire while the focused card is still comfortably on screen and
-  /// swallow the key that was supposed to move focus; a larger one would let
-  /// focus leave the page entirely before the fallback took over.
-  static const double _edgeTolerance = 60;
-
-  void _onPrimaryFocusChanged() {
-    final node = FocusManager.instance.primaryFocus;
-    if (node == _lastFocused) return;
-    _lastFocused = node;
-    _revealFocused(node);
-  }
-
-  /// Where the hero band starts inside the page's scroll viewport, or null when
-  /// no hero is on screen.
-  ///
-  /// Asked of the carousel's render box rather than computed, because the page
-  /// scrolls: an arithmetic answer from the hero's own height would be wrong as
-  /// soon as anything above it moved.
-  double? _heroBandTop() {
-    if (!_scrollController.hasClients) return null;
-    final viewportBox =
-        _pageKey.currentContext?.findRenderObject() as RenderBox?;
-    if (viewportBox == null || !viewportBox.attached || !viewportBox.hasSize) {
-      return null;
-    }
-    final heroBox = _heroKey.currentContext?.findRenderObject() as RenderBox?;
-    if (heroBox == null || !heroBox.attached || !heroBox.hasSize) return null;
-    return heroBox.localToGlobal(Offset.zero).dy -
-        viewportBox.localToGlobal(Offset.zero).dy;
-  }
-
-  /// Brings a newly focused widget into the page's viewport.
-  ///
-  /// This is the half of "focus moved off-screen" that the key handler cannot
-  /// do: traversal lands on a node wherever the tree happens to put it, and if
-  /// that node is above the fold the page has to move or the user is focused on
-  /// something they cannot see. Skipped when the widget is already fully inside
-  /// the viewport, so a normal move between two cards does not nudge the page.
-  /// Room left above an anchored rail's cards for the rail's own title.
-  static const double _tvRowTitleReserve = 64;
-
-  /// Shortest focus target the row anchor applies to: taller than any ten-foot
-  /// control (48 dp), shorter than any rail card.
-  static const double _tvMinAnchoredHeight = 72;
-
-  void _revealFocused(FocusNode? node) {
-    if (!mounted || node?.context == null) return;
-    if (!_scrollController.hasClients) return;
-    final viewportBox =
-        _pageKey.currentContext?.findRenderObject() as RenderBox?;
-    if (viewportBox == null || !viewportBox.attached || !viewportBox.hasSize) {
-      return;
-    }
-
-    final targetBox = node!.context!.findRenderObject() as RenderBox?;
-    if (targetBox == null || !targetBox.attached || !targetBox.hasSize) return;
-
-    final targetGlobal = targetBox.localToGlobal(Offset.zero);
-    final viewportGlobal = viewportBox.localToGlobal(Offset.zero);
-    final targetTop = targetGlobal.dy - viewportGlobal.dy;
-    final targetBottom = targetTop + targetBox.size.height;
-    final viewportHeight = viewportBox.size.height;
-
-    // Do not scroll for whole-page or very large containers.
-    if (targetBox.size.height >= viewportHeight * 0.85) return;
-
-    final topInset = homeTopInsetFor(context);
-    // **The Netflix row anchor (television).** Every move between rails lands
-    // the focused row at the same height, just under the bar with room for its
-    // title, instead of scrolling "just enough". "Just enough" parked the last
-    // visible rail on the bottom edge, so a card that popped there had to push
-    // its details panel up over the rail above - the vertical-navigation mess.
-    // Anchored high, the panel always opens downward into empty space, and the
-    // eye always finds the focused row in the same place.
-    // Cards only: a 48 dp control (a rail's See All, a chip) keeps the minimal
-    // reveal, so moving onto one never drags the page.
-    //
-    // Ahead of the "inside the bar" early return on purpose: moving UP lands
-    // focus on a rail that is still tucked under the bar, and that is exactly
-    // the rail that has to be brought down to the anchor. Only for targets in
-    // this page's own scroll view - the bar's own items never get here.
-    final inPageScroll =
-        Scrollable.maybeOf(node.context!, axis: Axis.vertical)?.position ==
-        _scrollController.position;
-    if (FormFactorService.hasRemoteInput &&
-        inPageScroll &&
-        targetBox.size.height >= _tvMinAnchoredHeight &&
-        targetBox.size.height < viewportHeight * 0.5) {
-      final position = _scrollController.position;
-      final anchorTop = topInset + _tvRowTitleReserve;
-      final next = (position.pixels + (targetTop - anchorTop)).clamp(
-        0.0,
-        position.maxScrollExtent,
-      );
-      if ((next - position.pixels).abs() > 1.0) {
-        _scrollController.animateTo(
-          next,
-          duration: ZplayMotion.base,
-          curve: Curves.easeOutCubic,
-        );
-      }
-      return;
-    }
-
-    // If the focused target is the page's own chrome (the bar or the filter row
-    // above the list), do not scroll. A target *in* the list that is merely
-    // scrolled under the bar - the hero's CTA after the rails were anchored -
-    // is exactly what has to be revealed, so it does not take this exit.
-    if (targetBottom <= topInset && !inPageScroll) return;
-
-    // **A target inside the hero is revealed as the whole band, not as itself.**
-    //
-    // Revealing a CTA by its own rect scrolls until *it* clears the bar, which
-    // drags everything above it - the title, the metadata, the rating badge -
-    // under the bar to do it. Measured on the television: focusing "Watch Now"
-    // put the band's top row at y=-12, so "2025 · 47 min" was sliced through the
-    // middle of the text. The band is one unit and scrolling must move the
-    // whole of it.
-    final heroTop = _heroBandTop();
-    // Inside the band means between its top *and its bottom*. Testing the top
-    // alone counted every rail below the hero as "in the hero", so the reveal
-    // never scrolled down to a rail at all.
-    final heroHeight =
-        (_heroKey.currentContext?.findRenderObject() as RenderBox?)
-            ?.size
-            .height;
-    final inHero =
-        heroTop != null &&
-        targetTop >= heroTop &&
-        (heroHeight == null || targetTop < heroTop + heroHeight);
-    if (inHero) {
-      final position = _scrollController.position;
-      // Scroll *up* by exactly how far the band is intruding. `heroTop` is
-      // measured in the viewport's coordinates, so a negative value means the
-      // band is already above the bar's underside and the correction is
-      // `topInset - heroTop`; a positive one means the band is clear and the
-      // correction is zero. Signed, then clamped at 0, because scrolling up
-      // past the top of the list is not a position this list can hold.
-      final intrusion = topInset - heroTop;
-      final next = (position.pixels - math.max(0.0, intrusion)).clamp(
-        0.0,
-        position.maxScrollExtent,
-      );
-      if ((next - position.pixels).abs() > 1.0) {
-        _scrollController.animateTo(
-          next,
-          duration: ZplayMotion.base,
-          curve: Curves.easeOutCubic,
-        );
-      }
-      return;
-    }
-
-    final visibleTop = topInset + ZplaySpacing.s8;
-    final visibleBottom = viewportHeight - ZplaySpacing.s16;
-
-    final isFullyVisible =
-        targetTop >= visibleTop && targetBottom <= visibleBottom;
-    if (isFullyVisible) return;
-
-    final position = _scrollController.position;
-    double? targetOffset;
-
-    if (targetBottom > visibleBottom) {
-      final delta = targetBottom - visibleBottom;
-      targetOffset = (position.pixels + delta).clamp(
-        0.0,
-        position.maxScrollExtent,
-      );
-    } else if (targetTop < visibleTop) {
-      final delta = visibleTop - targetTop;
-      targetOffset = (position.pixels - delta).clamp(
-        0.0,
-        position.maxScrollExtent,
-      );
-    }
-
-    if (targetOffset != null && (targetOffset - position.pixels).abs() > 1.0) {
-      _scrollController.animateTo(
-        targetOffset,
-        duration: ZplayMotion.base,
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
-
-  /// Whether the page is the thing that should answer an arrow key.
-  ///
-  /// **Traversal owns the arrow key; scrolling is the fallback when traversal
-  /// has nowhere to go.** The previous handler took UP and DOWN on every press
-  /// the page could scroll, which meant a remote standing on the hero CTA could
-  /// never reach the first rail: the key was gone before `DirectionalFocusIntent`
-  /// ever saw it. The only correct time to scroll is when the focused widget is
-  /// already at the edge of the visible area, because that is the one case
-  /// where there is nothing left to traverse to.
-  bool _scrollPageForKey(LogicalKeyboardKey key) {
-    if (key != LogicalKeyboardKey.arrowUp &&
-        key != LogicalKeyboardKey.arrowDown) {
-      return false;
-    }
-    final position = _scrollController.hasClients
-        ? _scrollController.position
-        : null;
-    final viewportBox =
-        _pageKey.currentContext?.findRenderObject() as RenderBox?;
-    final node = FocusManager.instance.primaryFocus;
-    if (position == null ||
-        viewportBox == null ||
-        !viewportBox.attached ||
-        !viewportBox.hasSize ||
-        node?.context == null) {
-      return false;
-    }
-
-    final targetBox = node!.context!.findRenderObject() as RenderBox?;
-    if (targetBox == null || !targetBox.attached || !targetBox.hasSize) {
-      return false;
-    }
-
-    final targetGlobal = targetBox.localToGlobal(Offset.zero);
-    final viewportGlobal = viewportBox.localToGlobal(Offset.zero);
-    final targetTop = targetGlobal.dy - viewportGlobal.dy;
-    final targetBottom = targetTop + targetBox.size.height;
-    final topInset = homeTopInsetFor(context);
-
-    // If the focused widget is in the top bar or filter bar, never scroll here -
-    // let directional traversal move focus down into the page content.
-    if (targetBottom <= topInset) return false;
-
-    final visibleTop = topInset + ZplaySpacing.s8;
-    final visibleBottom = viewportBox.size.height - ZplaySpacing.s16;
-
-    if (key == LogicalKeyboardKey.arrowUp) {
-      if (position.pixels <= 0) return false;
-      // A television anchors the focused rail just under the bar (see
-      // [_revealFocused]), which is inside the usual edge tolerance - so there
-      // UP must be traversal, and the page only scrolls for a target actually
-      // tucked under the bar.
-      final upEdge = FormFactorService.hasRemoteInput
-          ? topInset
-          : visibleTop + _edgeTolerance;
-      if (targetTop > upEdge) return false;
-      // The user is scrolling the page: tell any popped card to get out of the
-      // way before the page moves under it (see [_pageScrollPulse]).
-      _pageScrollPulse.value++;
-      _scrollController.animateTo(
-        math.max(0, position.pixels - _keyScrollStep),
-        duration: ZplayMotion.base,
-        curve: Curves.easeOutCubic,
-      );
-      return true;
-    }
-
-    if (position.pixels >= position.maxScrollExtent) return false;
-    if (targetBottom < visibleBottom - _edgeTolerance) return false;
-    // Same announcement as the up branch: the page is about to move under a
-    // popped card, so the card comes down first.
-    _pageScrollPulse.value++;
-    _scrollController.animateTo(
-      math.min(position.maxScrollExtent, position.pixels + _keyScrollStep),
-      duration: ZplayMotion.base,
-      curve: Curves.easeOutCubic,
-    );
-    return true;
-  }
 
   /// The rail the Top 10 is read from: the popular-films catalog, when it has
   /// at least ten titles.
@@ -536,7 +215,6 @@ class _HomePageState extends State<HomePage> {
     ContentSettings.adultEnabled.addListener(_onAdultContentChanged);
     CollectionsService.showOnHome.addListener(_onCollectionsChanged);
     CollectionsService.collections.addListener(_onCollectionsChanged);
-    FocusManager.instance.addListener(_onPrimaryFocusChanged);
 
     _resolveIntro();
 
@@ -734,7 +412,6 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _similarDebounce?.cancel();
-    FocusManager.instance.removeListener(_onPrimaryFocusChanged);
     HomePageSettings.changeNotifier.removeListener(_onSettingsChanged);
     AppThemeService.currentPalette.removeListener(_onSettingsChanged);
     MyListService.items.removeListener(_onSettingsChanged);
@@ -743,13 +420,7 @@ class _HomePageState extends State<HomePage> {
     CollectionsService.showOnHome.removeListener(_onCollectionsChanged);
     CollectionsService.collections.removeListener(_onCollectionsChanged);
     _shellController?.current.removeListener(_onSlotChanged);
-    // Cleared before the nodes die, because the bar's hand-over reads this at
-    // key time and the shell outlives this page: a handle left behind would be a
-    // disposed node the remote could be sent to.
-    _shellController?.pageTopChrome = null;
     _shellController?.pageActions.value = const <ShellPageAction>[];
-    _quizFocus.dispose();
-    _calendarFocus.dispose();
     _scrollController.dispose();
     _pageScrollPulse.dispose();
     super.dispose();
@@ -1299,15 +970,6 @@ class _HomePageState extends State<HomePage> {
       ),
     );
 
-    // The shell's bar hands DOWN into this page's own top row through the handle
-    // published here. Deferred one frame because the row it names is built by
-    // this very frame - a `FocusNode` has no context until its control has been
-    // laid out - and idempotent, so the several rebuilds a slide rotation causes
-    // cost the shell nothing. See `_chromeEntry`.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _publishChromeEntry();
-    });
-
     return Scaffold(
       backgroundColor: tokens.bg,
       body: Focus(
@@ -1333,16 +995,6 @@ class _HomePageState extends State<HomePage> {
                 return KeyEventResult.handled;
               }
             }
-
-            // UP and DOWN fall through to directional traversal whenever there
-            // is anywhere for focus to go, and only scroll the page when the
-            // focused widget is already sitting at the edge of the viewport.
-            // Taking them unconditionally is what stopped a remote reaching the
-            // first rail from the hero: the key never got as far as
-            // `DirectionalFocusIntent`.
-            if (_scrollPageForKey(event.logicalKey)) {
-              return KeyEventResult.handled;
-            }
           }
           return KeyEventResult.ignored;
         },
@@ -1367,8 +1019,6 @@ class _HomePageState extends State<HomePage> {
         child: _GlassAppBar(
           topPadding: topPadding,
           scrollController: _scrollController,
-          quizFocus: _quizFocus,
-          calendarFocus: _calendarFocus,
         ),
       ),
 
@@ -1548,13 +1198,9 @@ class _GlassAppBar extends StatelessWidget {
   /// Supplied by the page rather than owned here: the row is rebuilt on every
   /// scroll tick, and something outside it has to name these controls - the
   /// shell's DOWN out of its nav bar. See `_HomePageState._chromeEntry`.
-  final FocusNode quizFocus;
-  final FocusNode calendarFocus;
 
   const _GlassAppBar({
     required this.topPadding,
-    required this.quizFocus,
-    required this.calendarFocus,
     this.scrollController,
   });
 
@@ -1617,14 +1263,6 @@ class _GlassAppBar extends StatelessWidget {
     // app's one focus indicator, and without it this row was the only control on
     // the screen that a remote could stand on with nothing to show for it.
     //
-    // `AnimatedBuilder` rather than a `ListenableBuilder` so the button itself is
-    // held as the child: a focus change repaints the ring and does not rebuild
-    // the button beside it.
-    Widget withRing(FocusNode node, Widget button) => AnimatedBuilder(
-      animation: node,
-      child: button,
-      builder: (context, child) => child!,
-    );
     Widget row() {
       return Row(
         children: [
@@ -1646,10 +1284,7 @@ class _GlassAppBar extends StatelessWidget {
             valueListenable: HomePageSettings.enableAiQuiz,
             builder: (context, aiQuizEnabled, _) {
               if (!aiQuizEnabled) return const SizedBox.shrink();
-              return withRing(
-                quizFocus,
-                IconButton(
-                  focusNode: quizFocus,
+              return IconButton(
                   icon: const Icon(
                     Icons.auto_awesome_rounded,
                     shadows: [iconShadow],
@@ -1666,7 +1301,6 @@ class _GlassAppBar extends StatelessWidget {
                       ),
                     );
                   },
-                ),
               );
             },
           ),
@@ -1675,10 +1309,7 @@ class _GlassAppBar extends StatelessWidget {
             valueListenable: HomePageSettings.enableCalendar,
             builder: (context, calEnabled, _) {
               if (!calEnabled) return const SizedBox.shrink();
-              return withRing(
-                calendarFocus,
-                IconButton(
-                  focusNode: calendarFocus,
+              return IconButton(
                   icon: const Icon(
                     Icons.calendar_month_rounded,
                     shadows: [iconShadow],
@@ -1693,7 +1324,6 @@ class _GlassAppBar extends StatelessWidget {
                       MaterialPageRoute(builder: (_) => const TvCalendarPage()),
                     );
                   },
-                ),
               );
             },
           ),

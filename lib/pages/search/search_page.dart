@@ -709,7 +709,7 @@ class _SearchPageState extends State<SearchPage> {
   /// nothing else: measured in `test/tv_dpad_regression_test.dart`, where the
   /// remote stands on the bar's own Search row, an arrow key moves no focus at all
   /// - the only move that happens is the one the hand-over makes. That is why Home
-  /// publishes its calendar glyph (`AppShellController.pageTopChrome`) and why
+  /// publishes its calendar glyph and why
   /// this page publishes its box: without it, DOWN out of the bar leaves the
   /// remote where it was and no arrow ever reaches the band.
   ///

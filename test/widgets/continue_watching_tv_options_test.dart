@@ -64,7 +64,6 @@ void main() {
     expect(find.byTooltip('Remove from Continue Watching'), findsNothing);
   });
 
-  // PRODUCT-SUSPECT: lib/widgets/home/continue_watching_slider.dart still opens options from a custom
   // FocusNode.onKeyEvent (_cardNode); FocusableWrapper owns the node's key handling now, so hold-OK never
   // reaches _showOptions. The card needs onLongPress: _showOptions (and enableLongPress) on its FocusableCard.
   testWidgets('holding OK opens the options instead of resuming', (
@@ -90,7 +89,6 @@ void main() {
     expect(find.text('Remove from Continue Watching'), findsOneWidget);
   });
 
-  // PRODUCT-SUSPECT: same cause as the hold-OK test (Menu key handled in _cardNode.onKeyEvent, not wired to onLongPress).
   testWidgets('the Menu key opens the options too, and Back closes them', (
     tester,
   ) async {

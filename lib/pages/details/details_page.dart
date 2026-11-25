@@ -75,25 +75,6 @@ class _DetailsPageState extends State<DetailsPage>
   MovieDetail? _detail;
   bool _isLoading = true;
 
-  /// The remote's landing place on this page, and the page's own node for it.
-  ///
-  /// A pushed route opens with focus on its own [FocusScope] when nothing
-  /// inside it asks for focus, and on a television that is a page with nothing
-  /// ringed at all: the sweep found the details page opening at "no focus",
-  /// with the next press either doing nothing visible or - one press later, on
-  /// the unmarked back control - leaving the page. The primary action is the
-  /// honest place to land, because it is what the page exists to offer and the
-  /// viewer can see it, so the page asks for it itself rather than leaving it
-  /// to [FocusableCard.autofocus] to win an arbitration the route's scope is
-  /// already holding.
-  final FocusNode _primaryActionFocus = FocusNode(
-    debugLabel: 'DetailsPrimaryAction',
-  );
-
-  /// Whether the claim above has been made, so a later rebuild cannot steal the
-  /// remote back from wherever the user has moved to.
-  bool _claimedPrimaryActionFocus = false;
-
   int? _selectedSeason;
   int? _previousSeason;
   List<Video> _currentSeasonEpisodes = [];
@@ -201,7 +182,6 @@ class _DetailsPageState extends State<DetailsPage>
   @override
   void dispose() {
     _animController.dispose();
-    _primaryActionFocus.dispose();
     for (final c in _episodeControllers.values) {
       c.dispose();
     }
@@ -359,7 +339,6 @@ class _DetailsPageState extends State<DetailsPage>
               }
             });
             _animController.forward();
-            _claimPrimaryActionFocus();
 
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) {
@@ -452,7 +431,6 @@ class _DetailsPageState extends State<DetailsPage>
         }
       });
       _animController.forward();
-      _claimPrimaryActionFocus();
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -645,27 +623,6 @@ class _DetailsPageState extends State<DetailsPage>
         _episodeScrollController.jumpTo(0);
       }
       _updateEpisodeScrollButtons();
-    });
-  }
-
-  /// Hands the remote to the page's primary action, once the page has one.
-  ///
-  /// Called from each path that first resolves a detail, because that is the
-  /// frame the pill is built in and a request posted for a node that is not
-  /// attached yet is dropped. The callback runs at the end of that frame, so
-  /// the pill exists by the time focus is asked for.
-  ///
-  /// A pointer device is left alone. [CardFocusRing] draws nothing until a card
-  /// is focused, so claiming focus here on a phone or a desktop window would
-  /// paint the television's "where am I" ring over a screen the user drives
-  /// with a finger, and there is no remote to lose.
-  void _claimPrimaryActionFocus() {
-    if (_claimedPrimaryActionFocus || !FormFactorService.hasRemoteInput) {
-      return;
-    }
-    _claimedPrimaryActionFocus = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _primaryActionFocus.requestFocus();
     });
   }
 
@@ -1438,7 +1395,8 @@ class _DetailsPageState extends State<DetailsPage>
       label: _playLabel,
       icon: Icons.play_arrow_rounded,
       expand: fullWidth,
-      focusNode: _primaryActionFocus,
+      // the remote's landing place: the root layer starts the page here
+      autofocus: true,
       onPressed: () => _handlePlayAction(
         _currentSeasonEpisodes.isNotEmpty
             ? _currentSeasonEpisodes.first
