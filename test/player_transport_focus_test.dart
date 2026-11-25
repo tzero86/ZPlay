@@ -48,6 +48,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zplay/dpad/focus_navigation_intent.dart';
 import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/dpad/focus_chrome.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
@@ -85,7 +86,7 @@ class _Screen {
   /// and any top right corner controls", which live there.
   final bool withTopBar;
 
-  final FocusNode page = FocusNode(debugLabel: 'PlayerPage');
+  final FocusNode page = DirectionalShortcutFocusNode(consumesDirectionalKeys: (_) => true, debugLabel: 'PlayerPage');
   final FocusNode entry = FocusNode(debugLabel: 'PlayerHudEntry');
 
   /// The node a real television ends up on: the pushed route's own focus, which
@@ -485,9 +486,6 @@ Color? _iconColour(WidgetTester tester, IconData icon) =>
 void main() {
   tearDown(() => DeviceProfile.debugSetTelevision(value: false));
 
-  // PRODUCT-SUSPECT: the entry request PlayerScreen.initState makes before the transport is
-  // built does not land (focus ends on the timeline, the first stop in view); asked again once
-  // mounted, it does. The player needs the play button to take focus itself (autofocus).
   testWidgets('opening the HUD puts primary focus on the play button', (tester) async {
     final screen = _Screen(television: true);
     addTearDown(screen.dispose);
@@ -604,10 +602,6 @@ void main() {
         reason: 'right is traversal here, not a volume change');
   });
 
-  // PRODUCT-SUSPECT: the timeline (PlayerSeekBar) and the volume track (PlayerVolumeControl) are
-  // raw `Focus` nodes that drew their ring with CardFocusRing, which now paints nothing, and they
-  // are not FocusableWrappers, so the root layer draws no FocusChrome for them: the focused
-  // timeline and volume track show no ring (ringShown is false).
   testWidgets('the timeline and the volume track show where the remote is', (tester) async {
     final screen = _Screen(television: true);
     addTearDown(screen.dispose);
@@ -712,10 +706,6 @@ void main() {
         reason: 'a HUD control holding focus must not swallow the volume rocker');
   });
 
-  // PRODUCT-SUSPECT: the page's own handler answers Up with the volume, but the root layer also
-  // sees the arrow, flips to remote mode and moves focus off the page node onto the timeline
-  // (`primaryFocus` is no longer the page node), so a keyboard on a desktop gets a ring it did not
-  // ask for. PlayerScreen is not on the root layer's contract yet.
   testWidgets('a pointer device keeps the arrow-key map', (tester) async {
     final screen = _Screen(television: false, skipPageTraversal: false);
     addTearDown(screen.dispose);

@@ -1,3 +1,4 @@
+import '../../dpad/focusable_wrapper.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -176,8 +177,11 @@ class _PlayerVolumeControlState extends State<PlayerVolumeControl> {
               onIncrease: () => _stepBy(_arrowStep),
               onDecrease: () => _stepBy(-_arrowStep),
               excludeSemantics: true,
-              child: Focus(
+              child: FocusableWrapper(
                 focusNode: _focusNode,
+                disableScale: true,
+                useFocusGlow: false,
+                borderRadius: 6,
                 onFocusChange: (hasFocus) {
                   if (mounted) setState(() => _hasFocus = hasFocus);
                 },

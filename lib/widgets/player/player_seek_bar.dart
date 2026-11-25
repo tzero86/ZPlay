@@ -1,3 +1,4 @@
+import '../../dpad/focusable_wrapper.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -222,8 +223,13 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                   onIncrease: () => _stepBy(_arrowStep),
                   onDecrease: () => _stepBy(-_arrowStep),
                   excludeSemantics: true,
-                  child: Focus(
+                  child: FocusableWrapper(
                     focusNode: _focusNode,
+                    // the timeline is a control of the root D-pad layer: it wears the ring, and
+                    // Left/Right (below) seek instead of moving focus
+                    disableScale: true,
+                    useFocusGlow: false,
+                    borderRadius: 6,
                     onFocusChange: (hasFocus) {
                       if (mounted) setState(() => _hasFocus = hasFocus);
                     },

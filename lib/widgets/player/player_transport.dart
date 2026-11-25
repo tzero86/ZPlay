@@ -366,6 +366,10 @@ class _PlayerPlayPauseButton extends StatelessWidget {
     return FocusableCard(
       onTap: onTap,
       focusNode: focusNode,
+      // The HUD opens on this control when a remote is driving: the transport takes the entry
+      // itself, so it does not depend on a request made before the transport was built.
+      autofocus: focusNode != null && FormFactorService.hasRemoteInput,
+      focusRadius: size / 2,
       builder: (context, state) {
         // Focus is highlighted like hover: a remote has no pointer, so this is
         // the only thing telling the viewer which control is live.

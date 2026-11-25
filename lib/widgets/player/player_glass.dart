@@ -445,7 +445,7 @@ class PlayerToggleChip extends StatelessWidget {
 ///
 /// [enabled] mirrors `InkWell.enabled`; a disabled row stays focusable but inert,
 /// matching the player's other rows.
-class FocusableInkWell extends StatefulWidget {
+class FocusableInkWell extends StatelessWidget {
   const FocusableInkWell({
     super.key,
     required this.child,
@@ -454,6 +454,8 @@ class FocusableInkWell extends StatefulWidget {
     this.hoverColor,
     this.splashColor,
     this.enabled = true,
+    this.focusNode,
+    this.autofocus = false,
   });
 
   final Widget child;
@@ -463,50 +465,29 @@ class FocusableInkWell extends StatefulWidget {
   final Color? splashColor;
   final bool enabled;
 
-  @override
-  State<FocusableInkWell> createState() => _FocusableInkWellState();
-}
-
-class _FocusableInkWellState extends State<FocusableInkWell> {
-  late final FocusNode _node = FocusNode(debugLabel: 'PlayerFocusableInkWell');
-  bool _focused = false;
-
-  @override
-  void dispose() {
-    _node.dispose();
-    super.dispose();
-  }
-
-  void _set(void Function() change) {
-    if (mounted) setState(change);
-  }
+  /// To move focus here from code (the play button, the HUD's entry).
+  final FocusNode? focusNode;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
-    final radius = widget.borderRadius ?? ZplayRadius.fullAll;
-    return FocusableActionDetector(
-      focusNode: _node,
-      enabled: widget.enabled,
-      onShowFocusHighlight: (value) {
-        if (_focused != value) _set(() => _focused = value);
-      },
-      actions: <Type, Action<Intent>>{
-        ActivateIntent: CallbackAction<ActivateIntent>(
-          onInvoke: (_) {
-            if (widget.enabled) widget.onTap?.call();
-            return null;
-          },
-        ),
-      },
-      child: Material(
+    final radius = borderRadius ?? ZplayRadius.fullAll;
+    // One control of the root D-pad layer: it draws the ring, takes OK and the arrows. A disabled
+    // row stays a focus stop but does nothing, like the player's other rows.
+    return FocusableCard(
+      focusNode: focusNode,
+      autofocus: autofocus,
+      focusRadius: radius.topLeft.x,
+      onTap: enabled ? onTap : () {},
+      builder: (context, _) => Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: widget.borderRadius,
-          hoverColor: widget.hoverColor,
-          splashColor: widget.splashColor,
+          borderRadius: borderRadius,
+          hoverColor: hoverColor,
+          splashColor: splashColor,
           canRequestFocus: false,
-          onTap: widget.enabled ? widget.onTap : null,
-          child: widget.child,
+          onTap: enabled ? onTap : null,
+          child: child,
         ),
       ),
     );

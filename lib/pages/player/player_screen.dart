@@ -1,3 +1,4 @@
+import '../../dpad/focus_navigation_intent.dart';
 import 'dart:io';
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -661,7 +662,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// skipped keeps it out of the traversal order while still letting it hold
   /// focus and answer shortcuts. This is the same fix, for the same reason, as
   /// `lib/shell/skip_page_shell_focus.dart`.
-  final FocusNode _pageFocusNode = FocusNode(debugLabel: 'PlayerPage');
+  // A resting surface of the root D-pad layer: while it holds focus (no HUD control does) the
+  // arrows are the player's own - seek, volume, raise the controls - and the layer neither moves
+  // focus off it nor draws a ring on it.
+  final FocusNode _pageFocusNode = DirectionalShortcutFocusNode(
+    consumesDirectionalKeys: (_) => true,
+    debugLabel: 'PlayerPage',
+  );
 
   /// The control the HUD hands focus to, so opening the overlay lands on
   /// something a remote can act on. It is the play/pause button: the transport's
