@@ -519,7 +519,7 @@ class _FocusableWrapperState extends State<FocusableWrapper> with SingleTickerPr
     // whatever was using the keys (the picture in a player).
     // The same inside another control (the Play button of a player's tile in a room): the
     // mark says where stepping into the tile lands, and the page's keyboard stays where it is.
-    final markOnly = widget.autofocus && (FocusScope.of(context) is DpadRegionNode || _insideAControl(context));
+    final markOnly = widget.autofocus && (Focus.maybeOf(context, scopeOk: true, createDependency: false)?.nearestScope is DpadRegionNode || _insideAControl(context));
     Widget result = Focus(
       focusNode: _focusNode,
       autofocus: widget.autofocus && !markOnly,
