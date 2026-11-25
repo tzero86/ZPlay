@@ -781,7 +781,7 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
 /// Each of these was an `IconButton` - the back affordance, the two pagination
 /// chevrons, the search field's clear - and Material draws its own grey focus
 /// wash over a focused one. Two indicators for one state, and the second was not
-/// the app's. The ring is [CardFocusRing] now, the same 3 dp accent border every
+/// the app's. The ring is the focus ring now, the same 3 dp accent border every
 /// card in the app wears, and there is no resting fill or border: these sit on
 /// the artwork, not in a box.
 ///

@@ -2461,7 +2461,7 @@ class _FilterMenu<T> {
 /// on a television the page answered no key — Down left it pixel-identical and
 /// the centre button started nothing, which made the player unreachable from
 /// the couch. It is now the house pair: [FocusableCard] for the node, the
-/// `ActivateIntent` binding and the hover/press state, and [CardFocusRing] for
+/// `ActivateIntent` binding and the hover/press state, and the focus ring for
 /// the one focus indicator every other card in the app draws.
 ///
 /// A torrent also draws the copy-magnet button, which is the one thing on the
@@ -2469,7 +2469,7 @@ class _FilterMenu<T> {
 /// pointer could copy the magnet and a remote could not: a single column has no
 /// neighbour to the right, and a control drawn inside the row's own rectangle is
 /// not a directional target, so no arrow could ever land on it. It is now a
-/// second stop of this row — [FocusableCard] and [CardFocusRing] like the row
+/// second stop of this row — [FocusableCard] and the focus ring like the row
 /// itself — and the row hands the remote into it on Right, which is the move a
 /// viewer already makes to reach the next control along a row and the key the
 /// device pass measured as doing nothing here.
@@ -2928,7 +2928,7 @@ class _AddonSourceIcon extends StatelessWidget {
 /// installs a focus node, but nothing could move focus onto it and it drew nothing when focus
 /// was on it, so on a television the button did not exist. It is now the house
 /// pair - [FocusableCard] for the node and the `ActivateIntent` binding,
-/// [CardFocusRing] for the one indicator - with the `InkWell` kept inside for
+/// the focus ring for the one indicator - with the `InkWell` kept inside for
 /// its shape and ripple and cooled with [ExcludeFocus], the same way
 /// `player_loading_overlay.dart` rings the player's two escape actions.
 class _CopyMagnetButton extends StatefulWidget {

@@ -382,7 +382,7 @@ class MovieCard extends StatelessWidget {
         // television a D-pad press must not nudge the card the user is aiming
         // at, and the hover zoom is a setting of its own.
         //
-        // Focus is answered by the `CardFocusRing` below - a crisp 3 dp ring
+        // Focus is answered by the the focus ring below - a crisp 3 dp ring
         // and the type badge - and by `CardFocusExpansion`, which paints this
         // card in the app's `Overlay` as one surface that grows to 1.35x and
         // carries the extra info directly under it: the card grows over its

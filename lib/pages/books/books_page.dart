@@ -388,7 +388,7 @@ class _BooksPageState extends State<BooksPage> {
   /// selectors are the shared [TabStrip] now, which paints nothing at rest and
   /// marks the chosen engine with an accent bar under its label, and the single
   /// action beside them is a [PillButton] — the app's one call-to-action shape.
-  /// [CardFocusRing] is the only edge either control ever draws.
+  /// the focus ring is the only edge either control ever draws.
   Widget _buildReaderControlBanner(bool isMobile) {
     final tokens = context.tokens;
     final television = FormFactorService.of(context) == FormFactor.television;

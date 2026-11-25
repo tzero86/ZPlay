@@ -146,7 +146,7 @@ class PlayerGlassCard extends StatelessWidget {
 
 /// Interactive button with smooth hover effects, tooltips, and badges.
 ///
-/// Focus is answered with [CardFocusRing] over the disc, plus the same brighter
+/// Focus is answered with the focus ring over the disc, plus the same brighter
 /// fill hover gets - the app's one indicator, because a television has no
 /// pointer. The fill alone was what these buttons had, and a device pass found
 /// them the only controls in the app whose focus state was not the ember ring
@@ -430,7 +430,7 @@ class PlayerToggleChip extends StatelessWidget {
 /// *traversable* — but a bare one draws nothing on focus, because its only
 /// highlight is the hover wash. That is the defect this file's siblings already
 /// avoid: every transport button is a [FocusableCard], which raises
-/// `onShowFocusHighlight` and paints [CardFocusRing]. The player's lists were
+/// `onShowFocusHighlight` and paints the focus ring. The player's lists were
 /// converted piecemeal and ~30 rows, season tabs, menu options and the skip
 /// button stayed bare, so a D-pad could reach them and nothing changed on
 /// screen — read as "navigation is broken" from the couch.

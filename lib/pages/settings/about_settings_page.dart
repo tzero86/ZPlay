@@ -279,7 +279,8 @@ class AboutSettingsPage extends StatelessWidget {
       title: 'GNU GPL v3.0',
       subtitle:
           'ZPlay is a modified version of PlayTorrio V3, distributed under the '
-          'GNU General Public License v3.0. Tap to read the licence.',
+          'GNU General Public License v3.0. Its remote and D-pad navigation is '
+          "ported from VyseTV by Ayman (also GPL-3.0). Tap to read the licence.",
       trailing: Icon(
         Icons.chevron_right_rounded,
         size: 20,

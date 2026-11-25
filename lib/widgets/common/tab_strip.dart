@@ -24,7 +24,7 @@ class TabStripOption<T> {
 /// labels read as a row of buttons sitting on the page. These are an overlay
 /// on the content beneath them, like the shell's own destinations: a pill at
 /// rest is nothing but its label, the selected one carries a short accent bar
-/// underneath it, and [CardFocusRing] is the only edge any pill ever draws.
+/// underneath it, and the focus ring is the only edge any pill ever draws.
 ///
 /// **Why this is not [SegmentedTabs].** `SegmentedTabs` is structurally an
 /// equal-width control: it clamps its track to the available width and divides it
@@ -221,7 +221,7 @@ class _TabStripState<T> extends State<TabStrip<T>> {
 /// The pill is an overlay on the page rather than a control drawn on it, so it
 /// paints no fill at rest and none when selected either: the accent bar under
 /// the label ([_underline]) and the label's own brightness are what say which
-/// option is chosen, and [CardFocusRing] is the only edge it ever draws.
+/// option is chosen, and the focus ring is the only edge it ever draws.
 class _Pill<T> extends StatelessWidget {
   const _Pill({
     required this.option,
@@ -323,7 +323,7 @@ class _Pill<T> extends StatelessWidget {
   /// buttons: the prototype's own switcher pill is a filled chip with no
   /// `border` rule at all, so a line here is a second edge the control never
   /// needed. Transparent reserves the space and paints nothing, leaving
-  /// [CardFocusRing] the only line a pill draws; a border beside it is the ghost
+  /// the focus ring the only line a pill draws; a border beside it is the ghost
   /// border inside the shape.
   static final BoxDecoration _surface = BoxDecoration(
     color: Colors.transparent,

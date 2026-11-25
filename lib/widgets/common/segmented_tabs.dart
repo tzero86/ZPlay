@@ -77,7 +77,7 @@ class SegmentedTabs<T> extends StatelessWidget {
   /// The corner radius of a segment, less the [_inset].
   ///
   /// It was named for the track when the track was a painted box drawn at this
-  /// radius. There is no track now: the radius belongs to [CardFocusRing],
+  /// radius. There is no track now: the radius belongs to the focus ring,
   /// which is the only edge the control draws on a segment, so the constant
   /// follows the thing that still uses it. The value is unchanged — the ring
   /// hugs the same shape it did before.
@@ -89,7 +89,7 @@ class SegmentedTabs<T> extends StatelessWidget {
   static const double _hPad = 16;
   static const double _minSegmentWidth = 78;
 
-  /// Slack for [CardFocusRing]'s 2 dp border, which is painted inside the
+  /// Slack for the focus ring's 2 dp border, which is painted inside the
   /// segment and so takes width from the label only while the segment is
   /// focused.
   static const double _ringAllowance = 8;
@@ -249,7 +249,7 @@ class SegmentedTabs<T> extends StatelessWidget {
   /// while the shorter labels were fine.
   ///
   /// [_ringAllowance] is 8, not 4. The 4 dp of slack was not enough for the
-  /// focus ring: [CardFocusRing] paints a 2 dp border inside the segment when
+  /// focus ring: the focus ring paints a 2 dp border inside the segment when
   /// it is focused, so the focused label had 4 dp less room than the budgeted
   /// one. "Movies" is the widest of the home filters, so it was exactly the
   /// label that truncated - and only while focused, which reads as the control
@@ -269,7 +269,7 @@ class SegmentedTabs<T> extends StatelessWidget {
   /// the labels had been sized for, and "Downloads" rendered as "Downloa…" —
   /// a two-tab control is small enough that 2 dp is the difference between a
   /// label that fits and one that does not. Dropping the line drops the charge
-  /// with it. Nothing else moved: [CardFocusRing] still paints inside the
+  /// with it. Nothing else moved: the focus ring still paints inside the
   /// segment while it is focused, and that is [_ringAllowance]'s job.
   ///
   /// The third cause was the *face* the budget was measured in, not the number

@@ -657,7 +657,7 @@ class _AnimeGlassAppBar extends StatelessWidget {
           // the same way. This is a single-choice mode switch over two fixed
           // labels, which is what `SegmentedTabs` is for, and it paints no
           // resting box at all: the travelling accent bar and the label's own
-          // weight say which mode is on, and `CardFocusRing` is the only edge
+          // weight say which mode is on, and the focus ring is the only edge
           // it ever draws. Accent is the app's *selection* colour, so it marks
           // the mode the user is in rather than filling a button.
           SegmentedTabs<bool>(

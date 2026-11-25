@@ -465,7 +465,7 @@ class _MyListPageState extends State<MyListPage> {
               // accent shadow - three edges and a second focus language for a
               // control whose only job is to say which filter is on. The strip
               // paints nothing at rest, marks the selection with an accent bar
-              // under the label, and draws `CardFocusRing` and nothing else for
+              // under the label, and draws the focus ring and nothing else for
               // focus.
               Expanded(
                 child: TabStrip<String>(

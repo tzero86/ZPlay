@@ -2,6 +2,12 @@
 
 All notable changes to ZPlay will be documented in this file.
 
+## [Unreleased] - ZPlay 2.0 (branch `feat/zplay-2.0`)
+
+- Television navigation rebuilt on one root layer (ported from VyseTV): arrows, Back, the focus ring, per-row memory and menus are handled once for the whole app instead of screen by screen. Search no longer loses focus while results arrive, the streams list keeps its ring and navigation, and Back steps out one level at a time.
+- Long lists no longer swallow a Down/Right press at the fold: the layer scrolls and retries once the next rows exist.
+- Removed the per-screen focus scaffolding (shell hand-over, page focus boundaries, back claims, hand-rolled key handlers, the old ring widget).
+
 ## [1.6.26] - 2026-11-17
 
 - No more pixelated hero. The hero slider now checks each image's real resolution before showing it: low-res stills and stretched posters are skipped, and a title with no sharp artwork is left out of the slider, with another title taking its place.

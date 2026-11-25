@@ -1992,7 +1992,7 @@ class _TrailerButton extends StatelessWidget {
 /// focus arriving cannot shift the layout (see its doc). The press still
 /// needs an answer, so it comes from the wrapper instead: a `Listener` above
 /// the pill's own tap recognizer brackets the same gesture, and the
-/// `AnimatedScale` answers it. The `CardFocusRing` the pill draws is
+/// `AnimatedScale` answers it. The the focus ring the pill draws is
 /// untouched. No-op under reduced motion: the ring alone carries the state.
 class _HeroPressable extends StatelessWidget {
   final Widget child;

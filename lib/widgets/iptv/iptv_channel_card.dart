@@ -93,7 +93,7 @@ class IptvChannelCard extends StatelessWidget {
                           ),
                         ],
                         // No border of its own. A focused card must paint
-                        // exactly one edge, and that edge is `CardFocusRing`;
+                        // exactly one edge, and that edge is the focus ring;
                         // the prototype's live rows carry a transparent border
                         // slot and nothing else, for the same reason.
                       ),

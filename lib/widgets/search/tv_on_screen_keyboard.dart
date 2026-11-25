@@ -17,7 +17,7 @@ import '../common/focusable_card.dart';
 /// they draw their own keyboard, and so does this one.
 ///
 /// **What this widget is.** A QWERTY grid of [FocusableCard] keys wearing the
-/// house [CardFocusRing], so the remote walks the keys exactly like it walks
+/// house the focus ring, so the remote walks the keys exactly like it walks
 /// any other row in the app, and every press edits the page's own
 /// [TextEditingController] - the field above keeps showing the query and the
 /// results keep updating through [onChanged], with no input connection and no
@@ -449,7 +449,7 @@ class TvOnScreenKeyboardState extends State<TvOnScreenKeyboard> {
   }
 }
 
-/// One key: a [FocusableCard] wearing [CardFocusRing], the same pair every
+/// One key: a [FocusableCard] wearing the focus ring, the same pair every
 /// control a remote can land on in this app wears.
 class _TvKey extends StatelessWidget {
   const _TvKey({

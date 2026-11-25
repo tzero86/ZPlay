@@ -619,7 +619,7 @@ class _GenreChip extends StatelessWidget {
     // The pill used to answer both with the accent: selected was an opaque
     // accent fill, and focus painted nothing at all. A remote therefore walked
     // ten pills with nothing moving on screen, and the OK that followed applied
-    // whichever filter the invisible focus had stopped on. [CardFocusRing] is
+    // whichever filter the invisible focus had stopped on. the focus ring is
     // the app's one focus indicator and is painted over the pill's own edge, so
     // no layout moves when the ring arrives.
     //

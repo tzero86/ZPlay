@@ -389,7 +389,7 @@ abstract final class AppThemeService {
 
       // A visible focus state for every Material button.
       //
-      // `CardFocusRing` covers the app's own cards, and it is the only place
+      // the focus ring covers the app's own cards, and it is the only place
       // that draws a real indicator. Material's buttons fall back to their
       // default `overlayColor`, an 8% tint that is invisible on a dark surface
       // and certainly invisible at ten feet. The P2P advisory's three answers are

@@ -14,23 +14,6 @@ class P2pWarningDialog extends StatefulWidget {
 }
 
 class _P2pWarningDialogState extends State<P2pWarningDialog> {
-  /// Holds focus inside the dialog so a remote cannot escape to the chrome
-  /// behind it.
-  ///
-  /// The Material buttons in here were already focus nodes, but the dialog had
-  /// no scope of its own, so directional traversal walked straight past them
-  /// and out to the shell rail. Verified on a Chromecast with Google TV: with
-  /// the dialog up, two `DPAD_DOWN` presses left the focus ring on the rail's
-  /// Home icon *behind* the dialog, and the only thing on screen that changed
-  /// was the hero carousel rotating. A modal a remote cannot operate is a modal
-  /// the user has to dismiss by other means or sit and look at.
-  ///
-  /// [FocusScope] with a `node` traps traversal between its descendants - down
-  /// from the last button cycles to the first rather than leaving - and the
-  /// autofocus puts the user on the first action instead of wherever the shell
-  /// happened to leave focus. `descendantsAreFocusable` is not used: this
-  /// dialog's content is static text, and the buttons are the whole point.
-  final FocusScopeNode _scope = FocusScopeNode(debugLabel: 'P2pDialogScope');
 
   /// Makes the body reachable from a remote.
   ///
@@ -46,7 +29,6 @@ class _P2pWarningDialogState extends State<P2pWarningDialog> {
 
   @override
   void dispose() {
-    _scope.dispose();
     _bodyFocus.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -101,14 +83,7 @@ class _P2pWarningDialogState extends State<P2pWarningDialog> {
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      child: FocusScope(
-        node: _scope,
-        // The first action, not the close button: this dialog exists to make a
-        // decision, and the decision is in the row of three.
-        autofocus: true,
-        child: FocusTraversalGroup(
-          policy: ReadingOrderTraversalPolicy(),
-          child: Center(
+      child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: 540,
@@ -437,8 +412,6 @@ class _P2pWarningDialogState extends State<P2pWarningDialog> {
               ),
             ),
           ),
-        ),
-      ),
     );
   }
 
@@ -504,6 +477,8 @@ class _P2pWarningDialogState extends State<P2pWarningDialog> {
 
         // Don't show again button (keeps P2P enabled)
         OutlinedButton(
+          // where the remote starts: the choice that changes nothing
+          autofocus: true,
           onPressed: () async {
             await P2pSettingsService.setNeverShowWarning(true);
             if (context.mounted) Navigator.of(context).pop();

@@ -828,7 +828,7 @@ class _RailRow extends StatelessWidget {
             // one that keeps it, and the glyph - centred in that box - moves
             // the moment the row is selected. A transparent border reserves
             // the space and paints nothing, so the box is identical in every
-            // state, and [CardFocusRing] is left as the only line the row
+            // state, and the focus ring is left as the only line the row
             // ever draws: a second edge beside the focus ring is the ghost
             // border inside the shape.
             //

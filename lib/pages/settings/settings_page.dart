@@ -1317,7 +1317,7 @@ class _SettingsSwitchRow extends StatelessWidget {
     // the defect that conversion left behind on this row.
     //
     // The switch used to be the only focus node here, so a remote landed on a
-    // 40 px thumb at the far edge of the surface, `CardFocusRing` never drew,
+    // 40 px thumb at the far edge of the surface, the focus ring never drew,
     // and this - the row a person reaches specifically to ask "is adult content
     // on?" - was the one row focus could not mark. Activation is the row's, via
     // `ActivateIntent`, and runs the same [onChanged] the switch runs, so the

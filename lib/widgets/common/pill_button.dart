@@ -35,7 +35,7 @@ enum PillVariant {
 /// D-pad user sees on every single focus move, and it moves the label with it.
 ///
 /// So: the ring is a separate overlay drawn *over* the pill (the same
-/// [CardFocusRing] the cards use), the pill's own box is identical in every
+/// the focus ring the cards use), the pill's own box is identical in every
 /// state, and the shape is `BorderRadius.circular` past its own half-height so
 /// both ends are genuinely round.
 ///
@@ -248,7 +248,7 @@ class PillButton extends StatelessWidget {
 
         // The app's one focus indicator, drawn over the pill rather than around
         // it, so the ring costs the pill zero size. This is the same
-        // [CardFocusRing] the rails use - a focused control that invented its
+        // the focus ring the rails use - a focused control that invented its
         // own ring would be the second indicator in the app.
         return pill;
       },

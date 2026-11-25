@@ -701,7 +701,7 @@ class _SearchPageState extends State<SearchPage> {
   /// should leave it move a caret through empty text instead. So on a television
   /// [_focusNode] is not a traversal candidate at all (`skipTraversal`, set in
   /// `initState`) and this card is: an ordinary [FocusableCard] wearing the house
-  /// [CardFocusRing], whose centre button hands the field focus and, with it, the
+  /// the focus ring, whose centre button hands the field focus and, with it, the
   /// platform keyboard - which is how a remote starts typing.
   ///
   /// **And why the shell's bar needs it.** DOWN out of the bar is answered by the
@@ -778,7 +778,7 @@ class _SearchPageState extends State<SearchPage> {
   /// focused `EditableText` answers every arrow key itself - a remote cannot land
   /// in a suffix at all, which is the defect this change exists for.
   ///
-  /// Either way it is a [FocusableCard] wearing [CardFocusRing] - the house
+  /// Either way it is a [FocusableCard] wearing the focus ring - the house
   /// treatment for anything a remote can land on, since a bare `IconButton` is
   /// pointer-only and would be the one focusable in the app without a ring - and
   /// either way it runs [_startVoiceSearch].
@@ -1060,7 +1060,7 @@ class _SearchPageState extends State<SearchPage> {
                 // Out here it is an ordinary control of the band, standing beside
                 // the box that owns it: RIGHT from the field's card reaches it,
                 // BACK out of the field lands on it ([_leaveField]), and its ring
-                // is the same [CardFocusRing] as every other control on screen.
+                // is the same the focus ring as every other control on screen.
                 if (isTelevision && _voiceAvailable) ...[
                   _buildMicrophone(standalone: true),
                   const SizedBox(width: ZplaySpacing.s8),
@@ -1540,7 +1540,7 @@ class _SearchPageState extends State<SearchPage> {
   /// [InputChip].
   ///
   /// A chip is a control a remote has to be able to land on, so it is a
-  /// [FocusableCard] wearing [CardFocusRing] like every other one, and it paints
+  /// [FocusableCard] wearing the focus ring like every other one, and it paints
   /// the Browse pill's resting rule - a borderless wash - so a row of them is
   /// not a row of boxes. `InputChip` also carried *two* actions on one focus
   /// node (run the query, delete the entry), which is why a remote could never

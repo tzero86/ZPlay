@@ -548,7 +548,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
               // Genre / Category Filter. The shared [TabStrip], not a hand-rolled
               // chip row: a strip of labels is an overlay on the page, so a pill
               // at rest is nothing but its label, the selected one carries the
-              // short accent bar under it, and [CardFocusRing] is the only edge
+              // short accent bar under it, and the focus ring is the only edge
               // one ever draws. The bespoke chip painted its own 2 dp border,
               // which was a second focus mark beside the ring and put a box on
               // every genre.

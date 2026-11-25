@@ -173,7 +173,7 @@ class _IptvSearchPageState extends State<IptvSearchPage> {
 
         // Category filter. The hand-rolled row of bordered, filled pills is
         // gone: `TabStrip` paints no fill in either state, marks the selection
-        // with a short accent bar under the label, and draws `CardFocusRing` as
+        // with a short accent bar under the label, and draws the focus ring as
         // the only edge - which is the one control language the rest of the app
         // uses.
         Padding(

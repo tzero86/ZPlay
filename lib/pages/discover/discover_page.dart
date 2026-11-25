@@ -1842,7 +1842,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
 ///   * **Muted at rest, and borderless.** [ZplayTokens.borderDefault] as a fill
 ///     and no `Border` at all: nothing to reserve, so nothing shifts when the
 ///     state changes, and no box around a chip that is not doing anything.
-///   * **Accent only where it means something.** [CardFocusRing] (2 dp, accent,
+///   * **Accent only where it means something.** the focus ring (2 dp, accent,
 ///     painted over the pill so no layout moves) is the focus ring, and the
 ///     required-extra edge is the one accent the mock spends on a chip's own
 ///     body (`.discover-chip-required`). The blurred accent shadow is gone: a

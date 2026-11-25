@@ -104,7 +104,7 @@ class _PhysicsLook {
   /// audiobook player keeps it focusable and simply has no action to run.
   final bool nullTapDisables;
 
-  /// Whether the button draws `CardFocusRing` for focus.
+  /// Whether the button draws the focus ring for focus.
   final bool focusRing;
 
   static const _PhysicsLook music = _PhysicsLook(
@@ -219,7 +219,7 @@ class _InteractivePhysicsButtonState extends State<InteractivePhysicsButton>
     );
   }
 
-  /// The one focus marker: a crisp 3 dp accent [CardFocusRing], drawn *inside*
+  /// The one focus marker: a crisp 3 dp accent the focus ring, drawn *inside*
   /// the physics transform so it follows the button's own hover/focus scale
   /// instead of sitting at the layout box while the glyph swells past it.
   ///

@@ -424,7 +424,7 @@ class _AnimeSearchPageState extends State<AnimeSearchPage> {
 
   /// The quiet body every header chip wears: one surface fill, no border and no
   /// state colour of its own. Data state is carried by the glyph and label the
-  /// caller puts inside it, focus by [CardFocusRing] alone — so nothing about a
+  /// caller puts inside it, focus by the focus ring alone — so nothing about a
   /// chip changes size or paints a second indicator when focus arrives.
   Widget _chipSurface(Widget child) {
     final tokens = context.tokens;

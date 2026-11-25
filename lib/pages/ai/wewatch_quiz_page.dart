@@ -327,7 +327,7 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
   /// nav is not painted over it and the ambient canvas behind it is the only
   /// thing that should show. The back affordance stays - it is the only way off
   /// a pushed route - and it is a [FocusableCard] wearing the app's single
-  /// [CardFocusRing], not a Material button with its own focus treatment.
+  /// the focus ring, not a Material button with its own focus treatment.
   Widget _buildAppBar(ZplayTokens tokens) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(

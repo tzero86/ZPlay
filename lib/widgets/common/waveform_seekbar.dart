@@ -136,7 +136,7 @@ class _WaveformSeekbarState extends State<WaveformSeekbar>
     widget.onSeek(Duration(milliseconds: targetMs));
   }
 
-  /// Set while the bar holds focus, so the ring is drawn by a `CardFocusRing`
+  /// Set while the bar holds focus, so the ring is drawn by a the focus ring
   /// rather than guessed from the art underneath.
   bool _seekbarFocused = false;
 
@@ -585,7 +585,7 @@ class _SeekbarLook {
   final bool seekOnDragStart;
 
   /// Whether the bar is a focus stop with its own arrow-key seeking and a
-  /// `CardFocusRing`. Only the audiobook player needs those.
+  /// the focus ring. Only the audiobook player needs those.
   final bool focusedSeeking;
   final bool clickCursor;
   final double waveformHeight;

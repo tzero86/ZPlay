@@ -954,7 +954,7 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                       decoration: BoxDecoration(
                         // Selection is the one accent wash. The resting row
                         // draws nothing: structure is spacing, and the only
-                        // other mark is `CardFocusRing`. The pointer wash is
+                        // other mark is the focus ring. The pointer wash is
                         // shared with focus, so a mouse and a D-pad see the
                         // same thing.
                         color: isSelected
@@ -1320,7 +1320,7 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
     // A remote can land here, so the filter is a `FocusableCard` like every
     // other control. The `ChoiceChip` it replaces drew a resting hairline on
     // every chip and a filled box even when unselected; now the on-filter gets
-    // the one accent wash, the off-filter is plain text, and `CardFocusRing` is
+    // the one accent wash, the off-filter is plain text, and the focus ring is
     // the only marker either way.
     return FocusableCard(
       onTap: () {

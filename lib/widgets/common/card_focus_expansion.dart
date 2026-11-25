@@ -860,7 +860,7 @@ class _CardFocusExpansionState extends State<CardFocusExpansion>
             // This used to be a card laid out at its resting box and blown up
             // with `Transform.scale`, and that is a *paint* scale: it multiplies
             // every stroke and every glyph with it, so the card's 3 dp
-            // [CardFocusRing] drew 6 dp, its caption grew and its badge grew -
+            // the focus ring drew 6 dp, its caption grew and its badge grew -
             // the chunky, wrong edge of the pop. Laid out at the popped size
             // instead, the ring, the caption and the badge are drawn at the
             // metrics they were designed at, and what grows is the card.

@@ -60,7 +60,7 @@ class PalettePicker extends StatelessWidget {
                       // Always transparent, never absent: the border is
                       // reserved so that selecting a swatch cannot change the
                       // card's size, and the only ring ever drawn is
-                      // [CardFocusRing]'s. A second edge on the active card is
+                      // the focus ring's. A second edge on the active card is
                       // what the rail was reported for.
                       border: Border.all(
                         color: Colors.transparent,
