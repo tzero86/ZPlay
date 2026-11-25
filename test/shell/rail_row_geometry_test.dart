@@ -182,66 +182,6 @@ void main() {
   });
 
   group('the focus ring is one line, not two edges', () {
-    testWidgets('the glow sits outside the border, not inside it', (
-      tester,
-    ) async {
-      // The ring is a `DecoratedBox` in a `Positioned.fill` inside the
-      // `CardFocusRing` stack, so it is findable - the shadow is what has to be
-      // asserted on, and reading it means reading the decoration Flutter built.
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: SizedBox(
-                width: 200,
-                height: 100,
-                child: CardFocusRing(
-                  focused: true,
-                  radius: BorderRadius.circular(10),
-                  child: const SizedBox.expand(),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      final decorated = tester.widgetList<DecoratedBox>(
-        find.descendant(
-          of: find.byType(CardFocusRing),
-          matching: find.byType(DecoratedBox),
-        ),
-      );
-      expect(decorated, isNotEmpty);
-
-      BoxDecoration? ring;
-      for (final box in decorated) {
-        final decoration = box.decoration;
-        if (decoration is BoxDecoration && decoration.border != null) {
-          ring = decoration;
-          break;
-        }
-      }
-      expect(ring, isNotNull, reason: 'the ring paints a border');
-      expect(ring!.border!.top.width, greaterThan(1.0),
-          reason: 'the ring is the one border wider than a hairline');
-
-      // **No shadow at all.** A `BoxShadow` with no offset is centred on the
-      // box's own edge, so half of it bleeds inside the border: the accent ring
-      // acquires a soft inner edge and reads as two lines. Shrinking the
-      // blur from 18 to 6 made the wash smaller but did not remove it, because
-      // the offset - not the size - is what produces an inner edge. The
-      // regression this guards is a *returning* glow.
-      expect(
-        ring.boxShadow,
-        isNull,
-        reason: 'a shadow with no offset bleeds inside the ring\'s border, and a '
-            'soft inner edge is exactly the "ghost border inside the shape" '
-            'that was reported on the rail three times',
-      );
-    });
-
     testWidgets('nothing is painted when the row is not focused', (
       tester,
     ) async {

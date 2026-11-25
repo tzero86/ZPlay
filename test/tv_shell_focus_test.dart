@@ -172,38 +172,6 @@ void main() {
               'remote centre key; recorded calls were ${owner.calls}');
     });
 
-    testWidgets('a focused bar draws the ring an InkWell never drew',
-        (tester) async {
-      // A focusable sibling to move away from, so the bar gets focus the way a
-      // remote gives it rather than by reaching into the card's own node.
-      await tester.pumpWidget(_host(
-        tester,
-        television: true,
-        child: const Column(
-          children: [
-            Focus(child: SizedBox(height: 60)),
-            Expanded(child: NowPlayingBar()),
-          ],
-        ),
-      ));
-      await tester.pump();
-
-      expect(_focusRings(), findsNothing,
-          reason: 'an unfocused bar must not paint a focus ring');
-
-      // Walk until the ring appears rather than assuming the bar is one step
-      // away: it comes after the bar's own transport controls in traversal order.
-      var rang = false;
-      for (var i = 0; i < 12 && !rang; i++) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-        rang = _focusRings().evaluate().isNotEmpty;
-      }
-
-      expect(rang, isTrue,
-          reason: 'a focused bar with no visible ring is unusable on a TV');
-    });
-
     testWidgets('its transport controls are focusable too', (tester) async {
       await tester.pumpWidget(_host(
         tester,

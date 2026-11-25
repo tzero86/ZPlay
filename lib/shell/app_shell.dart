@@ -24,7 +24,6 @@
 /// has exactly one nav bar and exactly one page header at a time.
 library;
 
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -399,10 +398,8 @@ class _AppShellState extends State<AppShell> {
   /// for a scroll it can never show. `_layout`'s note on `FocusTraversalGroup`
   /// covers why nothing wraps what this returns.
   ///
-  /// [handOverDown] is the top bar's, and only the top bar's: DOWN out of a row
-  /// there has a page's own header row underneath it. See [_TopChromeHandover].
-  Widget _nav({double blend = 0, bool handOverDown = false}) {
-    final Widget rail = ShellRail(
+  Widget _nav({double blend = 0}) {
+    return ShellRail(
       current: _slot.value,
       liveTvSelected: _liveTvSelected,
       onSelect: _select,
@@ -411,106 +408,6 @@ class _AppShellState extends State<AppShell> {
       blend: blend,
       pageActions: _controller.pageActions,
     );
-    if (!handOverDown) return rail;
-    return _TopChromeHandover(onDown: _handOverDownToPage, child: rail);
-  }
-
-  /// How far to the side a page's own top-chrome control may sit and still count
-  /// as under the bar row the remote is standing on.
-  ///
-  /// One bar row. The bar's trailing cluster is its own label plus its padding,
-  /// so its box runs to within the bar's trailing inset of the window edge, and a
-  /// page's own trailing control is inset by less than that: Home's calendar sits
-  /// inside the fullscreen row's own box. The bar's leading destinations are
-  /// hundreds of dp away from it, so DOWN from those still behaves exactly as the
-  /// framework's own search has it. The margin is also what makes the hand-over
-  /// survive a label that resizes ("Fullscreen" becomes "Exit Fullscreen") or
-  /// another language entirely: the control the remote is looking for does not
-  /// move with the name of the row above it.
-  static const double _pageChromeColumnSlack = ZplaySpacing.s48;
-
-  /// Hands DOWN out of the bar to the page's own top-chrome row, when the remote
-  /// is on a row that has one under it.
-  ///
-  /// **Why the framework's own search cannot make this move.** Directional
-  /// traversal picks the nearest candidate that overlaps the focused row's own
-  /// x-band - and a page's header row is *to the right* of every row in the bar,
-  /// so DOWN from the trailing rows finds the page's content a whole header
-  /// below instead and skips the header entirely. On Home that is the calendar
-  /// glyph: on a television it could not be focused from the bar at all, and the
-  /// same DOWN then landed on a rail's See All.
-  ///
-  /// The page hands its control over (`AppShellController.pageTopChrome`) and
-  /// this only ever *reaches* for it, never for a control of its own; it is
-  /// checked with [FocusNode.canRequestFocus] before use, which is false for
-  /// every slot the shell is not showing and for a control whose setting has
-  /// switched it off, so a hidden page cannot take the remote.
-  bool _handOverDownToPage() {
-    final FocusNode? bar = FocusManager.instance.primaryFocus;
-    final FocusNode? target = _controller.pageTopChrome;
-    if (bar == null || target == null) return false;
-    if (!target.canRequestFocus) return false;
-    final Rect barRect = bar.rect;
-    final Rect targetRect = target.rect;
-    if (barRect.isEmpty || targetRect.isEmpty) return false;
-    // Overlap reads as a negative gap, which is inside the slack by definition.
-    final double gap = math.max(
-      barRect.left - targetRect.right,
-      targetRect.left - barRect.right,
-    );
-    if (gap > _pageChromeColumnSlack) return false;
-    target.requestFocus();
-    // The row the remote stepped off, kept as the answer UP has to give: see
-    // [_handOverUpToBar].
-    _chromeEntrySource = bar;
-    return true;
-  }
-
-  /// The bar row the remote last came down from, and so the row that UP out of
-  /// that page's own top row goes back to.
-  ///
-  /// Recorded by [_handOverDownToPage], which this is the inverse of, rather
-  /// than recomputed from the geometry: the bar's rows and a page's own top row
-  /// occupy the same column of the screen, so "which one is above this control"
-  /// has no single answer and an arrow that lands the user on a different
-  /// destination than the one they stepped off is a wrong turn even when it
-  /// moves.
-  FocusNode? _chromeEntrySource;
-
-  /// Hands the remote back up out of a page's own top-chrome row to the bar row
-  /// the hand-over came down from.
-  ///
-  /// **Why the framework's own search cannot be trusted with this move.**
-  /// Directional traversal remembers the node the last vertical move *started*
-  /// from and answers the opposite direction by returning there - hysteresis,
-  /// which is what stops a remote oscillating between two rows it can see. A
-  /// DOWN out of the calendar into the page records the calendar as that node,
-  /// and the shell then puts the remote back on the calendar with a focus
-  /// *request*, which records nothing. The record therefore survives the round
-  /// trip, and UP from the calendar spent itself returning to the calendar: the
-  /// ring stayed on the glyph, the page did not move, and the bar - the only way
-  /// off Home - could not be reached at all. Traversal was working the whole
-  /// time; it was answering a question the state had made meaningless.
-  ///
-  /// The answer is the same shape as the hand-over in the other direction: the
-  /// remote leaves the bar from a specific row and comes back to that row.
-  ///
-  /// Only ever right while the remote is standing on the control the page
-  /// published, which is the first question asked here: a page that has published
-  /// nothing, or a key pressed anywhere else in the page, is left entirely to the
-  /// page - and to the framework, whose own search is a good answer when there is
-  /// no round trip to invert.
-  bool _handOverUpToBar() {
-    final FocusNode? chrome = _controller.pageTopChrome;
-    final FocusNode? source = _chromeEntrySource;
-    if (chrome == null || source == null) return false;
-    if (!identical(FocusManager.instance.primaryFocus, chrome)) return false;
-    // The row can be unmounted with the bar: the shell rebuilds it on every
-    // scroll tick, and a request on a node no widget owns is not a move. Falling
-    // through leaves the key to the framework's own search instead.
-    if (source.context == null) return false;
-    source.requestFocus();
-    return true;
   }
 
   /// Every slot stays in the tree, so every slot has to be told when it is
@@ -533,10 +430,7 @@ class _AppShellState extends State<AppShell> {
           excluding: i != active,
           child: ExcludeSemantics(
             excluding: i != active,
-            child: TickerMode(
-              enabled: i == active,
-              child: _pages[i],
-            ),
+            child: TickerMode(enabled: i == active, child: _pages[i]),
           ),
         ),
     ];
@@ -709,10 +603,7 @@ class _AppShellState extends State<AppShell> {
                     padding: window.padding.copyWith(top: navHeight),
                     viewPadding: window.viewPadding.copyWith(top: 0),
                   ),
-                  child: _PageChromeHandover(
-                    onUp: _handOverUpToBar,
-                    child: content,
-                  ),
+                  child: content,
                 ),
               ),
               bar,
@@ -740,11 +631,6 @@ class _AppShellState extends State<AppShell> {
               valueListenable: _slotScrollOffset,
               builder: (context, offset, _) => _nav(
                 blend: 1 - (offset / _navBlendThreshold).clamp(0.0, 1.0),
-                // The bar is at the top of the window here, so a page's own
-                // header row is directly under it and DOWN out of a row has to
-                // reach it. The phone's bar is at the foot and gets no such
-                // hand-over; see [_TopChromeHandover].
-                handOverDown: true,
               ),
             ),
           ),
@@ -837,74 +723,4 @@ class _AppShellState extends State<AppShell> {
       ),
     );
   }
-}
-
-/// Hands DOWN out of the shell's bar to the page's own top-chrome row.
-///
-/// A [Focus] wrapper and not a `Shortcuts`/`Actions` entry, because the hand-over
-/// is only ever right while the remote is standing on a bar row: a key event
-/// bubbles from the focused node up through its ancestors, so this node sees the
-/// bar's keys and nothing else's. A DOWN inside a page cannot reach it, and
-/// nothing below the bar is affected.
-///
-/// It takes no focus and no traversal slot of its own, deliberately: a boundary
-/// here is what once stopped an arrow crossing between the chrome and a page
-/// (see `_AppShellState._layout`).
-class _TopChromeHandover extends StatelessWidget {
-  const _TopChromeHandover({required this.onDown, required this.child});
-
-  /// Answers true when the key was answered, and traversal must not also run.
-  final bool Function() onDown;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Focus(
-    canRequestFocus: false,
-    skipTraversal: true,
-    onKeyEvent: (node, event) {
-      if (event is KeyDownEvent &&
-          event.logicalKey == LogicalKeyboardKey.arrowDown &&
-          onDown()) {
-        return KeyEventResult.handled;
-      }
-      return KeyEventResult.ignored;
-    },
-    child: child,
-  );
-}
-
-/// Hands UP out of a page's own top-chrome row back to the bar it arrived from.
-///
-/// The mirror of [_TopChromeHandover], and a [Focus] wrapper for the same
-/// reason: it is only ever right while the remote is standing on the page's own
-/// top row, and a key event bubbles from the focused node up through its
-/// ancestors, so this node sees the page's keys and nothing else's. [onUp] asks
-/// that question of the focus itself, so a key pressed anywhere else in the page
-/// is ignored here - and, since a page's own handlers sit below this node, they
-/// have already had the chance to answer it.
-///
-/// It takes no focus and no traversal slot of its own, deliberately: a boundary
-/// here is what once stopped an arrow crossing between the chrome and a page
-/// (see `_AppShellState._layout`).
-class _PageChromeHandover extends StatelessWidget {
-  const _PageChromeHandover({required this.onUp, required this.child});
-
-  /// Answers true when the key was answered, and traversal must not also run.
-  final bool Function() onUp;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Focus(
-    canRequestFocus: false,
-    skipTraversal: true,
-    onKeyEvent: (node, event) {
-      if (event is KeyDownEvent &&
-          event.logicalKey == LogicalKeyboardKey.arrowUp &&
-          onUp()) {
-        return KeyEventResult.handled;
-      }
-      return KeyEventResult.ignored;
-    },
-    child: child,
-  );
 }
