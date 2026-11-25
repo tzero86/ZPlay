@@ -19,11 +19,11 @@
 #
 # Usage:
 #   sh tool/tv_dpad_sequence.sh [outdir]
-#   SERIAL=192.168.1.48:40373 PKG=io.github.tzero86.zplay.debug \
+#   SERIAL=emulator-5554 PKG=io.github.tzero86.zplay.debug \
 #     sh tool/tv_dpad_sequence.sh tv_seq_out
 set -e
 
-SERIAL="${TV_SERIAL:-192.168.1.48:40373}"
+SERIAL="${TV_SERIAL:-emulator-5554}"
 PKG="${TV_PKG:-io.github.tzero86.zplay.debug}"
 ACTIVITY="io.github.tzero86.zplay.MainActivity"
 OUT="${1:-tv_seq_out}"
