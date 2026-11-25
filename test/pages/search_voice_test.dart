@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:zplay/dpad/focusable_wrapper.dart';
 import 'package:zplay/pages/search/search_page.dart';
 import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/services/platform/voice_search.dart';
@@ -77,10 +78,7 @@ void main() {
     expect(card, findsOneWidget,
         reason: 'the microphone must be a control a remote can land on');
     expect(tester.widget<FocusableCard>(card).onTap, isNotNull);
-    expect(find.descendant(of: card, matching: find.byType(CardFocusRing)),
-        findsOneWidget);
-    expect(
-        find.descendant(of: card, matching: find.byType(FocusableActionDetector)),
+    expect(find.descendant(of: card, matching: find.byType(FocusableWrapper)),
         findsOneWidget);
 
     // **And here it stays inside the field's suffix.** That is where a pointer

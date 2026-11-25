@@ -1,3 +1,4 @@
+import '../../dpad/dpad_root.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,7 +18,6 @@ import '../../services/layout/form_factor.dart';
 import '../../services/platform/voice_search.dart';
 import '../../services/theme/app_theme_service.dart';
 import '../../services/theme/design_tokens.dart';
-import '../../shell/app_shell_scope.dart';
 import '../../widgets/common/animated_ambient_background.dart';
 import '../../widgets/common/error_view.dart';
 import '../../widgets/common/focusable_card.dart';
@@ -118,16 +118,7 @@ class _SearchPageState extends State<SearchPage> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
 
-  /// The microphone's own focus node, for the copy of it that is a control in
-  /// its own right.
-  ///
-  /// Named here rather than left to the [FocusableCard]'s private one because
-  /// [_leaveField] has to be able to hand the ring to it: BACK out of the field
-  /// lands on the control nearest it, which is this one.
-  final FocusNode _micFocusNode = FocusNode(debugLabel: 'Search microphone');
-
-  // The field's box card's own node, and the node this page publishes to the
-  // shell's bar while Search is the slot on screen (`_publishChromeEntry`).
+  /// The field's box on a television: the control a remote lands on to start typing.
   final FocusNode _fieldNode = FocusNode(debugLabel: 'Search field box');
 
   /// The app's own keyboard, on a television only, and whether it is up.
@@ -141,24 +132,6 @@ class _SearchPageState extends State<SearchPage> {
   final GlobalKey<TvOnScreenKeyboardState> _tvKeyboardKey =
       GlobalKey<TvOnScreenKeyboardState>();
   bool _tvKeyboardOpen = false;
-
-  /// The shell this page is mounted inside, or null when it is mounted alone -
-  /// which is what the widget tests that pump the page on its own, and a route
-  /// pushed above the shell, both are. [AppShellScope.of] answers null rather
-  /// than throwing for exactly this case.
-  AppShellController? _shell;
-
-  /// Gives up BACK while the keyboard is up, or null when it is not.
-  ///
-  /// See `AppShellController.claimBack`: the keyboard cannot keep the press to
-  /// itself from a key handler, because Android's back reaches the shell on the
-  /// `popRoute` path regardless. This is how the press is actually routed here.
-  VoidCallback? _releaseBackClaim;
-
-  /// What the shell's row handle held when this page took it, so the handle can
-  /// be *given back* rather than emptied on the way out. See
-  /// [_publishChromeEntry].
-  FocusNode? _handedOver;
 
   Timer? _debounce;
   bool _isLoading = false;
@@ -263,9 +236,6 @@ class _SearchPageState extends State<SearchPage> {
   @override
   void initState() {
     super.initState();
-    // The field's own node answers BACK and `escape`; see [_onFieldKeyEvent] for
-    // why the handler has to live here rather than on a widget above the field.
-    _focusNode.onKeyEvent = _onFieldKeyEvent;
     // **And on a television it is not a traversal candidate at all.** A focused
     // `EditableText` answers every arrow key itself - that is the trap this page
     // is named for - so a field the remote can walk *into* is a field it cannot
@@ -273,8 +243,6 @@ class _SearchPageState extends State<SearchPage> {
     // the field's box in, and the centre button on that control raises the
     // app's own keyboard ([_openTvKeyboard]) instead of focusing the field.
     _focusNode.skipTraversal = FormFactorService.hasRemoteInput;
-    FocusManager.instance.addListener(_onFocusChanged);
-    HardwareKeyboard.instance.addHandler(_onFieldKeyUp);
     _loadSearchHistory();
     _loadSuggestions();
     // After the first frame, never before: the field must paint and take input
@@ -283,135 +251,6 @@ class _SearchPageState extends State<SearchPage> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _resolveVoiceAvailability(),
     );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Read here rather than in `initState`, where an inherited lookup is not yet
-    // legal. The shell keeps one controller for its whole life; a rebuild that
-    // replaces the scope hands over a new instance, and the listener is swapped
-    // only when it actually differs.
-    final shell = AppShellScope.of(context);
-    if (identical(shell, _shell)) return;
-    _shell?.current.removeListener(_onSlotChanged);
-    _shell = shell;
-    shell?.current.addListener(_onSlotChanged);
-    _publishChromeEntry();
-  }
-
-  /// The page's own row, as the shell's bar sees it.
-  ///
-  /// The field's box, on a television, while Search is the slot being shown - and
-  /// nothing else. A telephone or a desk window has its field focused by a
-  /// pointer, where the bar has no business reaching; and a slot nobody is
-  /// looking at has no row on screen, so it publishes nothing.
-  FocusNode? get _chromeEntry =>
-      FormFactorService.hasRemoteInput &&
-          _shell?.current.value == ShellSlot.search &&
-          _fieldNode.context != null &&
-          _fieldNode.canRequestFocus
-      ? _fieldNode
-      : null;
-
-  /// Hands the field's box to the shell's bar, and takes the handle back again.
-  ///
-  /// `AppShellController.pageTopChrome` is one field shared by every slot page
-  /// with a row of its own, so two rules apply. It is only published while Search
-  /// is the slot being shown ([_chromeEntry]), and when this page withdraws it
-  /// hands back what it took ([_handedOver]) instead of clearing it: an emptied
-  /// handle would take Home's calendar down with it until Home happened to
-  /// rebuild.
-  void _publishChromeEntry() {
-    final shell = _shell;
-    if (shell == null) return;
-    final entry = _chromeEntry;
-    if (entry == null) {
-      _handBackChromeEntry();
-      return;
-    }
-    if (identical(shell.pageTopChrome, entry)) return;
-    _handedOver = shell.pageTopChrome;
-    shell.pageTopChrome = entry;
-  }
-
-  /// Gives the handle back to whatever held it before this page took it.
-  ///
-  /// Only if the handle is still ours to give back: another slot page may have
-  /// published over it in the meantime, and that claim is not this page's to
-  /// revoke. Deliberately not routed through [_chromeEntry] - the caller may be
-  /// `dispose`, where the box's node is on its way out and the answer is only
-  /// ever "give it back".
-  void _handBackChromeEntry() {
-    final shell = _shell;
-    final previous = _handedOver;
-    _handedOver = null;
-    if (shell == null || previous == null) return;
-    if (identical(shell.pageTopChrome, _fieldNode)) {
-      shell.pageTopChrome = previous;
-    }
-  }
-
-  /// The slot changed, so whether this page owns the bar's row handle may have.
-  ///
-  /// Read **after the frame and not during it**, because a slot change is
-  /// notified before the shell repaints (`_AppShellState._select` says so
-  /// explicitly): at this instant the page is still a hidden slot, its box is
-  /// still inside an `ExcludeFocus`, and the answer would be "nothing to
-  /// publish" - which is how this first went wrong on a device.
-  void _onSlotChanged() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _publishChromeEntry();
-    });
-  }
-
-  /// Re-states this page's claim on the bar's row handle whenever focus moves.
-  ///
-  /// `pageTopChrome` is one field and `HomePage` writes it on every one of its
-  /// own rebuilds, without asking which slot is on screen - so a claim made once
-  /// at a slot change is a claim Home can take straight back, which is exactly
-  /// what a device did. A remote reaches a bar row by moving focus, so re-stating
-  /// the claim on every focus change means it is this page's again by the time
-  /// the next key (the DOWN the bar hands over) is pressed. The early return in
-  /// [_publishChromeEntry] makes the common case one identity check.
-  void _onFocusChanged() {
-    final shell = _shell;
-    if (shell == null) return;
-    if (shell.current.value != ShellSlot.search) return;
-    _publishChromeEntry();
-  }
-
-  /// Eats the key-*up* half of a BACK this page's field already answered.
-  ///
-  /// The field's own handler cannot see it: answering a BACK moves the caret out
-  /// of the field ([_leaveField]), so by the time the key comes back up the
-  /// field's node is no longer in the focus path. An unhandled up is
-  /// re-dispatched to Android, where BACK is the shell's (`shell_back_guard.dart`)
-  /// - which is how the press that stepped out of the field also left Search.
-  ///
-  /// Only the up, and only while this page's slot is the one on screen: a BACK
-  /// pressed anywhere else keeps exactly the meaning it had, and the down half is
-  /// left to the field so that an ordinary BACK still reaches the shell once the
-  /// field has let go.
-  bool _onFieldKeyUp(KeyEvent event) {
-    if (event is! KeyUpEvent) return false;
-    if (!FormFactorService.hasRemoteInput) return false;
-    if (event.logicalKey != LogicalKeyboardKey.escape &&
-        event.logicalKey != LogicalKeyboardKey.goBack) {
-      return false;
-    }
-    if (_shell?.current.value != ShellSlot.search) return false;
-    // **And it is the press, when the caret is still in the field.** The platform
-    // keyboard takes the key-down for itself while it is showing, so the up is
-    // the only half of the press this page ever hears - and a press that closes
-    // the keyboard and then leaves the caret where it was would still be the trap.
-    //
-    // `_focusNode`, not `_fieldNode`: `hasFocus` answers true for the node *or
-    // any descendant*, and the box card contains the field. The box is also
-    // where the ring sits after the app's own keyboard closes, and a BACK that
-    // closed a keyboard must not go on to move the ring somewhere else.
-    if (_focusNode.hasFocus) _leaveField();
-    return true;
   }
 
   /// Ask the platform once whether it has a recognizer, and let the answer
@@ -538,19 +377,7 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   void dispose() {
-    HardwareKeyboard.instance.removeHandler(_onFieldKeyUp);
-    FocusManager.instance.removeListener(_onFocusChanged);
-    _shell?.current.removeListener(_onSlotChanged);
-    // Before the box's node goes anywhere: the shell's bar reads this handle at
-    // key time, and a node this page is dismantling is not one it may hand the
-    // remote to.
-    _handBackChromeEntry();
-    // A claim that outlived this page would eat the press that leaves the app.
-    _releaseBackClaim?.call();
-    _releaseBackClaim = null;
-    _shell = null;
     _fieldNode.dispose();
-    _micFocusNode.dispose();
     _searchController.dispose();
     _focusNode.dispose();
     _debounce?.cancel();
@@ -899,22 +726,15 @@ class _SearchPageState extends State<SearchPage> {
   /// gets no card: a mouse focuses a text field by pointing at it.
   Widget _fieldBox({required bool isTelevision, required Widget child}) {
     if (!isTelevision) return child;
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      child: FocusableCard(
-        focusNode: _fieldNode,
-        // The centre button on the box is "start typing". On a television that
-        // is the app's own keyboard, never the platform's: a focused field
-        // raises an IME the remote cannot drive at all (see
-        // [TvOnScreenKeyboard]), so the field itself is never focused here.
-        onTap: _openTvKeyboard,
-        builder: (context, state) => CardFocusRing(
-          focused: state.focused,
-          radius: ZplayRadius.smAll,
-          child: child,
-        ),
-      ),
+    return FocusableCard(
+      focusNode: _fieldNode,
+      // The centre button on the box is "start typing". On a television that is
+      // the app's own keyboard, never the platform's: a focused field raises an
+      // IME the remote cannot drive at all (see [TvOnScreenKeyboard]), so the
+      // field itself is never focused here.
+      onTap: _openTvKeyboard,
+      focusRadius: ZplayRadius.sm,
+      builder: (context, state) => child,
     );
   }
 
@@ -929,35 +749,23 @@ class _SearchPageState extends State<SearchPage> {
     if (_tvKeyboardOpen) return;
     setState(() => _tvKeyboardOpen = true);
     SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
-    // BACK now belongs to the keyboard until it closes. Registered here rather
-    // than in the widget because the page owns what "closed" restores: the ring
-    // goes back to the field's box, not to wherever the shell would put it.
-    _releaseBackClaim = _shell?.claimBack(_closeTvKeyboard);
   }
 
   /// Closes the keyboard and puts the remote back on the field's box.
   ///
-  /// [moveToResults] is DOWN off the action row: the ring steps out of the
-  /// band and into whatever is below it, which is the same walk
-  /// [_leaveField] makes for BACK.
+  /// The box takes focus *before* the keyboard leaves the tree. A focused key that is removed
+  /// makes the root D-pad layer hand focus to whatever was nearest it, which is a result card,
+  /// and that lands after anything this page asks for later in the same frame.
+  ///
+  /// [moveToResults] is DOWN off the action row: the ring steps out of the band and into
+  /// whatever is below it.
   void _closeTvKeyboard({bool moveToResults = false}) {
     if (!_tvKeyboardOpen) return;
-    // Released before the frame that removes the keyboard: from here on the
-    // next back press is the shell's again, and a claim left registered would
-    // eat the press that returns to the bar.
-    _releaseBackClaim?.call();
-    _releaseBackClaim = null;
+    if (_fieldNode.context != null && _fieldNode.canRequestFocus) _fieldNode.requestFocus();
     setState(() => _tvKeyboardOpen = false);
-    // After the frame that removes it: a node whose control has gone cannot be
-    // asked for focus, and the box under it is only the neighbour once the
-    // keyboard's own nodes are out of the traversal graph.
+    if (!moveToResults) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (_fieldNode.context == null || !_fieldNode.canRequestFocus) return;
-      _fieldNode.requestFocus();
-      if (moveToResults) {
-        _fieldNode.focusInDirection(TraversalDirection.down);
-      }
+      if (mounted && _fieldNode.context != null) _fieldNode.focusInDirection(TraversalDirection.down);
     });
   }
 
@@ -993,9 +801,6 @@ class _SearchPageState extends State<SearchPage> {
       ),
     );
     final Widget card = FocusableCard(
-      // Named for the band's copy only: [_leaveField] hands BACK's ring to it,
-      // and a node nobody can name cannot be handed anything.
-      focusNode: standalone ? _micFocusNode : null,
       onTap: _startVoiceSearch,
       builder: (context, state) => CardFocusRing(
         focused: state.focused,
@@ -1008,84 +813,7 @@ class _SearchPageState extends State<SearchPage> {
             : icon,
       ),
     );
-    if (!standalone) return card;
-    return Focus(canRequestFocus: false, skipTraversal: true, child: card);
-  }
-
-  /// Answers BACK and `escape` while the field holds focus: the way out of the
-  /// one-way trap.
-  ///
-  /// **Why it hangs off the field's own node.** Key handling walks the focus
-  /// chain from the primary node *upwards*, calling each node's `onKeyEvent`
-  /// (`FocusManager._handleKeyMessage`), so the field's own node is the only
-  /// place that runs before `Shortcuts` can turn a press into an `Intent`. That
-  /// matters for exactly one of these two keys. The remote's BACK arrives as
-  /// `goBack`, which nothing claims; a keyboard's escape arrives as `escape`,
-  /// which `WidgetsApp` binds to [DismissIntent] - and a focused `EditableText`
-  /// installs `DismissIntent: CallbackAction(_hideToolbarIfVisible)` in its own
-  /// `Actions` map (`editable_text.dart`). `Actions.maybeFind` walks up from the
-  /// primary focus, so that entry is found before anything this page could
-  /// mount, it is enabled whether or not a toolbar is showing, and
-  /// `Action.consumesKey` answers true: the press is eaten by a field with
-  /// nothing to dismiss, and no ancestor `Actions` or `Focus` handler ever sees
-  /// it. A handler on the field's own node is not above that mechanism - it is
-  /// *before* it.
-  ///
-  /// **It stands down for everything else.** Only these two keys are looked at,
-  /// and only on a remote-driven device: characters, the arrows, Tab and the
-  /// centre button are all returned [KeyEventResult.ignored], untouched, so
-  /// nothing here competes with the platform IME. The handler is also only ever
-  /// called while the field is in the focus path, which is the condition
-  /// `home_page.dart`'s page-level handler tests for with `is EditableText` -
-  /// here it is true by construction instead of checked.
-  KeyEventResult _onFieldKeyEvent(FocusNode node, KeyEvent event) {
-    if (!FormFactorService.hasRemoteInput) return KeyEventResult.ignored;
-    if (event.logicalKey != LogicalKeyboardKey.escape &&
-        event.logicalKey != LogicalKeyboardKey.goBack) {
-      return KeyEventResult.ignored;
-    }
-    // **Both halves of the press**, and the key-up is not a formality. The
-    // platform keyboard on a television takes the key-*down* for itself while it
-    // is showing - measured on the emulator: with the IME up no key event reaches
-    // Flutter at all and the keyboard simply closes - so the up is the first
-    // thing this page hears about the press. And an unhandled up is re-dispatched
-    // to Android, where a BACK the shell sees is a BACK that leaves Search rather
-    // than stepping out of the field.
-    _leaveField();
-    return KeyEventResult.handled;
-  }
-
-  /// Closes the platform keyboard and moves the remote off the field.
-  ///
-  /// Both halves are needed, and neither implies the other. The keyboard belongs
-  /// to the platform, so hiding it is a platform call - `TextInput.hide` is the
-  /// one text-input method documented as valid at any time
-  /// (`SystemChannels.textInput`) - while the trap is a focus trap, so the field
-  /// also has to stop being the focused thing, or the user is back inside it the
-  /// moment the keyboard returns.
-  void _leaveField() {
-    SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
-    // The band's own row first: the microphone is the control beside the field,
-    // and landing there keeps the remote on the page's own row. Asked for rather
-    // than assumed: a node that cannot take focus would swallow the request and
-    // leave the ring where it was, which reads as "BACK did nothing".
-    if (_micFocusNode.context != null && _micFocusNode.canRequestFocus) {
-      _micFocusNode.requestFocus();
-      return;
-    }
-    // No recognizer, so the band has nothing to hand the ring to: it goes to the
-    // first control *below* the band - the results, the recent searches or the
-    // suggested rails, whichever this page is showing - by asking the traversal
-    // policy the same question an arrow key asks.
-    if (!_focusNode.focusInDirection(TraversalDirection.down)) {
-      // Nothing below either - a page with no results, no history and no
-      // suggestions yet. The ring then goes back the way the remote came in
-      // (the shell's bar row) rather than nowhere at all: an escape that leaves
-      // no marker anywhere is indistinguishable from a key that did nothing.
-      _focusNode.unfocus(
-        disposition: UnfocusDisposition.previouslyFocusedChild,
-      );
-    }
+    return card;
   }
 
   @override
@@ -1096,16 +824,6 @@ class _SearchPageState extends State<SearchPage> {
     // two places, and both read better as one name than as the same expression
     // written out twice.
     final isTelevision = FormFactorService.of(context) == FormFactor.television;
-
-    // The bar's row handle is re-stated after every frame, for the same reason
-    // `HomePage` re-states its own: the handle is one field and a page that
-    // rebuilds does not mean to give it up. After the frame and not during it,
-    // because the answer is read off the built box - a node whose control has
-    // gone away has no context, and publishing it would hand the shell a node it
-    // cannot ask for a rect.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _publishChromeEntry();
-    });
 
     return Scaffold(
       backgroundColor: tokens.bg,
@@ -1530,24 +1248,27 @@ class _SearchPageState extends State<SearchPage> {
                   left: ZplaySpacing.s8,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 540),
-                    child: TvOnScreenKeyboard(
-                      key: _tvKeyboardKey,
-                      controller: _searchController,
-                      onChanged: _onSearchChanged,
-                      onSubmitted: _performSearch,
-                      onClose: _closeTvKeyboard,
-                      // UP off the top row is the same hand-off as BACK: close,
-                      // then the ring lands back on the box the keyboard was
-                      // opened from - which is what [_closeTvKeyboard] does
-                      // after the frame.
-                      onMoveUp: _closeTvKeyboard,
-                      onMoveDown: () => _closeTvKeyboard(moveToResults: true),
-                      // Inside the shell the press is claimed there, because
-                      // `popRoute` reaches it whatever a key handler answers;
-                      // without a shell (a route of its own) nothing else
-                      // consumes it, so the key event is the only notice.
-                      ownsBackKey: _shell == null,
-                      onVoice: _voiceAvailable ? _startVoiceSearch : null,
+                    child: DpadBackScope(
+                      onBack: () {
+                        if (!_tvKeyboardOpen) return false;
+                        _closeTvKeyboard();
+                        return true;
+                      },
+                      child: TvOnScreenKeyboard(
+                        key: _tvKeyboardKey,
+                        controller: _searchController,
+                        onChanged: _onSearchChanged,
+                        onSubmitted: _performSearch,
+                        onClose: _closeTvKeyboard,
+                        // UP off the top row is the same hand-off as BACK: close,
+                        // then the ring lands back on the box the keyboard was
+                        // opened from - which is what [_closeTvKeyboard] does
+                        // after the frame.
+                        onMoveUp: _closeTvKeyboard,
+                        onMoveDown: () => _closeTvKeyboard(moveToResults: true),
+                        ownsBackKey: false,
+                        onVoice: _voiceAvailable ? _startVoiceSearch : null,
+                      ),
                     ),
                   ),
                 ),

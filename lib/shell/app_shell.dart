@@ -24,7 +24,7 @@
 /// has exactly one nav bar and exactly one page header at a time.
 library;
 
-
+import '../dpad/dpad_root.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -331,7 +331,6 @@ class _AppShellState extends State<AppShell> {
     // otherwise leave the guard holding a callback that closes over a dead
     // element. Pages do release their own, but the shell is the one object that
     // outlives them all.
-    _controller.clearBackClaim();
     _controller.dispose();
     super.dispose();
   }
@@ -668,7 +667,7 @@ class _AppShellState extends State<AppShell> {
     return ShellBackGuard(
       current: _slot,
       onGoHome: () => _select(ShellSlot.home),
-      consumeBackClaim: _controller.consumeBackClaim,
+      consumeBackClaim: DpadBackScope.handle,
       child: AppShellScope(
         controller: _controller,
         // Shortcuts and Actions stay in the tree on every form factor, with an

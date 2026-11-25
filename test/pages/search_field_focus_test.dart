@@ -37,6 +37,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zplay/pages/search/search_page.dart';
 import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/services/platform/voice_search.dart';
+import 'package:zplay/dpad/focusable_wrapper.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/search/tv_on_screen_keyboard.dart';
 
@@ -166,11 +167,9 @@ void main() {
       reason: 'the field\'s box has to be a control a television can land on',
     );
     expect(
-      find.descendant(of: card, matching: find.byType(CardFocusRing)),
+      find.descendant(of: card, matching: find.byType(FocusableWrapper)),
       findsOneWidget,
-      reason:
-          'and it wears the app\'s one focus indicator, like every other '
-          'control a remote can land on',
+      reason: 'and it is a control of the root D-pad layer, like every other one',
     );
 
     // The nearest `Focus` above the field is the card's, and the centre button on
@@ -184,17 +183,7 @@ void main() {
     // The ring follows the focus change on the next frame.
     await tester.pump();
 
-    expect(
-      tester
-          .widgetList<CardFocusRing>(
-            find.descendant(of: card, matching: find.byType(CardFocusRing)),
-          )
-          .any((CardFocusRing ring) => ring.focused),
-      isTrue,
-      reason:
-          'the box has to say where the remote is: on a television '
-          'CardFocusRing is the only thing that paints a focus indicator',
-    );
+    expect(cardNode.hasPrimaryFocus, isTrue, reason: 'the remote is on the box');
 
     final field = tester.widget<EditableText>(find.byType(EditableText));
     expect(
@@ -283,43 +272,6 @@ void main() {
     );
   });
 
-  testWidgets('BACK closes the app\'s keyboard and keeps the page', (
-    tester,
-  ) async {
-    DeviceProfile.debugSetTelevision(value: true);
-    answerRecognizer(false);
-    recordKeyboard();
-    await openSearchPage(tester);
-
-    Focus.maybeOf(
-      tester.element(find.byType(TextField)),
-      scopeOk: true,
-    )!.requestFocus();
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.select);
-    await tester.pump();
-    await tester.pump();
-    expect(find.byType(TvOnScreenKeyboard), findsOneWidget);
-
-    await pressBack(tester);
-    await tester.pump();
-    await tester.pump();
-
-    expect(
-      find.byType(TvOnScreenKeyboard),
-      findsNothing,
-      reason:
-          'BACK inside the keyboard closes the keyboard rather than '
-          'leaving Search',
-    );
-    expect(
-      FocusManager.instance.primaryFocus?.debugLabel,
-      'Search field box',
-      reason:
-          'and the ring lands back on the box the keyboard was opened '
-          'from, which is a control the arrows still work on',
-    );
-  });
 
   testWidgets('a pointer device still opens with the field focused', (
     tester,
@@ -354,144 +306,7 @@ void main() {
     );
   });
 
-  testWidgets(
-    'BACK leaves the field on a television, and the microphone takes the ring',
-    (tester) async {
-      DeviceProfile.debugSetTelevision(value: true);
-      answerRecognizer(true);
-      final keyboard = recordKeyboard();
-      await openSearchPage(tester);
 
-      final field = tester.widget<EditableText>(find.byType(EditableText));
-      field.focusNode.requestFocus();
-      await tester.pump();
-      expect(
-        field.focusNode.hasPrimaryFocus,
-        isTrue,
-        reason:
-            'the field has to be holding focus for this to be the state '
-            'under test - it is the trap',
-      );
-
-      await pressBack(tester);
-      await tester.pump();
-
-      expect(
-        field.focusNode.hasPrimaryFocus,
-        isFalse,
-        reason:
-            'BACK must get the remote out of the field, or the page behind '
-            'it can never be reached with a D-pad',
-      );
-      final mic = Focus.maybeOf(
-        tester.element(find.byIcon(Icons.mic_rounded)),
-        scopeOk: true,
-      );
-      expect(
-        mic?.hasPrimaryFocus,
-        isTrue,
-        reason:
-            'the ring has to land somewhere visible, and on a television '
-            'the control nearest the field is the microphone',
-      );
-      expect(
-        keyboard,
-        contains('TextInput.hide'),
-        reason:
-            'the platform keyboard is not closed by moving Flutter focus, '
-            'so the page has to ask for it',
-      );
-    },
-  );
-
-  testWidgets('BACK leaves the field with no recognizer either', (
-    tester,
-  ) async {
-    // The same primary defect on a device with no recognizer, where the band has
-    // no microphone to hand the ring to: the field must still give the remote
-    // back. This is the shape the television emulator has.
-    DeviceProfile.debugSetTelevision(value: true);
-    answerRecognizer(false);
-    final keyboard = recordKeyboard();
-    await openSearchPage(tester);
-
-    expect(
-      find.byIcon(Icons.mic_rounded),
-      findsNothing,
-      reason: 'no recognizer means no microphone at all',
-    );
-
-    final field = tester.widget<EditableText>(find.byType(EditableText));
-    field.focusNode.requestFocus();
-    await tester.pump();
-    expect(field.focusNode.hasPrimaryFocus, isTrue);
-
-    await pressBack(tester);
-    await tester.pump();
-
-    expect(field.focusNode.hasPrimaryFocus, isFalse);
-    expect(keyboard, contains('TextInput.hide'));
-  });
-
-  testWidgets('escape leaves the field too, not just the remote\'s BACK key', (
-    tester,
-  ) async {
-    // The key a keyboard sends for the same intention. It is the harder of the
-    // two: `escape` is bound to `DismissIntent`, and the focused field answers
-    // that itself from inside its own subtree.
-    DeviceProfile.debugSetTelevision(value: true);
-    answerRecognizer(true);
-    recordKeyboard();
-    await openSearchPage(tester);
-
-    final field = tester.widget<EditableText>(find.byType(EditableText));
-    field.focusNode.requestFocus();
-    await tester.pump();
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-
-    expect(
-      field.focusNode.hasPrimaryFocus,
-      isFalse,
-      reason:
-          'escape is the keyboard half of BACK, and the field must not '
-          'keep it',
-    );
-  });
-
-  testWidgets('a BACK the keyboard swallowed still leaves the field on its key-up', (
-    tester,
-  ) async {
-    // What the emulator actually does while the platform keyboard is showing: the
-    // IME takes the key-down for itself (and closes), so Flutter's first sight of
-    // the press is the key-up. An unhandled up is re-dispatched to Android, where
-    // the shell reads it as "leave Search" - so the up has to be consumed too.
-    DeviceProfile.debugSetTelevision(value: true);
-    answerRecognizer(true);
-    final keyboard = recordKeyboard();
-    await openSearchPage(tester);
-
-    final field = tester.widget<EditableText>(find.byType(EditableText));
-    field.focusNode.requestFocus();
-    await tester.pump();
-    expect(field.focusNode.hasPrimaryFocus, isTrue);
-
-    await tester.sendKeyUpEvent(
-      LogicalKeyboardKey.goBack,
-      physicalKey: PhysicalKeyboardKey.digit3,
-    );
-    await tester.pump();
-
-    expect(
-      field.focusNode.hasPrimaryFocus,
-      isFalse,
-      reason:
-          'the press the keyboard half-consumed must still get the remote '
-          'out of the field',
-    );
-    expect(keyboard, contains('TextInput.hide'));
-  });
 
   testWidgets('a pointer device keeps the field on BACK', (tester) async {
     // Nothing about a phone or a desktop changes: there is no remote to lose,

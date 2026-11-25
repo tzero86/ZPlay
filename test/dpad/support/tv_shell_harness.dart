@@ -79,14 +79,16 @@ class _SilentOwner implements NowPlayingCommands {
   void openFullPlayer(BuildContext context) {}
 }
 
-
 final _owner = _SilentOwner();
 
 /// Call from `setUp`.
 Future<void> tvShellSetUp() async {
-  SharedPreferences.setMockInitialValues(<String, Object>{'zplay_p2p_warning_never_show': true});
+  SharedPreferences.setMockInitialValues(<String, Object>{
+    'zplay_p2p_warning_never_show': true,
+  });
   MetadataService.client = MockClient((request) async {
-    if (request.url.path.contains('/catalog/')) return http.Response(_catalogBody(), 200);
+    if (request.url.path.contains('/catalog/'))
+      return http.Response(_catalogBody(), 200);
     return http.Response(jsonEncode(<String, Object?>{}), 200);
   });
   MetadataService.clearCache();
@@ -123,7 +125,13 @@ Future<void> pumpTvShell(WidgetTester tester) async {
   addTearDown(tester.view.resetDevicePixelRatio);
   final key = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
-    InputModeTracker(child: MaterialApp(navigatorKey: key, builder: dpadBuilder(key), home: const AppShell())),
+    InputModeTracker(
+      child: MaterialApp(
+        navigatorKey: key,
+        builder: dpadBuilder(key),
+        home: const AppShell(),
+      ),
+    ),
   );
   await tester.pump(const Duration(seconds: 3));
   await tester.pump(const Duration(seconds: 3));

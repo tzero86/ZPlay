@@ -31,8 +31,8 @@ import '../common/focusable_card.dart';
 /// subtree, so the field's own BACK handler is not in the key path at all.
 ///
 /// **Which of the two closest BACKs is decided by [ownsBackKey]**, exactly one:
-/// inside the shell the page claims the press
-/// (`AppShellController.claimBack`), because Android delivers a back to the
+/// the page owns the press through a `DpadBackScope` (the root layer asks it
+/// first), because Android delivers a back to the
 /// root route on the `popRoute` path whatever a key handler answers; mounted
 /// without a shell - a page in a route of its own - nothing else consumes it
 /// and the key event is the only notice this widget will get.
@@ -232,7 +232,7 @@ class TvOnScreenKeyboardState extends State<TvOnScreenKeyboard> {
   /// ran the shell's go-Home policy 47 ms apart for one press - measured on the
   /// Google TV emulator - which is what threw the ring onto the bar. So BACK is
   /// answered here only in [TvOnScreenKeyboard.ownsBackKey] mode; inside the
-  /// shell the page claims it instead (`AppShellController.claimBack`) and this
+  /// shell the page's `DpadBackScope` answers it instead and this
   /// handler is inert for the down. Its key-up is still answered, because an
   /// unanswered up is re-dispatched to Android and becomes that second press.
   /// `escape` is different and stays here in both modes: it is a hardware key
