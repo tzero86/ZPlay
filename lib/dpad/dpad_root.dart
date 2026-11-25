@@ -308,10 +308,48 @@ class _DpadRootState extends State<DpadRoot> with TickerProviderStateMixin {
     if (now.difference(_lastMove) < interval) return;
     _lastMove = now;
     if (held < const Duration(seconds: 3)) {
-      node.focusInDirection(direction);
+      if (!node.focusInDirection(direction)) _scrollForMore(node, direction);
     } else {
       Dpad.moveBy(node, direction, 3);
     }
+  }
+
+  /// ZPlay: nothing to move to that way. In a lazily built list the next row is simply not built
+  /// yet: it appears once the list has scrolled. So scroll the list half a viewport that way,
+  /// and try the move once more when the new rows exist. Without this a press at the fold does
+  /// nothing and the viewer has to press again.
+  void _scrollForMore(FocusNode node, TraversalDirection direction) {
+    final context = node.context;
+    if (context == null) return;
+    final axis = (direction == TraversalDirection.up || direction == TraversalDirection.down) ? Axis.vertical : Axis.horizontal;
+    final towardsEnd = direction == TraversalDirection.down || direction == TraversalDirection.right;
+    // The nearest scrollable on that axis that still has room to go that way (a list inside a page
+    // that scrolls: the list may be at its end while the page is not).
+    ScrollPosition? target;
+    double step = 0;
+    context.visitAncestorElements((element) {
+      if (element is StatefulElement && element.state is ScrollableState) {
+        final candidate = element.state as ScrollableState;
+        if (axisDirectionToAxis(candidate.axisDirection) != axis) return true;
+        final position = candidate.position;
+        if (!position.hasPixels) return true;
+        final reversed = candidate.axisDirection == AxisDirection.up || candidate.axisDirection == AxisDirection.left;
+        final forward = towardsEnd != reversed;
+        final room = forward ? position.maxScrollExtent - position.pixels : position.pixels - position.minScrollExtent;
+        if (room <= 1) return true;
+        target = position;
+        step = (position.viewportDimension * 0.5).clamp(1.0, room) * (forward ? 1 : -1);
+        return false;
+      }
+      return true;
+    });
+    final position = target;
+    if (position == null) return;
+    position.jumpTo(position.pixels + step);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && node.context != null && node.hasPrimaryFocus) node.focusInDirection(direction);
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   // ───────────────────────── Back ─────────────────────────
