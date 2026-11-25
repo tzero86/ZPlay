@@ -406,57 +406,53 @@ class _ChapterTile extends StatelessWidget {
             scale: scale,
             duration: ZplayMotion.fast,
             curve: ZplayMotion.standard,
-            child: CardFocusRing(
-              focused: state.focused,
-              radius: ZplayRadius.mdAll,
-              child: AnimatedContainer(
-                duration: ZplayMotion.fast,
-                curve: ZplayMotion.standard,
-                decoration: BoxDecoration(
-                  // A row that is being pointed at brightens; the fill is the
-                  // whole answer, and it is the same answer for a pointer and a
-                  // D-pad.
-                  color: state.highlighted
-                      ? tokens.surfaceOverlay
-                      : tokens.surface,
-                  borderRadius: ZplayRadius.mdAll,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(ZplaySpacing.s16),
-                  child: Row(
-                    children: [
-                      AnimatedContainer(
-                        duration: ZplayMotion.fast,
-                        curve: ZplayMotion.standard,
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: state.highlighted
-                              ? tokens.accent
-                              : tokens.accentSubtle,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.play_arrow_rounded,
-                          color: state.highlighted
-                              ? tokens.onAccent
-                              : tokens.accent,
-                          size: 24,
-                        ),
+            child: AnimatedContainer(
+              duration: ZplayMotion.fast,
+              curve: ZplayMotion.standard,
+              decoration: BoxDecoration(
+                // A row that is being pointed at brightens; the fill is the
+                // whole answer, and it is the same answer for a pointer and a
+                // D-pad.
+                color: state.highlighted
+                    ? tokens.surfaceOverlay
+                    : tokens.surface,
+                borderRadius: ZplayRadius.mdAll,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(ZplaySpacing.s16),
+                child: Row(
+                  children: [
+                    AnimatedContainer(
+                      duration: ZplayMotion.fast,
+                      curve: ZplayMotion.standard,
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: state.highlighted
+                            ? tokens.accent
+                            : tokens.accentSubtle,
+                        shape: BoxShape.circle,
                       ),
-                      const SizedBox(width: ZplaySpacing.s16),
-                      Expanded(
-                        child: Text(
-                          chapter.title,
-                          style: ZplayType.body
-                              .copyWith(weight: FontWeight.w600)
-                              .toStyle(color: tokens.textPrimary),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      child: Icon(
+                        Icons.play_arrow_rounded,
+                        color: state.highlighted
+                            ? tokens.onAccent
+                            : tokens.accent,
+                        size: 24,
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: ZplaySpacing.s16),
+                    Expanded(
+                      child: Text(
+                        chapter.title,
+                        style: ZplayType.body
+                            .copyWith(weight: FontWeight.w600)
+                            .toStyle(color: tokens.textPrimary),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

@@ -395,40 +395,36 @@ class _LiveGuideBandState extends State<LiveGuideBand> {
         const SizedBox(height: ZplaySpacing.s12),
         FocusableCard(
           onTap: () => widget.onFindStreams(channel),
-          builder: (context, state) => CardFocusRing(
-            focused: state.focused,
-            radius: ZplayRadius.smAll,
-            child: AnimatedContainer(
-              duration: ZplayMotion.fast,
-              curve: ZplayMotion.standard,
-              height: height,
-              padding: const EdgeInsets.symmetric(
-                horizontal: ZplaySpacing.s16,
-              ),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: state.highlighted
-                    ? tokens.borderStrong
-                    : tokens.borderDefault,
-                borderRadius: ZplayRadius.smAll,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.travel_explore_rounded,
-                    size: 18,
+          builder: (context, state) => AnimatedContainer(
+            duration: ZplayMotion.fast,
+            curve: ZplayMotion.standard,
+            height: height,
+            padding: const EdgeInsets.symmetric(
+              horizontal: ZplaySpacing.s16,
+            ),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: state.highlighted
+                  ? tokens.borderStrong
+                  : tokens.borderDefault,
+              borderRadius: ZplayRadius.smAll,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.travel_explore_rounded,
+                  size: 18,
+                  color: tokens.textEmphasis,
+                ),
+                const SizedBox(width: ZplaySpacing.s8),
+                Text(
+                  'Find Live Streams',
+                  style: ZplayType.label.toStyle(
                     color: tokens.textEmphasis,
                   ),
-                  const SizedBox(width: ZplaySpacing.s8),
-                  Text(
-                    'Find Live Streams',
-                    style: ZplayType.label.toStyle(
-                      color: tokens.textEmphasis,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -493,90 +489,86 @@ class _GuideChannelRow extends StatelessWidget {
 
     return FocusableCard(
       onTap: onTap,
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.smAll,
-        child: AnimatedContainer(
-          duration: ZplayMotion.fast,
-          curve: ZplayMotion.standard,
-          constraints: BoxConstraints(
-            minHeight: isCompact ? 48.0 : 56.0,
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: ZplaySpacing.s12,
-            vertical: ZplaySpacing.s8,
-          ),
-          decoration: BoxDecoration(
-            color: selected
-                ? tokens.accentSubtle
-                : (state.highlighted ? tokens.borderDefault : Colors.transparent),
-            borderRadius: ZplayRadius.smAll,
-          ),
-          child: Row(
-            children: [
-              Container(
-                constraints: const BoxConstraints(minWidth: 52),
+      builder: (context, state) => AnimatedContainer(
+        duration: ZplayMotion.fast,
+        curve: ZplayMotion.standard,
+        constraints: BoxConstraints(
+          minHeight: isCompact ? 48.0 : 56.0,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: ZplaySpacing.s12,
+          vertical: ZplaySpacing.s8,
+        ),
+        decoration: BoxDecoration(
+          color: selected
+              ? tokens.accentSubtle
+              : (state.highlighted ? tokens.borderDefault : Colors.transparent),
+          borderRadius: ZplayRadius.smAll,
+        ),
+        child: Row(
+          children: [
+            Container(
+              constraints: const BoxConstraints(minWidth: 52),
+              padding: const EdgeInsets.symmetric(
+                horizontal: ZplaySpacing.s8,
+                vertical: ZplaySpacing.s4,
+              ),
+              decoration: BoxDecoration(
+                color: tokens.borderStrong,
+                borderRadius: ZplayRadius.xsAll,
+              ),
+              child: Text(
+                channel.short,
+                textAlign: TextAlign.center,
+                style: ZplayType.caption
+                    .copyWith(weight: FontWeight.w700)
+                    .toStyle(color: tokens.textPrimary),
+              ),
+            ),
+            const SizedBox(width: ZplaySpacing.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    channel.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ZplayType.subtitle.toStyle(
+                      color: selected ? tokens.accent : tokens.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: ZplaySpacing.s2),
+                  Text(
+                    channel.category,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ZplayType.caption.toStyle(color: tokens.textMuted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: ZplaySpacing.s8),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: tokens.danger,
+                borderRadius: ZplayRadius.xsAll,
+              ),
+              child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: ZplaySpacing.s8,
-                  vertical: ZplaySpacing.s4,
-                ),
-                decoration: BoxDecoration(
-                  color: tokens.borderStrong,
-                  borderRadius: ZplayRadius.xsAll,
+                  horizontal: ZplaySpacing.s4,
+                  vertical: ZplaySpacing.s2,
                 ),
                 child: Text(
-                  channel.short,
-                  textAlign: TextAlign.center,
-                  style: ZplayType.caption
-                      .copyWith(weight: FontWeight.w700)
+                  'LIVE',
+                  style: ZplayType.overline
+                      .copyWith(letterSpacing: 0.5)
                       .toStyle(color: tokens.textPrimary),
                 ),
               ),
-              const SizedBox(width: ZplaySpacing.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      channel.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: ZplayType.subtitle.toStyle(
-                        color: selected ? tokens.accent : tokens.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: ZplaySpacing.s2),
-                    Text(
-                      channel.category,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: ZplayType.caption.toStyle(color: tokens.textMuted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: ZplaySpacing.s8),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: tokens.danger,
-                  borderRadius: ZplayRadius.xsAll,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: ZplaySpacing.s4,
-                    vertical: ZplaySpacing.s2,
-                  ),
-                  child: Text(
-                    'LIVE',
-                    style: ZplayType.overline
-                        .copyWith(letterSpacing: 0.5)
-                        .toStyle(color: tokens.textPrimary),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

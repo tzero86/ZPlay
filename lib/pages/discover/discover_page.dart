@@ -1901,74 +1901,70 @@ class _DiscoverPill extends StatelessWidget {
 
     return FocusableCard(
       onTap: () => onActivate(context),
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.fullAll,
-        child: AnimatedContainer(
-          duration: ZplayMotion.fast,
-          curve: ZplayMotion.standard,
-          height: height,
-          // Only when the height is imposed. With a null height the pill has to
-          // shrink-wrap its label, and an `Align` with no factors would expand
-          // it to the row's full cross axis instead - which is a fine target and
-          // the wrong chip for a pointer row.
-          alignment: height == null ? null : Alignment.center,
-          padding: const EdgeInsets.symmetric(
-            horizontal: ZplaySpacing.s12,
-            vertical: ZplaySpacing.s8,
-          ),
-          decoration: BoxDecoration(
-            color: selected
-                ? Colors.white.withValues(alpha: ZplayOpacity.overlayHover)
-                : (attention
-                      ? tokens.warning.withValues(
-                          alpha: ZplayOpacity.overlayHover,
-                        )
-                      : tokens.borderDefault),
-            borderRadius: ZplayRadius.fullAll,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (required) ...[
-                Container(
-                  width: 3,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    color: tokens.accent,
-                    borderRadius: ZplayRadius.xsAll,
-                  ),
+      builder: (context, state) => AnimatedContainer(
+        duration: ZplayMotion.fast,
+        curve: ZplayMotion.standard,
+        height: height,
+        // Only when the height is imposed. With a null height the pill has to
+        // shrink-wrap its label, and an `Align` with no factors would expand
+        // it to the row's full cross axis instead - which is a fine target and
+        // the wrong chip for a pointer row.
+        alignment: height == null ? null : Alignment.center,
+        padding: const EdgeInsets.symmetric(
+          horizontal: ZplaySpacing.s12,
+          vertical: ZplaySpacing.s8,
+        ),
+        decoration: BoxDecoration(
+          color: selected
+              ? Colors.white.withValues(alpha: ZplayOpacity.overlayHover)
+              : (attention
+                    ? tokens.warning.withValues(
+                        alpha: ZplayOpacity.overlayHover,
+                      )
+                    : tokens.borderDefault),
+          borderRadius: ZplayRadius.fullAll,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (required) ...[
+              Container(
+                width: 3,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: tokens.accent,
+                  borderRadius: ZplayRadius.xsAll,
                 ),
-                const SizedBox(width: ZplaySpacing.s8),
-              ],
-              Text(label, style: ZplayType.label.toStyle(color: labelColor)),
-              if (badge != null) ...[
-                const SizedBox(width: ZplaySpacing.s8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? tokens.borderStrong
-                        : tokens.warning.withValues(alpha: 0.25),
-                    borderRadius: ZplayRadius.smAll,
-                  ),
-                  child: Text(
-                    badge!,
-                    style: ZplayType.caption.toStyle(
-                      color: selected ? tokens.textPrimary : tokens.warning,
-                    ),
-                  ),
-                ),
-              ],
-              if (trailing != null) ...[
-                const SizedBox(width: ZplaySpacing.s4),
-                Icon(trailing, size: 18, color: labelColor),
-              ],
+              ),
+              const SizedBox(width: ZplaySpacing.s8),
             ],
-          ),
+            Text(label, style: ZplayType.label.toStyle(color: labelColor)),
+            if (badge != null) ...[
+              const SizedBox(width: ZplaySpacing.s8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 5,
+                  vertical: 1,
+                ),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? tokens.borderStrong
+                      : tokens.warning.withValues(alpha: 0.25),
+                  borderRadius: ZplayRadius.smAll,
+                ),
+                child: Text(
+                  badge!,
+                  style: ZplayType.caption.toStyle(
+                    color: selected ? tokens.textPrimary : tokens.warning,
+                  ),
+                ),
+              ),
+            ],
+            if (trailing != null) ...[
+              const SizedBox(width: ZplaySpacing.s4),
+              Icon(trailing, size: 18, color: labelColor),
+            ],
+          ],
         ),
       ),
     );

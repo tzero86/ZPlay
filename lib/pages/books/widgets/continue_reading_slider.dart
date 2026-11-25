@@ -267,151 +267,143 @@ class _ContinueReadingCard extends StatelessWidget {
           // shared card: the ring is what marks focus, and a D-pad press must
           // not nudge the cover being aimed at.
           transform: Matrix4.translationValues(0, state.hovered ? -3 : 0, 0),
-          child: CardFocusRing(
-            focused: state.focused,
-            radius: ZplayRadius.mdAll,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Cover with progress bar. One edge: the ring is on the whole
-                // card, the cover keeps a resting shadow that focus does not
-                // change, and the cover itself carries no border.
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      height: 180,
-                      width: 140,
-                      decoration: const BoxDecoration(
-                        borderRadius: ZplayRadius.mdAll,
-                        boxShadow: [ReaderTokens.shadowMd],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: ZplayRadius.mdAll,
-                        child: item.coverUrl.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: item.coverUrl,
-                                cacheManager: AppImageCache.manager,
-                                // Cover box is fixed 140 wide; bound to ~3x.
-                                memCacheWidth: 420,
-                                fit: BoxFit.cover,
-                                placeholder: (_, __) => Container(
-                                  color: tokens.surface,
-                                  child: Center(
-                                    child: Icon(Icons.menu_book_rounded, color: tokens.textDisabled, size: 36),
-                                  ),
-                                ),
-                                errorWidget: (_, __, ___) => Container(
-                                  color: tokens.surface,
-                                  child: Center(
-                                    child: Icon(Icons.menu_book_rounded, color: tokens.textDisabled, size: 36),
-                                  ),
-                                ))
-                            : Container(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Cover with progress bar. One edge: the ring is on the whole
+              // card, the cover keeps a resting shadow that focus does not
+              // change, and the cover itself carries no border.
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    height: 180,
+                    width: 140,
+                    decoration: const BoxDecoration(
+                      borderRadius: ZplayRadius.mdAll,
+                      boxShadow: [ReaderTokens.shadowMd],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: ZplayRadius.mdAll,
+                      child: item.coverUrl.isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: item.coverUrl,
+                              cacheManager: AppImageCache.manager,
+                              // Cover box is fixed 140 wide; bound to ~3x.
+                              memCacheWidth: 420,
+                              fit: BoxFit.cover,
+                              placeholder: (_, __) => Container(
                                 color: tokens.surface,
                                 child: Center(
                                   child: Icon(Icons.menu_book_rounded, color: tokens.textDisabled, size: 36),
                                 ),
                               ),
-                      ),
-                    ),
-
-                  // Format tag, revealed on focus, on the same terms as the
-                  // catalogue cards. Positioned, so it costs no layout.
-                  if (state.focused)
-                    Positioned(
-                      top: ZplaySpacing.s8,
-                      left: ZplaySpacing.s8,
-                      child: CardTypeBadge(label: item.fileType.toUpperCase()),
-                    ),
-
-                  // Remove Button Top-Right (always on mobile, hover-only on desktop)
-                  if (state.highlighted || !(defaultTargetPlatform == TargetPlatform.windows || defaultTargetPlatform == TargetPlatform.macOS || defaultTargetPlatform == TargetPlatform.linux))
-                    Positioned(
-                      top: -ZplaySpacing.s8,
-                      right: -ZplaySpacing.s8,
-                      // A 48 dp target on a television, per the ten-foot rule.
-                      // The glyph stays small and the ring hugs the glyph, so the
-                      // extra area is invisible but reachable.
-                      child: SizedBox(
-                        width: television ? ZplaySpacing.s48 : ZplaySpacing.s32,
-                        height: television ? ZplaySpacing.s48 : ZplaySpacing.s32,
-                        child: FocusableCard(
-                          onTap: onRemove,
-                          builder: (context, closeState) => Center(
-                            child: CardFocusRing(
-                              focused: closeState.focused,
-                              radius: ZplayRadius.fullAll,
-                              child: Container(
-                                padding: const EdgeInsets.all(ZplaySpacing.s4),
-                                decoration: BoxDecoration(
-                                  color: closeState.highlighted
-                                      ? tokens.danger
-                                      : tokens.surfaceOverlay,
-                                  shape: BoxShape.circle,
+                              errorWidget: (_, __, ___) => Container(
+                                color: tokens.surface,
+                                child: Center(
+                                  child: Icon(Icons.menu_book_rounded, color: tokens.textDisabled, size: 36),
                                 ),
-                                child: Icon(
-                                  Icons.close_rounded,
-                                  color: tokens.textPrimary,
-                                  size: 14,
-                                ),
+                              ))
+                          : Container(
+                              color: tokens.surface,
+                              child: Center(
+                                child: Icon(Icons.menu_book_rounded, color: tokens.textDisabled, size: 36),
                               ),
                             ),
-                          ),
-                        ),
-                      ),
                     ),
+                  ),
 
-                  // Progress Bar at Bottom of Cover
+                // Format tag, revealed on focus, on the same terms as the
+                // catalogue cards. Positioned, so it costs no layout.
+                if (state.focused)
                   Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      height: ZplaySpacing.s4,
-                      decoration: BoxDecoration(
-                        color: tokens.bg.withValues(alpha: 0.5),
-                        borderRadius: const BorderRadius.vertical(
-                          bottom: Radius.circular(ZplayRadius.sm),
-                        ),
-                      ),
-                      child: FractionallySizedBox(
-                        alignment: Alignment.centerLeft,
-                        widthFactor: item.progressPercent.clamp(0.02, 1.0),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: tokens.accent,
-                            borderRadius: const BorderRadius.vertical(
-                              bottom: Radius.circular(ZplayRadius.sm),
+                    top: ZplaySpacing.s8,
+                    left: ZplaySpacing.s8,
+                    child: CardTypeBadge(label: item.fileType.toUpperCase()),
+                  ),
+
+                // Remove Button Top-Right (always on mobile, hover-only on desktop)
+                if (state.highlighted || !(defaultTargetPlatform == TargetPlatform.windows || defaultTargetPlatform == TargetPlatform.macOS || defaultTargetPlatform == TargetPlatform.linux))
+                  Positioned(
+                    top: -ZplaySpacing.s8,
+                    right: -ZplaySpacing.s8,
+                    // A 48 dp target on a television, per the ten-foot rule.
+                    // The glyph stays small and the ring hugs the glyph, so the
+                    // extra area is invisible but reachable.
+                    child: SizedBox(
+                      width: television ? ZplaySpacing.s48 : ZplaySpacing.s32,
+                      height: television ? ZplaySpacing.s48 : ZplaySpacing.s32,
+                      child: FocusableCard(
+                        onTap: onRemove,
+                        builder: (context, closeState) => Center(
+                          child: Container(
+                            padding: const EdgeInsets.all(ZplaySpacing.s4),
+                            decoration: BoxDecoration(
+                              color: closeState.highlighted
+                                  ? tokens.danger
+                                  : tokens.surfaceOverlay,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.close_rounded,
+                              color: tokens.textPrimary,
+                              size: 14,
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: ZplaySpacing.s8),
 
-              // Title
-              Text(
-                item.title,
-                style: ZplayType.bodySmall
-                    .copyWith(weight: FontWeight.w600)
-                    .toStyle(color: tokens.textPrimary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+                // Progress Bar at Bottom of Cover
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    height: ZplaySpacing.s4,
+                    decoration: BoxDecoration(
+                      color: tokens.bg.withValues(alpha: 0.5),
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(ZplayRadius.sm),
+                      ),
+                    ),
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: item.progressPercent.clamp(0.02, 1.0),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: tokens.accent,
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(ZplayRadius.sm),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: ZplaySpacing.s8),
 
-              // Reading progress caption
-              Text(
-                caption,
-                style: ZplayType.caption.toStyle(color: tokens.textSecondary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
+            // Title
+            Text(
+              item.title,
+              style: ZplayType.bodySmall
+                  .copyWith(weight: FontWeight.w600)
+                  .toStyle(color: tokens.textPrimary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+
+            // Reading progress caption
+            Text(
+              caption,
+              style: ZplayType.caption.toStyle(color: tokens.textSecondary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
       );
       },

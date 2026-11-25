@@ -452,16 +452,11 @@ class _PlayerPlayPauseButton extends StatelessWidget {
                 // already says - and the ring is what every other control in the
                 // app says, so this button no longer reads differently from the
                 // rest of the transport.
-                return CardFocusRing(
-                  focused: state.focused,
-                  // The disc is a circle, so the ring has to be one too.
-                  radius: BorderRadius.circular(size / 2),
-                  child: AnimatedScale(
-                    scale: effectiveScale,
-                    duration: const Duration(milliseconds: 140),
-                    curve: ZplayMotion.standard,
-                    child: body,
-                  ),
+                return AnimatedScale(
+                  scale: effectiveScale,
+                  duration: const Duration(milliseconds: 140),
+                  curve: ZplayMotion.standard,
+                  child: body,
                 );
               },
             );

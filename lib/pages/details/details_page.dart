@@ -934,23 +934,19 @@ class _DetailsPageState extends State<DetailsPage>
               // end of the page.
               child: FocusableCard(
                 onTap: () => Navigator.pop(context),
-                builder: (context, state) => CardFocusRing(
-                  focused: state.focused,
-                  radius: ZplayRadius.fullAll,
-                  child: Container(
-                    padding: const EdgeInsets.all(ZplaySpacing.s12),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: tokens.textPrimary.withValues(
-                        alpha: ZplayOpacity.borderMedium,
-                      ),
-                      border: Border.all(color: tokens.borderStrong),
+                builder: (context, state) => Container(
+                  padding: const EdgeInsets.all(ZplaySpacing.s12),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: tokens.textPrimary.withValues(
+                      alpha: ZplayOpacity.borderMedium,
                     ),
-                    child: Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: tokens.textPrimary,
-                      size: 20,
-                    ),
+                    border: Border.all(color: tokens.borderStrong),
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: tokens.textPrimary,
+                    size: 20,
                   ),
                 ),
               ),
@@ -1302,30 +1298,23 @@ class _DetailsPageState extends State<DetailsPage>
               FadeThroughRoute(page: DiscoverPage(query: g, isGenre: true)),
             );
           },
-          builder: (_, state) => CardFocusRing(
-            // The pills had no focus mark at all, so a remote that walked
-            // into this row walked into nothing: the ring is the whole of
-            // what tells a D-pad user which genre they are on.
-            focused: state.focused,
-            radius: ZplayRadius.lgAll,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ZplaySpacing.s12,
-                vertical: 6,
+          builder: (_, state) => Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: ZplaySpacing.s12,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              color: tokens.textPrimary.withValues(
+                alpha: ZplayOpacity.borderSubtle,
               ),
-              decoration: BoxDecoration(
-                color: tokens.textPrimary.withValues(
-                  alpha: ZplayOpacity.borderSubtle,
-                ),
-                borderRadius: ZplayRadius.lgAll,
-                border: Border.all(color: tokens.borderStrong),
-              ),
-              child: Text(
-                g,
-                style: ZplayType.label
-                    .copyWith(weight: FontWeight.w600)
-                    .toStyle(color: tokens.textEmphasis),
-              ),
+              borderRadius: ZplayRadius.lgAll,
+              border: Border.all(color: tokens.borderStrong),
+            ),
+            child: Text(
+              g,
+              style: ZplayType.label
+                  .copyWith(weight: FontWeight.w600)
+                  .toStyle(color: tokens.textEmphasis),
             ),
           ),
         );
@@ -1567,15 +1556,11 @@ class _DetailsPageState extends State<DetailsPage>
                 // A bare label is still a focus stop, and a stop a remote
                 // cannot see is how this page ended up opening with nothing
                 // ringed. The ring hugs the words.
-                builder: (_, state) => CardFocusRing(
-                  focused: state.focused,
-                  radius: ZplayRadius.xsAll,
-                  child: Text(
-                    _isSynopsisExpanded ? 'Show less' : 'Read more',
-                    style: ZplayType.body
-                        .copyWith(weight: FontWeight.w700)
-                        .toStyle(color: tokens.textPrimary),
-                  ),
+                builder: (_, state) => Text(
+                  _isSynopsisExpanded ? 'Show less' : 'Read more',
+                  style: ZplayType.body
+                      .copyWith(weight: FontWeight.w700)
+                      .toStyle(color: tokens.textPrimary),
                 ),
               ),
             ],
@@ -1666,33 +1651,29 @@ class _DetailsPageState extends State<DetailsPage>
                                   : (state.highlighted ? 1.05 : 1.0),
                               duration: ZplayMotion.fast,
                               curve: ZplayMotion.standard,
-                              child: CardFocusRing(
-                                focused: state.focused,
-                                radius: ZplayRadius.fullAll,
-                                child: Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: pair,
-                                    ),
-                                    border: Border.all(
-                                      color: tokens.textPrimary.withValues(
-                                        alpha: ZplayOpacity.borderMedium,
-                                      ),
-                                      width: 1.5,
-                                    ),
+                              child: Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: pair,
                                   ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    initials,
-                                    style: ZplayType.label
-                                        .copyWith(weight: FontWeight.w700)
-                                        .toStyle(color: tokens.textPrimary),
+                                  border: Border.all(
+                                    color: tokens.textPrimary.withValues(
+                                      alpha: ZplayOpacity.borderMedium,
+                                    ),
+                                    width: 1.5,
                                   ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  initials,
+                                  style: ZplayType.label
+                                      .copyWith(weight: FontWeight.w700)
+                                      .toStyle(color: tokens.textPrimary),
                                 ),
                               ),
                             ),
@@ -1799,42 +1780,38 @@ class _DetailsPageState extends State<DetailsPage>
                         : (state.highlighted ? 1.02 : 1.0),
                     duration: ZplayMotion.fast,
                     curve: ZplayMotion.standard,
-                    child: CardFocusRing(
-                      focused: state.focused,
-                      radius: ZplayRadius.lgAll,
-                      child: AnimatedContainer(
-                        duration: ZplayMotion.base,
-                        padding: const EdgeInsets.symmetric(horizontal: 22),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
+                    child: AnimatedContainer(
+                      duration: ZplayMotion.base,
+                      padding: const EdgeInsets.symmetric(horizontal: 22),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? tokens.textPrimary
+                            : tokens.textPrimary.withValues(
+                                alpha: ZplayOpacity.borderSubtle,
+                              ),
+                        borderRadius: ZplayRadius.lgAll,
+                        border: Border.all(
                           color: isSelected
                               ? tokens.textPrimary
                               : tokens.textPrimary.withValues(
-                                  alpha: ZplayOpacity.borderSubtle,
+                                  alpha: ZplayOpacity.borderMedium,
                                 ),
-                          borderRadius: ZplayRadius.lgAll,
-                          border: Border.all(
-                            color: isSelected
-                                ? tokens.textPrimary
-                                : tokens.textPrimary.withValues(
-                                    alpha: ZplayOpacity.borderMedium,
-                                  ),
-                          ),
                         ),
-                        child: Text(
-                          'Season $season',
-                          style: ZplayType.subtitle
-                              .copyWith(
-                                weight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w600,
-                              )
-                              .toStyle(
-                                color: isSelected
-                                    ? tokens.bg
-                                    : tokens.textPrimary,
-                              ),
-                        ),
+                      ),
+                      child: Text(
+                        'Season $season',
+                        style: ZplayType.subtitle
+                            .copyWith(
+                              weight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                            )
+                            .toStyle(
+                              color: isSelected
+                                  ? tokens.bg
+                                  : tokens.textPrimary,
+                            ),
                       ),
                     ),
                   ),
@@ -2133,24 +2110,20 @@ class _DetailsPageState extends State<DetailsPage>
                 scale: state.pressed ? 0.96 : (state.highlighted ? 1.1 : 1.0),
                 duration: ZplayMotion.fast,
                 curve: ZplayMotion.standard,
-                child: CardFocusRing(
-                  focused: state.focused,
-                  radius: ZplayRadius.fullAll,
-                  child: ClipOval(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: tokens.bg.withValues(alpha: 0.6),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: tokens.textPrimary.withValues(alpha: 0.2),
-                          ),
+                child: ClipOval(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: tokens.bg.withValues(alpha: 0.6),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: tokens.textPrimary.withValues(alpha: 0.2),
                         ),
-                        child: Icon(icon, color: tokens.textPrimary, size: 18),
                       ),
+                      child: Icon(icon, color: tokens.textPrimary, size: 18),
                     ),
                   ),
                 ),
@@ -2204,163 +2177,159 @@ class _EpisodeCard extends StatelessWidget {
           // frame's own hairline on hover as well, which is a second indicator
           // for the same state; the lift and the play glyph are pointer
           // feedback and stay.
-          child: CardFocusRing(
-            focused: state.focused,
-            radius: ZplayRadius.smAll,
-            child: Container(
-              decoration: BoxDecoration(
-                color: tokens.surface,
-                borderRadius: ZplayRadius.smAll,
-                border: Border.all(color: tokens.borderSubtle),
-                boxShadow: state.highlighted
-                    ? [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.4),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
-                        ),
-                      ]
-                    : [],
-              ),
-              child: ClipRRect(
-                borderRadius: ZplayRadius.smAll,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (imgUrl != null)
-                            CachedNetworkImage(
-                              imageUrl: imgUrl,
-                              cacheManager: AppImageCache.manager,
-                              memCacheWidth: 330,
-                              fit: BoxFit.cover,
-                              errorWidget: (context, url, error) =>
-                                  ColoredBox(color: tokens.surfaceRaised),
-                            )
-                          else
-                            ColoredBox(color: tokens.surfaceRaised),
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Colors.transparent,
-                                  tokens.bg.withValues(alpha: 0.75),
-                                ],
-                                stops: const [0.5, 1.0],
-                              ),
-                            ),
-                          ),
-                          // The prototype puts the episode number on the art
-                          // rather than in the text block, so a row of episodes
-                          // can be told apart at a glance while scanning.
-                          Positioned(
-                            left: ZplaySpacing.s8,
-                            bottom: ZplaySpacing.s8,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: tokens.bg.withValues(alpha: 0.8),
-                                borderRadius: ZplayRadius.xsAll,
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: ZplaySpacing.s4,
-                                  vertical: ZplaySpacing.s2,
-                                ),
-                                child: Text(
-                                  isCollection
-                                      ? 'PART ${ep.episode ?? "?"}'
-                                      : 'E${ep.episode ?? "?"}',
-                                  style: ZplayType.caption
-                                      .copyWith(weight: FontWeight.w700)
-                                      .toStyle(color: tokens.textPrimary),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Center(
-                            child: AnimatedOpacity(
-                              opacity: state.highlighted ? 1.0 : 0.0,
-                              duration: const Duration(milliseconds: 150),
-                              child: Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: tokens.textPrimary.withValues(
-                                    alpha: 0.95,
-                                  ),
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.5,
-                                      ),
-                                      blurRadius: 10,
-                                    ),
-                                  ],
-                                ),
-                                child: Icon(
-                                  Icons.play_arrow_rounded,
-                                  color: tokens.bg,
-                                  size: 24,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+          child: Container(
+            decoration: BoxDecoration(
+              color: tokens.surface,
+              borderRadius: ZplayRadius.smAll,
+              border: Border.all(color: tokens.borderSubtle),
+              boxShadow: state.highlighted
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.4),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(ZplaySpacing.s12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  ep.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: ZplayType.label
-                                      .copyWith(weight: FontWeight.w600)
-                                      .toStyle(color: tokens.textPrimary),
-                                ),
-                              ),
-                              // The number moved onto the thumbnail, so it is not
-                              // repeated here; the row carries the release date.
-                              if (_releaseLabel != null) ...[
-                                const SizedBox(width: ZplaySpacing.s8),
-                                Text(
-                                  _releaseLabel!,
-                                  style: ZplayType.caption.toStyle(
-                                    color: tokens.textMuted,
-                                  ),
-                                ),
+                    ]
+                  : [],
+            ),
+            child: ClipRRect(
+              borderRadius: ZplayRadius.smAll,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (imgUrl != null)
+                          CachedNetworkImage(
+                            imageUrl: imgUrl,
+                            cacheManager: AppImageCache.manager,
+                            memCacheWidth: 330,
+                            fit: BoxFit.cover,
+                            errorWidget: (context, url, error) =>
+                                ColoredBox(color: tokens.surfaceRaised),
+                          )
+                        else
+                          ColoredBox(color: tokens.surfaceRaised),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                tokens.bg.withValues(alpha: 0.75),
                               ],
-                            ],
-                          ),
-                          if (ep.overview != null) ...[
-                            const SizedBox(height: ZplaySpacing.s4),
-                            Text(
-                              ep.overview!,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: ZplayType.bodySmall
-                                  .copyWith(height: 1.3)
-                                  .toStyle(color: tokens.textSecondary),
+                              stops: const [0.5, 1.0],
                             ),
-                          ],
-                        ],
-                      ),
+                          ),
+                        ),
+                        // The prototype puts the episode number on the art
+                        // rather than in the text block, so a row of episodes
+                        // can be told apart at a glance while scanning.
+                        Positioned(
+                          left: ZplaySpacing.s8,
+                          bottom: ZplaySpacing.s8,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: tokens.bg.withValues(alpha: 0.8),
+                              borderRadius: ZplayRadius.xsAll,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: ZplaySpacing.s4,
+                                vertical: ZplaySpacing.s2,
+                              ),
+                              child: Text(
+                                isCollection
+                                    ? 'PART ${ep.episode ?? "?"}'
+                                    : 'E${ep.episode ?? "?"}',
+                                style: ZplayType.caption
+                                    .copyWith(weight: FontWeight.w700)
+                                    .toStyle(color: tokens.textPrimary),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Center(
+                          child: AnimatedOpacity(
+                            opacity: state.highlighted ? 1.0 : 0.0,
+                            duration: const Duration(milliseconds: 150),
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: tokens.textPrimary.withValues(
+                                  alpha: 0.95,
+                                ),
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                    blurRadius: 10,
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                Icons.play_arrow_rounded,
+                                color: tokens.bg,
+                                size: 24,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(ZplaySpacing.s12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                ep.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: ZplayType.label
+                                    .copyWith(weight: FontWeight.w600)
+                                    .toStyle(color: tokens.textPrimary),
+                              ),
+                            ),
+                            // The number moved onto the thumbnail, so it is not
+                            // repeated here; the row carries the release date.
+                            if (_releaseLabel != null) ...[
+                              const SizedBox(width: ZplaySpacing.s8),
+                              Text(
+                                _releaseLabel!,
+                                style: ZplayType.caption.toStyle(
+                                  color: tokens.textMuted,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (ep.overview != null) ...[
+                          const SizedBox(height: ZplaySpacing.s4),
+                          Text(
+                            ep.overview!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: ZplayType.bodySmall
+                                .copyWith(height: 1.3)
+                                .toStyle(color: tokens.textSecondary),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

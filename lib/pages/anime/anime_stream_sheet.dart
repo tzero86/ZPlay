@@ -288,90 +288,86 @@ class _AnimeStreamSheetState extends State<AnimeStreamSheet> {
 
                               return FocusableCard(
                                 onTap: () => _playSource(s),
-                                builder: (context, state) => CardFocusRing(
-                                  focused: state.focused,
-                                  radius: ZplayRadius.mdAll,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: ZplaySpacing.s16,
-                                      vertical: ZplaySpacing.s12,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      // A fill and the app's one ring; the row
-                                      // draws no border box of its own.
-                                      color: tokens.surface,
-                                      borderRadius: ZplayRadius.mdAll,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.all(
-                                            ZplaySpacing.s8,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: tokens.accentSubtle,
-                                            borderRadius: ZplayRadius.smAll,
-                                          ),
-                                          child: Icon(
-                                            Icons.play_circle_fill_rounded,
-                                            color: tokens.accent,
-                                            size: 24,
-                                          ),
+                                builder: (context, state) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: ZplaySpacing.s16,
+                                    vertical: ZplaySpacing.s12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    // A fill and the app's one ring; the row
+                                    // draws no border box of its own.
+                                    color: tokens.surface,
+                                    borderRadius: ZplayRadius.mdAll,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(
+                                          ZplaySpacing.s8,
                                         ),
-                                        const SizedBox(width: 14),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                s.name ?? 'Stream Source',
-                                                style: ZplayType.subtitle
-                                                    .toStyle(
-                                                      color: tokens
-                                                          .textPrimary,
-                                                    ),
+                                        decoration: BoxDecoration(
+                                          color: tokens.accentSubtle,
+                                          borderRadius: ZplayRadius.smAll,
+                                        ),
+                                        child: Icon(
+                                          Icons.play_circle_fill_rounded,
+                                          color: tokens.accent,
+                                          size: 24,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              s.name ?? 'Stream Source',
+                                              style: ZplayType.subtitle
+                                                  .toStyle(
+                                                    color: tokens
+                                                        .textPrimary,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              s.description ?? s.addonName,
+                                              style: ZplayType.caption
+                                                  .toStyle(
+                                                    color: tokens
+                                                        .textSecondary,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: ZplaySpacing.s8,
+                                          vertical: ZplaySpacing.s4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isDub
+                                              ? tokens.warning
+                                                  .withValues(alpha: 0.2)
+                                              : tokens.info
+                                                  .withValues(alpha: 0.2),
+                                          borderRadius: ZplayRadius.xsAll,
+                                        ),
+                                        child: Text(
+                                          isDub ? 'DUB' : 'SUB',
+                                          style: ZplayType.overline
+                                              .copyWith(
+                                                weight: FontWeight.w900,
+                                              )
+                                              .toStyle(
+                                                color: isDub
+                                                    ? tokens.warning
+                                                    : tokens.info,
                                               ),
-                                              const SizedBox(height: 3),
-                                              Text(
-                                                s.description ?? s.addonName,
-                                                style: ZplayType.caption
-                                                    .toStyle(
-                                                      color: tokens
-                                                          .textSecondary,
-                                                    ),
-                                              ),
-                                            ],
-                                          ),
                                         ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: ZplaySpacing.s8,
-                                            vertical: ZplaySpacing.s4,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isDub
-                                                ? tokens.warning
-                                                    .withValues(alpha: 0.2)
-                                                : tokens.info
-                                                    .withValues(alpha: 0.2),
-                                            borderRadius: ZplayRadius.xsAll,
-                                          ),
-                                          child: Text(
-                                            isDub ? 'DUB' : 'SUB',
-                                            style: ZplayType.overline
-                                                .copyWith(
-                                                  weight: FontWeight.w900,
-                                                )
-                                                .toStyle(
-                                                  color: isDub
-                                                      ? tokens.warning
-                                                      : tokens.info,
-                                                ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               );

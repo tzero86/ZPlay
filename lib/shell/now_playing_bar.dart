@@ -88,77 +88,70 @@ class _NowPlayingContents extends StatelessWidget {
             // indicator of its own, so on a TV the bar could hold focus with
             // nothing on screen saying so. The rail and the tab strip both went
             // through `FocusableCard` for exactly this reason.
-            builder: (context, state) => CardFocusRing(
-              focused: state.focused,
-              // Zero, because the bar is the full width of the content column
-              // with square corners: the ring has to sit on the strip's own edge
-              // rather than round the corners the strip does not have.
-              radius: BorderRadius.zero,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _ProgressLine(
-                    position: snapshot.position,
-                    duration: snapshot.duration,
+            builder: (context, state) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ProgressLine(
+                  position: snapshot.position,
+                  duration: snapshot.duration,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: ZplaySpacing.s12,
+                    vertical: ZplaySpacing.s8,
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: ZplaySpacing.s12,
-                      vertical: ZplaySpacing.s8,
-                    ),
-                    child: Row(
-                      children: [
-                        _Artwork(
-                          url: snapshot.artworkUrl,
-                          kind: snapshot.kind,
-                          size: artworkSize,
-                        ),
-                        const SizedBox(width: ZplaySpacing.s12),
-                        Expanded(child: _TrackInfo(snapshot: snapshot)),
-                        const SizedBox(width: ZplaySpacing.s8),
-                        _TransportButton(
-                          icon: Icons.skip_previous_rounded,
-                          label: l10n.playerPrevious,
-                          size: targetSize,
-                          onPressed: snapshot.canPrevious
-                              ? NowPlayingService.previous
-                              : null,
-                        ),
-                        _TransportButton(
-                          icon: snapshot.isPlaying
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
-                          label: snapshot.isPlaying
-                              ? l10n.playerPause
-                              : l10n.playerPlay,
-                          size: targetSize,
-                          onPressed: NowPlayingService.togglePlayPause,
-                        ),
-                        _TransportButton(
-                          icon: Icons.skip_next_rounded,
-                          label: l10n.playerNext,
-                          size: targetSize,
-                          onPressed: snapshot.canNext
-                              ? NowPlayingService.next
-                              : null,
-                        ),
-                        const SizedBox(width: ZplaySpacing.s4),
-                        // The one control that removes the bar. Nothing else
-                        // clears the snapshot - the transport moves through a
-                        // queue that is always non-empty while a track is
-                        // loaded - so a viewer who played a track or a book had
-                        // a strip they could not get rid of, on every screen.
-                        _TransportButton(
-                          icon: Icons.close_rounded,
-                          label: l10n.actionClose,
-                          size: targetSize,
-                          onPressed: NowPlayingService.stop,
-                        ),
-                      ],
-                    ),
+                  child: Row(
+                    children: [
+                      _Artwork(
+                        url: snapshot.artworkUrl,
+                        kind: snapshot.kind,
+                        size: artworkSize,
+                      ),
+                      const SizedBox(width: ZplaySpacing.s12),
+                      Expanded(child: _TrackInfo(snapshot: snapshot)),
+                      const SizedBox(width: ZplaySpacing.s8),
+                      _TransportButton(
+                        icon: Icons.skip_previous_rounded,
+                        label: l10n.playerPrevious,
+                        size: targetSize,
+                        onPressed: snapshot.canPrevious
+                            ? NowPlayingService.previous
+                            : null,
+                      ),
+                      _TransportButton(
+                        icon: snapshot.isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        label: snapshot.isPlaying
+                            ? l10n.playerPause
+                            : l10n.playerPlay,
+                        size: targetSize,
+                        onPressed: NowPlayingService.togglePlayPause,
+                      ),
+                      _TransportButton(
+                        icon: Icons.skip_next_rounded,
+                        label: l10n.playerNext,
+                        size: targetSize,
+                        onPressed: snapshot.canNext
+                            ? NowPlayingService.next
+                            : null,
+                      ),
+                      const SizedBox(width: ZplaySpacing.s4),
+                      // The one control that removes the bar. Nothing else
+                      // clears the snapshot - the transport moves through a
+                      // queue that is always non-empty while a track is
+                      // loaded - so a viewer who played a track or a book had
+                      // a strip they could not get rid of, on every screen.
+                      _TransportButton(
+                        icon: Icons.close_rounded,
+                        label: l10n.actionClose,
+                        size: targetSize,
+                        onPressed: NowPlayingService.stop,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -353,11 +346,7 @@ class _TransportButton extends StatelessWidget {
                 onTap: onPressed,
                 // Matches the `CircleBorder` the `InkWell` used to carry, so
                 // the ring closes on the same shape as the button it replaces.
-                builder: (context, state) => CardFocusRing(
-                  focused: state.focused,
-                  radius: ZplayRadius.fullAll,
-                  child: glyph,
-                ),
+                builder: (context, state) => glyph,
               )
             : GestureDetector(
                 // A disabled control still swallows its own tap. With no

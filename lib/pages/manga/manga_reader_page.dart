@@ -1256,28 +1256,24 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                     if (!isVerySmall)
                       FocusableCard(
                         onTap: _resetZoom,
-                        builder: (_, state) => CardFocusRing(
-                          focused: state.focused,
-                          radius: ZplayRadius.smAll,
-                          child: SizedBox(
-                            height: tapTarget,
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                ),
-                                child: Text(
-                                  '${(_currentZoom * 100).round()}%',
-                                  style: ZplayType.caption
-                                      .copyWith(weight: FontWeight.w700)
-                                      .toStyle(
-                                        color: (_currentZoom - 1.0).abs() > 0.03
-                                            ? palette.primaryColor
-                                            : (state.highlighted
-                                                  ? tokens.textPrimary
-                                                  : tokens.textEmphasis),
-                                      ),
-                                ),
+                        builder: (_, state) => SizedBox(
+                          height: tapTarget,
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                              child: Text(
+                                '${(_currentZoom * 100).round()}%',
+                                style: ZplayType.caption
+                                    .copyWith(weight: FontWeight.w700)
+                                    .toStyle(
+                                      color: (_currentZoom - 1.0).abs() > 0.03
+                                          ? palette.primaryColor
+                                          : (state.highlighted
+                                                ? tokens.textPrimary
+                                                : tokens.textEmphasis),
+                                    ),
                               ),
                             ),
                           ),
@@ -1396,25 +1392,21 @@ class _MangaChromeAction extends StatelessWidget {
 
     return FocusableCard(
       onTap: onTap,
-      builder: (_, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.smAll,
-        child: SizedBox(
-          width: tapTarget,
-          height: tapTarget,
-          child: Icon(
-            icon,
-            size: iconSize,
-            semanticLabel: semanticLabel,
-            color: disabled
-                ? tokens.textDisabled
-                : accent
-                ? tokens.accent
-                : (state.highlighted
-                      ? tokens.textPrimary
-                      : tokens.textEmphasis),
-            shadows: const [_glyphShadow],
-          ),
+      builder: (_, state) => SizedBox(
+        width: tapTarget,
+        height: tapTarget,
+        child: Icon(
+          icon,
+          size: iconSize,
+          semanticLabel: semanticLabel,
+          color: disabled
+              ? tokens.textDisabled
+              : accent
+              ? tokens.accent
+              : (state.highlighted
+                    ? tokens.textPrimary
+                    : tokens.textEmphasis),
+          shadows: const [_glyphShadow],
         ),
       ),
     );

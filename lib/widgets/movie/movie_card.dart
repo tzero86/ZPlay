@@ -432,88 +432,76 @@ class MovieCard extends StatelessWidget {
                 Flexible(
                   child: AspectRatio(
                     aspectRatio: 1 / artwork.ratio,
-                    child: CardFocusRing(
-                      focused: state.focused,
-                      // Netflix's ten-foot ring is white: it reads on any
-                      // artwork and leaves the brand red to the chrome.
-                      color: FormFactorService.hasRemoteInput
-                          ? Colors.white
-                          : null,
-                      radius: ZplayRadius.cardAll,
-                      // The shared box; everything that is *this* card lives in
-                      // the slots - the type and rating badges, the hover
-                      // trailer, and the play disc.
-                      child: CardPosterFrame(
-                        // The catalog's own wide still when it has one. Null
-                        // for most rail items, and the frame falls back to the
-                        // keyless metahub still - see [_artworkFor].
-                        imageUrl: art.url,
-                        // Only a cropped poster is nudged, and only a quarter
-                        // of the way up. A poster's face sits above its middle
-                        // and its bottom third is credits, so centring the crop
-                        // throws away the subject; a poster card keeps the
-                        // centre it has always been drawn at, and a real
-                        // backdrop needs no nudge because it is already the
-                        // shape it is drawn at.
-                        alignment: artwork == CardArtwork.landscape && !art.wide
-                            ? const Alignment(0, -0.25)
-                            : Alignment.center,
-                        // Decode at the physical draw size, not at a fixed 3x.
-                        // A 3x decode was enough at DPR 2 and soft at DPR 3-4,
-                        // and the focused card grows 1.35x again; 1.5x of DPR
-                        // covers both without decoding a 4K still for a 200 dp
-                        // tile.
-                        decode: CardPosterDecode(
-                          scale: decodeScale,
-                          maxCacheDimension: 2048,
-                          heightRatio: artwork.ratio,
-                          pinToPoppedCopy: true,
-                        ),
-                        hovered: state.hovered,
-                        // Brightness follows either input, so a D-pad user
-                        // still sees which poster they are on; movement and the
-                        // accent bloom do not.
-                        highlighted: state.hovered || state.focused,
-                        focused: state.focused,
-                        accentBloomAlpha: 0.35,
-                        raisedOnFocus: true,
-                        // The Netflix-style hover preview. It sits above the
-                        // still and below the vignette and badges, and only
-                        // mounts after the pointer rests on the card; a D-pad
-                        // never starts one. The catalog names the trailer for
-                        // most titles; the rest are asked for on demand.
-                        overlay: art.url != null && art.url!.isNotEmpty
-                            ? TrailerPreviewGate(
-                                hovered: state.hovered,
-                                trailerKey: movie.trailerKey,
-                                resolveTrailerKey: () =>
-                                    TrailerResolver.resolve(movie),
-                              )
-                            : null,
-                        // Type badge (top-left). Built only for a series, and
-                        // only in the focused frame, so a resting card - and
-                        // every film - carries none.
-                        cornerTopLeft: rank != null
-                            ? CardRankBadge(rank: rank!)
-                            : null,
-                        bottomCenter: switch (CardFreshness.of(movie)) {
-                          final tag? => CardStatusTag(label: tag.label),
-                          null => null,
-                        },
-                        topLeft:
-                            rank == null && state.focused && typeLabel != null
-                            ? CardTypeBadge(label: typeLabel)
-                            : null,
-                        // Rating badge (top-right). Present in every state -
-                        // the prototype's resting card already shows the score.
-                        // No rating badge on the art: the caption under the
-                        // poster carries the score (`★ 7.2 · 2026 · Movie`),
-                        // and a badge on every poster said it twice. Clean art
-                        // is most of what makes a rail read as polished.
-                        // Pointer only: a remote's centre button already means
-                        // "open", and a disc on every focused card is noise.
-                        playDisc: CardPlayDisc(visible: state.hovered),
+                    child: CardPosterFrame(
+                      // The catalog's own wide still when it has one. Null
+                      // for most rail items, and the frame falls back to the
+                      // keyless metahub still - see [_artworkFor].
+                      imageUrl: art.url,
+                      // Only a cropped poster is nudged, and only a quarter
+                      // of the way up. A poster's face sits above its middle
+                      // and its bottom third is credits, so centring the crop
+                      // throws away the subject; a poster card keeps the
+                      // centre it has always been drawn at, and a real
+                      // backdrop needs no nudge because it is already the
+                      // shape it is drawn at.
+                      alignment: artwork == CardArtwork.landscape && !art.wide
+                          ? const Alignment(0, -0.25)
+                          : Alignment.center,
+                      // Decode at the physical draw size, not at a fixed 3x.
+                      // A 3x decode was enough at DPR 2 and soft at DPR 3-4,
+                      // and the focused card grows 1.35x again; 1.5x of DPR
+                      // covers both without decoding a 4K still for a 200 dp
+                      // tile.
+                      decode: CardPosterDecode(
+                        scale: decodeScale,
+                        maxCacheDimension: 2048,
+                        heightRatio: artwork.ratio,
+                        pinToPoppedCopy: true,
                       ),
+                      hovered: state.hovered,
+                      // Brightness follows either input, so a D-pad user
+                      // still sees which poster they are on; movement and the
+                      // accent bloom do not.
+                      highlighted: state.hovered || state.focused,
+                      focused: state.focused,
+                      accentBloomAlpha: 0.35,
+                      raisedOnFocus: true,
+                      // The Netflix-style hover preview. It sits above the
+                      // still and below the vignette and badges, and only
+                      // mounts after the pointer rests on the card; a D-pad
+                      // never starts one. The catalog names the trailer for
+                      // most titles; the rest are asked for on demand.
+                      overlay: art.url != null && art.url!.isNotEmpty
+                          ? TrailerPreviewGate(
+                              hovered: state.hovered,
+                              trailerKey: movie.trailerKey,
+                              resolveTrailerKey: () =>
+                                  TrailerResolver.resolve(movie),
+                            )
+                          : null,
+                      // Type badge (top-left). Built only for a series, and
+                      // only in the focused frame, so a resting card - and
+                      // every film - carries none.
+                      cornerTopLeft: rank != null
+                          ? CardRankBadge(rank: rank!)
+                          : null,
+                      bottomCenter: switch (CardFreshness.of(movie)) {
+                        final tag? => CardStatusTag(label: tag.label),
+                        null => null,
+                      },
+                      topLeft:
+                          rank == null && state.focused && typeLabel != null
+                          ? CardTypeBadge(label: typeLabel)
+                          : null,
+                      // Rating badge (top-right). Present in every state -
+                      // the prototype's resting card already shows the score.
+                      // No rating badge on the art: the caption under the
+                      // poster carries the score (`★ 7.2 · 2026 · Movie`),
+                      // and a badge on every poster said it twice. Clean art
+                      // is most of what makes a rail read as polished.
+                      // Pointer only: a remote's centre button already means
+                      // "open", and a disc on every focused card is noise.
+                      playDisc: CardPlayDisc(visible: state.hovered),
                     ),
                   ),
                 ),

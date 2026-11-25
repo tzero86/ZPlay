@@ -28,6 +28,7 @@ import 'package:zplay/services/addon/addon_manager.dart';
 import 'package:zplay/services/layout/form_factor.dart';
 import 'package:zplay/services/metadata/metadata_service.dart';
 import 'package:zplay/shell/app_shell_scope.dart';
+import 'package:zplay/widgets/common/card_poster_frame.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/movie/movie_card.dart';
 
@@ -143,7 +144,7 @@ void main() {
     for (var i = 0; i < card.evaluate().length; i++) {
       if (tester.getRect(card.at(i)) == cell) {
         return tester.getRect(
-          find.descendant(of: card.at(i), matching: find.byType(CardFocusRing)),
+          find.descendant(of: card.at(i), matching: find.byType(CardPosterFrame)).first,
         );
       }
     }

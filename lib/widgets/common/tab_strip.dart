@@ -252,56 +252,52 @@ class _Pill<T> extends StatelessWidget {
       onTap: onSelected,
       child: FocusableCard(
         onTap: onSelected,
-        builder: (context, state) => CardFocusRing(
-          focused: state.focused,
-          radius: ZplayRadius.fullAll,
-          child: Container(
-            height: height,
-            padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s16),
-            decoration: _surface,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (option.icon != null) ...[
-                  Icon(
-                    option.icon,
-                    size: ZplaySpacing.s16,
-                    color: _iconColor(state),
-                  ),
-                  const SizedBox(width: ZplaySpacing.s8),
-                ],
-                // The label and its bar, in a `Stack` that holds nothing but
-                // `Positioned` children. The bar is anchored to the *label's*
-                // box rather than to the pill's, so it needs a parent with a
-                // box of its own: the label carries the bar, not the pill, which
-                // is what lets the selected pill keep exactly the resting pill's
-                // box and leaves the glyph where it was.
-                Stack(
-                  alignment: Alignment.bottomLeft,
-                  children: [
-                    // The label, with room below it for the bar. The padding is
-                    // what gives the bar somewhere to sit *inside* the stack: a
-                    // `Positioned` child never contributes to a `Stack`'s size,
-                    // so a bar hung below a text-only stack is drawn outside it
-                    // and clipped away. That is why the bar measured at exactly
-                    // the right rect and still never appeared.
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: ZplaySpacing.s4),
-                      child: Text(
-                        option.label,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: ZplayType.label.toStyle(
-                          color: _labelColor(state),
-                        ),
+        builder: (context, state) => Container(
+          height: height,
+          padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s16),
+          decoration: _surface,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (option.icon != null) ...[
+                Icon(
+                  option.icon,
+                  size: ZplaySpacing.s16,
+                  color: _iconColor(state),
+                ),
+                const SizedBox(width: ZplaySpacing.s8),
+              ],
+              // The label and its bar, in a `Stack` that holds nothing but
+              // `Positioned` children. The bar is anchored to the *label's*
+              // box rather than to the pill's, so it needs a parent with a
+              // box of its own: the label carries the bar, not the pill, which
+              // is what lets the selected pill keep exactly the resting pill's
+              // box and leaves the glyph where it was.
+              Stack(
+                alignment: Alignment.bottomLeft,
+                children: [
+                  // The label, with room below it for the bar. The padding is
+                  // what gives the bar somewhere to sit *inside* the stack: a
+                  // `Positioned` child never contributes to a `Stack`'s size,
+                  // so a bar hung below a text-only stack is drawn outside it
+                  // and clipped away. That is why the bar measured at exactly
+                  // the right rect and still never appeared.
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: ZplaySpacing.s4),
+                    child: Text(
+                      option.label,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: ZplayType.label.toStyle(
+                        color: _labelColor(state),
                       ),
                     ),
-                    _underline(),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                  _underline(),
+                ],
+              ),
+            ],
           ),
         ),
       ),

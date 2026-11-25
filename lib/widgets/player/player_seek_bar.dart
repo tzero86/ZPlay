@@ -263,200 +263,196 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                       // remote user can see the track holds focus before pressing an
                       // arrow. A pointer user never sees it, because a track is only
                       // focusable once a key lands on it.
-                      child: CardFocusRing(
-                        focused: _hasFocus,
-                        radius: ZplayRadius.xsAll,
-                        child: Container(
-                          height: 36,
-                          alignment: Alignment.center,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            alignment: Alignment.centerLeft,
-                            children: [
-                              // Track Background
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 150),
-                                height: (_isHovered || _isScrubbing) ? 8 : 6,
-                                width: double.infinity,
-                                decoration: BoxDecoration(
-                                  color: tokens.textPrimary.withValues(
-                                    alpha: ZplayOpacity.overlayHover,
-                                  ),
-                                  borderRadius: ZplayRadius.fullAll,
+                      child: Container(
+                        height: 36,
+                        alignment: Alignment.center,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.centerLeft,
+                          children: [
+                            // Track Background
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              height: (_isHovered || _isScrubbing) ? 8 : 6,
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: tokens.textPrimary.withValues(
+                                  alpha: ZplayOpacity.overlayHover,
                                 ),
-                                child: Stack(
-                                  children: [
-                                    // Buffered Track
-                                    if (bufferedFraction > 0)
-                                      FractionallySizedBox(
-                                        widthFactor: bufferedFraction,
+                                borderRadius: ZplayRadius.fullAll,
+                              ),
+                              child: Stack(
+                                children: [
+                                  // Buffered Track
+                                  if (bufferedFraction > 0)
+                                    FractionallySizedBox(
+                                      widthFactor: bufferedFraction,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: tokens.textPrimary
+                                              .withValues(alpha: 0.30),
+                                          borderRadius: ZplayRadius.fullAll,
+                                        ),
+                                      ),
+                                    ),
+
+                                  // Skip Segments Highlights (Intro, Recap, Credits)
+                                  if (totalMs > 0 &&
+                                      widget.skipSegments.isNotEmpty)
+                                    ...widget.skipSegments.map((seg) {
+                                      final sFrac =
+                                          ((seg.startMs ?? 0) / totalMs)
+                                              .clamp(0.0, 1.0);
+                                      final eFrac =
+                                          ((seg.endMs ?? totalMs) / totalMs)
+                                              .clamp(0.0, 1.0);
+                                      final segWidth =
+                                          ((eFrac - sFrac) * trackWidth)
+                                              .clamp(2.0, trackWidth);
+                                      final isCredits = seg.type == 'credits';
+                                      final color = isCredits
+                                          ? tokens.success.withValues(
+                                              alpha: 0.60,
+                                            )
+                                          : tokens.warning.withValues(
+                                              alpha: 0.60,
+                                            );
+
+                                      return Positioned(
+                                        left: sFrac * trackWidth,
+                                        width: segWidth,
+                                        top: 0,
+                                        bottom: 0,
                                         child: Container(
                                           decoration: BoxDecoration(
-                                            color: tokens.textPrimary
-                                                .withValues(alpha: 0.30),
-                                            borderRadius: ZplayRadius.fullAll,
+                                            color: color,
+                                            borderRadius: ZplayRadius.xsAll,
                                           ),
                                         ),
-                                      ),
+                                      );
+                                    }),
+                                ],
+                              ),
+                            ),
 
-                                    // Skip Segments Highlights (Intro, Recap, Credits)
-                                    if (totalMs > 0 &&
-                                        widget.skipSegments.isNotEmpty)
-                                      ...widget.skipSegments.map((seg) {
-                                        final sFrac =
-                                            ((seg.startMs ?? 0) / totalMs)
-                                                .clamp(0.0, 1.0);
-                                        final eFrac =
-                                            ((seg.endMs ?? totalMs) / totalMs)
-                                                .clamp(0.0, 1.0);
-                                        final segWidth =
-                                            ((eFrac - sFrac) * trackWidth)
-                                                .clamp(2.0, trackWidth);
-                                        final isCredits = seg.type == 'credits';
-                                        final color = isCredits
-                                            ? tokens.success.withValues(
-                                                alpha: 0.60,
-                                              )
-                                            : tokens.warning.withValues(
-                                                alpha: 0.60,
-                                              );
-
-                                        return Positioned(
-                                          left: sFrac * trackWidth,
-                                          width: segWidth,
-                                          top: 0,
-                                          bottom: 0,
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color: color,
-                                              borderRadius: ZplayRadius.xsAll,
-                                            ),
-                                          ),
-                                        );
-                                      }),
+                            // Played Progress Bar (Gradient)
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              height: (_isHovered || _isScrubbing) ? 8 : 6,
+                              width: trackWidth * activeFraction,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    PlayerTheme.accent,
+                                    tokens.accentHover,
                                   ],
                                 ),
-                              ),
-
-                              // Played Progress Bar (Gradient)
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 150),
-                                height: (_isHovered || _isScrubbing) ? 8 : 6,
-                                width: trackWidth * activeFraction,
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      PlayerTheme.accent,
-                                      tokens.accentHover,
-                                    ],
+                                borderRadius: ZplayRadius.fullAll,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: PlayerTheme.accent.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 1),
                                   ),
-                                  borderRadius: ZplayRadius.fullAll,
+                                ],
+                              ),
+                            ),
+
+                            // Interactive Scrubber Thumb Dot
+                            Positioned(
+                              left:
+                                  (trackWidth * activeFraction -
+                                          ((_isHovered || _isScrubbing)
+                                              ? 8
+                                              : 6))
+                                      .clamp(0.0, trackWidth - 16),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 150),
+                                width: (_isHovered || _isScrubbing) ? 16 : 12,
+                                height: (_isHovered || _isScrubbing)
+                                    ? 16
+                                    : 12,
+                                decoration: BoxDecoration(
+                                  color: tokens.textPrimary,
+                                  shape: BoxShape.circle,
                                   boxShadow: [
                                     BoxShadow(
+                                      color: tokens.bg.withValues(alpha: 0.6),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                    BoxShadow(
                                       color: PlayerTheme.accent.withValues(
-                                        alpha: 0.5,
+                                        alpha: 0.8,
                                       ),
-                                      blurRadius: 6,
-                                      offset: const Offset(0, 1),
+                                      blurRadius: 4,
+                                      spreadRadius: 1,
                                     ),
                                   ],
                                 ),
                               ),
+                            ),
 
-                              // Interactive Scrubber Thumb Dot
+                            // Floating Timestamp Preview Bubble on Hover / Scrub
+                            if ((_isHovered || _isScrubbing) &&
+                                (_hoverFraction != null ||
+                                    _scrubFraction != null)) ...[
                               Positioned(
                                 left:
-                                    (trackWidth * activeFraction -
-                                            ((_isHovered || _isScrubbing)
-                                                ? 8
-                                                : 6))
-                                        .clamp(0.0, trackWidth - 16),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 150),
-                                  width: (_isHovered || _isScrubbing) ? 16 : 12,
-                                  height: (_isHovered || _isScrubbing)
-                                      ? 16
-                                      : 12,
+                                    (trackWidth *
+                                                (_scrubFraction ??
+                                                    _hoverFraction!) -
+                                            28)
+                                        .clamp(0.0, trackWidth - 56),
+                                top: -32,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: ZplaySpacing.s8,
+                                    vertical: ZplaySpacing.s4,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: tokens.textPrimary,
-                                    shape: BoxShape.circle,
+                                    color: tokens.surfaceOverlay.withValues(
+                                      alpha: 0.94,
+                                    ),
+                                    borderRadius: ZplayRadius.xsAll,
+                                    border: Border.all(
+                                      color: PlayerTheme.edge,
+                                    ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: tokens.bg.withValues(alpha: 0.6),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                      BoxShadow(
-                                        color: PlayerTheme.accent.withValues(
-                                          alpha: 0.8,
+                                        color: tokens.bg.withValues(
+                                          alpha: 0.54,
                                         ),
-                                        blurRadius: 4,
-                                        spreadRadius: 1,
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
                                       ),
                                     ],
                                   ),
-                                ),
-                              ),
-
-                              // Floating Timestamp Preview Bubble on Hover / Scrub
-                              if ((_isHovered || _isScrubbing) &&
-                                  (_hoverFraction != null ||
-                                      _scrubFraction != null)) ...[
-                                Positioned(
-                                  left:
-                                      (trackWidth *
-                                                  (_scrubFraction ??
-                                                      _hoverFraction!) -
-                                              28)
-                                          .clamp(0.0, trackWidth - 56),
-                                  top: -32,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: ZplaySpacing.s8,
-                                      vertical: ZplaySpacing.s4,
+                                  child: Text(
+                                    _formatDuration(
+                                      Duration(
+                                        milliseconds:
+                                            ((_scrubFraction ??
+                                                        _hoverFraction!) *
+                                                    totalMs)
+                                                .round(),
+                                      ),
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: tokens.surfaceOverlay.withValues(
-                                        alpha: 0.94,
-                                      ),
-                                      borderRadius: ZplayRadius.xsAll,
-                                      border: Border.all(
-                                        color: PlayerTheme.edge,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: tokens.bg.withValues(
-                                            alpha: 0.54,
-                                          ),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 4),
+                                    style: ZplayType.caption
+                                        .toStyle(
+                                          color: tokens.textPrimary,
+                                          tabular: true,
+                                        )
+                                        .copyWith(
+                                          fontWeight: FontWeight.w700,
                                         ),
-                                      ],
-                                    ),
-                                    child: Text(
-                                      _formatDuration(
-                                        Duration(
-                                          milliseconds:
-                                              ((_scrubFraction ??
-                                                          _hoverFraction!) *
-                                                      totalMs)
-                                                  .round(),
-                                        ),
-                                      ),
-                                      style: ZplayType.caption
-                                          .toStyle(
-                                            color: tokens.textPrimary,
-                                            tabular: true,
-                                          )
-                                          .copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
                                   ),
                                 ),
-                              ],
+                              ),
                             ],
-                          ),
+                          ],
                         ),
                       ),
                     ),
@@ -476,19 +472,15 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
             // A remote can land on this too - it is a focus stop beside the
             // track - so it answers focus the way the rest of the transport
             // does rather than with nothing at all.
-            return CardFocusRing(
-              focused: state.focused,
-              radius: ZplayRadius.xsAll,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 46),
-                alignment: Alignment.centerRight,
-                child: Text(
-                  _showRemainingTime
-                      ? (_formatDuration(-remainingDuration))
-                      : _formatDuration(widget.duration),
-                  style: ZplayType.labelNumeric.toStyle(
-                    color: PlayerTheme.inkMuted,
-                  ),
+            return Container(
+              constraints: const BoxConstraints(minWidth: 46),
+              alignment: Alignment.centerRight,
+              child: Text(
+                _showRemainingTime
+                    ? (_formatDuration(-remainingDuration))
+                    : _formatDuration(widget.duration),
+                style: ZplayType.labelNumeric.toStyle(
+                  color: PlayerTheme.inkMuted,
                 ),
               ),
             );

@@ -802,16 +802,9 @@ class _SearchPageState extends State<SearchPage> {
     );
     final Widget card = FocusableCard(
       onTap: _startVoiceSearch,
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.fullAll,
-        // The band's copy stands beside a 42 dp field, so it is held to that
-        // height and to the 48 dp width floor a television control is held to
-        // here; the suffix copy is sized by its own padding, as it always was.
-        child: standalone
-            ? SizedBox(width: 48, height: 42, child: Center(child: icon))
-            : icon,
-      ),
+      builder: (context, state) => standalone
+          ? SizedBox(width: 48, height: 42, child: Center(child: icon))
+          : icon,
     );
     return card;
   }
@@ -1397,30 +1390,26 @@ class _SearchPageState extends State<SearchPage> {
             const SizedBox(width: ZplaySpacing.s12),
             FocusableCard(
               onTap: () => _performSearch(_lastQuery),
-              builder: (context, state) => CardFocusRing(
-                focused: state.focused,
-                radius: ZplayRadius.xsAll,
-                child: Container(
-                  // A television has to be able to hit this with a D-pad, and
-                  // the prototype's chip is 24 dp tall. The floor applies there
-                  // only; on a pointer device the compact chip is the design.
-                  constraints: BoxConstraints(
-                    minHeight: DeviceProfile.isTelevision ? 48 : 0,
-                    minWidth: 48,
-                  ),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: ZplaySpacing.s8,
-                    vertical: ZplaySpacing.s4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tokens.danger.withValues(alpha: 0.2),
-                    borderRadius: ZplayRadius.xsAll,
-                  ),
-                  child: Text(
-                    l10n.actionRetry,
-                    style: ZplayType.caption.toStyle(color: tokens.textPrimary),
-                  ),
+              builder: (context, state) => Container(
+                // A television has to be able to hit this with a D-pad, and
+                // the prototype's chip is 24 dp tall. The floor applies there
+                // only; on a pointer device the compact chip is the design.
+                constraints: BoxConstraints(
+                  minHeight: DeviceProfile.isTelevision ? 48 : 0,
+                  minWidth: 48,
+                ),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ZplaySpacing.s8,
+                  vertical: ZplaySpacing.s4,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.danger.withValues(alpha: 0.2),
+                  borderRadius: ZplayRadius.xsAll,
+                ),
+                child: Text(
+                  l10n.actionRetry,
+                  style: ZplayType.caption.toStyle(color: tokens.textPrimary),
                 ),
               ),
             ),
@@ -1453,18 +1442,14 @@ class _SearchPageState extends State<SearchPage> {
             // with nothing on screen saying where it was.
             trailing: FocusableCard(
               onTap: _clearSearchHistory,
-              builder: (context, state) => CardFocusRing(
-                focused: state.focused,
-                radius: ZplayRadius.smAll,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: ZplaySpacing.s8,
-                    vertical: ZplaySpacing.s8,
-                  ),
-                  child: Text(
-                    l10n.searchClearAll,
-                    style: ZplayType.label.toStyle(color: tokens.textSecondary),
-                  ),
+              builder: (context, state) => Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ZplaySpacing.s8,
+                  vertical: ZplaySpacing.s8,
+                ),
+                child: Text(
+                  l10n.searchClearAll,
+                  style: ZplayType.label.toStyle(color: tokens.textSecondary),
                 ),
               ),
             ),
@@ -1568,41 +1553,37 @@ class _SearchPageState extends State<SearchPage> {
         _searchController.text = query;
         _performSearch(query);
       },
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.fullAll,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(
-            ZplaySpacing.s12,
-            ZplaySpacing.s8,
-            ZplaySpacing.s8,
-            ZplaySpacing.s8,
-          ),
-          decoration: BoxDecoration(
-            color: tokens.borderDefault,
-            borderRadius: ZplayRadius.fullAll,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                query,
-                style: ZplayType.label.toStyle(color: tokens.textEmphasis),
-              ),
-              const SizedBox(width: ZplaySpacing.s4),
-              GestureDetector(
-                onTap: () => _removeSearchHistory(query),
-                child: Padding(
-                  padding: const EdgeInsets.all(ZplaySpacing.s2),
-                  child: Icon(
-                    Icons.close_rounded,
-                    size: 14,
-                    color: tokens.textMuted,
-                  ),
+      builder: (context, state) => Container(
+        padding: const EdgeInsets.fromLTRB(
+          ZplaySpacing.s12,
+          ZplaySpacing.s8,
+          ZplaySpacing.s8,
+          ZplaySpacing.s8,
+        ),
+        decoration: BoxDecoration(
+          color: tokens.borderDefault,
+          borderRadius: ZplayRadius.fullAll,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              query,
+              style: ZplayType.label.toStyle(color: tokens.textEmphasis),
+            ),
+            const SizedBox(width: ZplaySpacing.s4),
+            GestureDetector(
+              onTap: () => _removeSearchHistory(query),
+              child: Padding(
+                padding: const EdgeInsets.all(ZplaySpacing.s2),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 14,
+                  color: tokens.textMuted,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

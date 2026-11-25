@@ -164,24 +164,3 @@ class _FocusableCardState extends State<FocusableCard> {
     );
   }
 }
-
-/// Kept so existing call sites compile: the ring is now drawn by the root D-pad layer
-/// ([FocusableCard] > [FocusableWrapper] > `FocusChrome`), so this paints nothing. Call sites are
-/// removed in the Stage 1 sweep and this class goes with the last one.
-class CardFocusRing extends StatelessWidget {
-  const CardFocusRing({
-    super.key,
-    required this.focused,
-    required this.radius,
-    required this.child,
-    this.color,
-  });
-
-  final bool focused;
-  final BorderRadius radius;
-  final Widget child;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => child;
-}

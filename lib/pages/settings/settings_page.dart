@@ -1329,11 +1329,7 @@ class _SettingsSwitchRow extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: () => onChanged(!value),
-          child: CardFocusRing(
-            focused: state.focused,
-            radius: ZplayRadius.smAll,
-            child: _row(context, highlighted: state.highlighted),
-          ),
+          child: _row(context, highlighted: state.highlighted),
         ),
       ),
     );
@@ -1575,29 +1571,25 @@ class _SettingsSidebarItem extends StatelessWidget {
             ),
           ),
         ),
-        child: CardFocusRing(
-          focused: state.focused,
-          radius: ZplayRadius.xsAll,
-          child: Padding(
-            // 20, not 16: `ZplayType.label` is 15.6 dp of line box, so 16 dp of
-            // padding is a 47.6 dp target - a tenth of a dp under the ten-foot
-            // floor, which is exactly the kind of miss a remote exposes.
-            padding: const EdgeInsets.symmetric(
-              horizontal: ZplaySpacing.s16,
-              vertical: ZplaySpacing.s20,
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: ZplayType.label
-                  .copyWith(
-                    weight: selected ? FontWeight.w700 : FontWeight.w500,
-                  )
-                  .toStyle(
-                    color: selected ? tokens.textPrimary : tokens.textSecondary,
-                  ),
-            ),
+        child: Padding(
+          // 20, not 16: `ZplayType.label` is 15.6 dp of line box, so 16 dp of
+          // padding is a 47.6 dp target - a tenth of a dp under the ten-foot
+          // floor, which is exactly the kind of miss a remote exposes.
+          padding: const EdgeInsets.symmetric(
+            horizontal: ZplaySpacing.s16,
+            vertical: ZplaySpacing.s20,
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ZplayType.label
+                .copyWith(
+                  weight: selected ? FontWeight.w700 : FontWeight.w500,
+                )
+                .toStyle(
+                  color: selected ? tokens.textPrimary : tokens.textSecondary,
+                ),
           ),
         ),
       ),

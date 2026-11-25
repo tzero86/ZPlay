@@ -180,37 +180,4 @@ void main() {
       );
     }
   });
-
-  group('the focus ring is one line, not two edges', () {
-    testWidgets('nothing is painted when the row is not focused', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 200,
-              height: 100,
-              child: CardFocusRing(
-                focused: false,
-                radius: BorderRadius.circular(10),
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      // `if (!focused) return child` means the ring's own subtree is not built at
-      // all, which is why an unfocused row showed one band and a focused one two.
-      expect(
-        find.descendant(
-          of: find.byType(CardFocusRing),
-          matching: find.byType(Stack),
-        ),
-        findsNothing,
-      );
-    });
-  });
 }

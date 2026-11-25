@@ -328,15 +328,7 @@ class PlayerIconButton extends StatelessWidget {
                   // ring is what every other card in the app answers with. A
                   // device pass found these buttons were the last controls in the
                   // app answering focus with the wash alone.
-                  final Widget ringed = CardFocusRing(
-                    focused: state.focused,
-                    // The ring has to hug the shape underneath, which is this
-                    // button's own radius - a pill at the default
-                    // `ZplayRadius.full`, a rounded square where a call site asks
-                    // for one.
-                    radius: BorderRadius.circular(borderRadius),
-                    child: button,
-                  );
+                  final Widget ringed = button;
 
                   if (tooltip != null) {
                     return Tooltip(
@@ -506,19 +498,15 @@ class _FocusableInkWellState extends State<FocusableInkWell> {
           },
         ),
       },
-      child: CardFocusRing(
-        focused: _focused && widget.enabled,
-        radius: radius,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: widget.borderRadius,
-            hoverColor: widget.hoverColor,
-            splashColor: widget.splashColor,
-            canRequestFocus: false,
-            onTap: widget.enabled ? widget.onTap : null,
-            child: widget.child,
-          ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: widget.borderRadius,
+          hoverColor: widget.hoverColor,
+          splashColor: widget.splashColor,
+          canRequestFocus: false,
+          onTap: widget.enabled ? widget.onTap : null,
+          child: widget.child,
         ),
       ),
     );

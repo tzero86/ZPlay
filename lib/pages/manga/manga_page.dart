@@ -726,19 +726,15 @@ class _MangaChromeAction extends StatelessWidget {
 
     return FocusableCard(
       onTap: onTap,
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.smAll,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Icon(
-            icon,
-            size: 24,
-            semanticLabel: semanticLabel,
-            color: state.highlighted ? tokens.textPrimary : tokens.textEmphasis,
-            shadows: const [_shadow],
-          ),
+      builder: (context, state) => SizedBox(
+        width: size,
+        height: size,
+        child: Icon(
+          icon,
+          size: 24,
+          semanticLabel: semanticLabel,
+          color: state.highlighted ? tokens.textPrimary : tokens.textEmphasis,
+          shadows: const [_shadow],
         ),
       ),
     );
@@ -958,88 +954,80 @@ class _ContinueReadingSliderState extends State<_ContinueReadingSlider> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                CardFocusRing(
-                  focused: state.focused,
-                  radius: ZplayRadius.smAll,
-                  child: Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: ZplayRadius.smAll,
-                        child: SizedBox(
-                          width: sizing.cardWidth,
-                          height: sizing.posterHeight,
-                          child: coverUrl.isNotEmpty
-                              ? CachedNetworkImage(
-                                  imageUrl: coverUrl,
-                                  cacheManager: AppImageCache.manager,
-                                  fit: BoxFit.cover,
-                                  alignment: Alignment.topCenter,
-                                  errorWidget: (_, _, _) => const MissingPoster(),
-                                )
-                              : const MissingPoster(),
-                        ),
+                Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: ZplayRadius.smAll,
+                      child: SizedBox(
+                        width: sizing.cardWidth,
+                        height: sizing.posterHeight,
+                        child: coverUrl.isNotEmpty
+                            ? CachedNetworkImage(
+                                imageUrl: coverUrl,
+                                cacheManager: AppImageCache.manager,
+                                fit: BoxFit.cover,
+                                alignment: Alignment.topCenter,
+                                errorWidget: (_, _, _) => const MissingPoster(),
+                              )
+                            : const MissingPoster(),
                       ),
-                      if (chapterLabel.isNotEmpty)
-                        Positioned(
-                          left: ZplaySpacing.s8,
-                          bottom: ZplaySpacing.s8,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: tokens.bg.withValues(alpha: 0.85),
-                              borderRadius: ZplayRadius.xsAll,
+                    ),
+                    if (chapterLabel.isNotEmpty)
+                      Positioned(
+                        left: ZplaySpacing.s8,
+                        bottom: ZplaySpacing.s8,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: tokens.bg.withValues(alpha: 0.85),
+                            borderRadius: ZplayRadius.xsAll,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: ZplaySpacing.s4,
+                              vertical: ZplaySpacing.s2,
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: ZplaySpacing.s4,
-                                vertical: ZplaySpacing.s2,
-                              ),
-                              child: Text(
-                                chapterLabel,
-                                style: ZplayType.caption
-                                    .copyWith(weight: FontWeight.w700)
-                                    .toStyle(color: tokens.textPrimary),
-                              ),
+                            child: Text(
+                              chapterLabel,
+                              style: ZplayType.caption
+                                  .copyWith(weight: FontWeight.w700)
+                                  .toStyle(color: tokens.textPrimary),
                             ),
                           ),
                         ),
-                      // Removing an entry stays available on the shelf, where
-                      // the entry is. It is a focus target of its own, so the
-                      // remote can reach it without a long press.
-                      Positioned(
-                        top: 0,
-                        right: 0,
-                        child: Tooltip(
-                          message: 'Remove from Continue Reading',
-                          child: FocusableCard(
-                            onTap: () => widget.onRemove(mangaId),
-                            builder: (context, closeState) => CardFocusRing(
-                              focused: closeState.focused,
-                              radius: ZplayRadius.fullAll,
-                              child: SizedBox(
-                                width: removeSize,
-                                height: removeSize,
-                                child: Center(
-                                  child: Container(
-                                    width: ZplaySpacing.s24,
-                                    height: ZplaySpacing.s24,
-                                    decoration: BoxDecoration(
-                                      color: tokens.bg.withValues(alpha: 0.75),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Icons.close_rounded,
-                                      color: tokens.textPrimary,
-                                      size: 16,
-                                    ),
-                                  ),
+                      ),
+                    // Removing an entry stays available on the shelf, where
+                    // the entry is. It is a focus target of its own, so the
+                    // remote can reach it without a long press.
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: Tooltip(
+                        message: 'Remove from Continue Reading',
+                        child: FocusableCard(
+                          onTap: () => widget.onRemove(mangaId),
+                          builder: (context, closeState) => SizedBox(
+                            width: removeSize,
+                            height: removeSize,
+                            child: Center(
+                              child: Container(
+                                width: ZplaySpacing.s24,
+                                height: ZplaySpacing.s24,
+                                decoration: BoxDecoration(
+                                  color: tokens.bg.withValues(alpha: 0.75),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  color: tokens.textPrimary,
+                                  size: 16,
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: ZplaySpacing.s8),
                 // Both lines are `Flexible`: the rail height is computed from the
@@ -1119,25 +1107,21 @@ class _ClearGenreChip extends StatelessWidget {
       message: tooltip,
       child: FocusableCard(
         onTap: onTap,
-        builder: (context, state) => CardFocusRing(
-          focused: state.focused,
-          radius: ZplayRadius.smAll,
-          child: Container(
-            height: height,
-            constraints: BoxConstraints(minWidth: height),
-            padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s8),
-            decoration: BoxDecoration(
-              color: state.highlighted
-                  ? tokens.borderStrong
-                  : tokens.borderSubtle,
-              borderRadius: ZplayRadius.smAll,
-            ),
-            child: Center(
-              child: Icon(
-                Icons.refresh_rounded,
-                size: 18,
-                color: tokens.textEmphasis,
-              ),
+        builder: (context, state) => Container(
+          height: height,
+          constraints: BoxConstraints(minWidth: height),
+          padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s8),
+          decoration: BoxDecoration(
+            color: state.highlighted
+                ? tokens.borderStrong
+                : tokens.borderSubtle,
+            borderRadius: ZplayRadius.smAll,
+          ),
+          child: Center(
+            child: Icon(
+              Icons.refresh_rounded,
+              size: 18,
+              color: tokens.textEmphasis,
             ),
           ),
         ),

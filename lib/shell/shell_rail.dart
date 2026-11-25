@@ -790,108 +790,104 @@ class _RailRow extends StatelessWidget {
       child: FocusableCard(
         onTap: onTap,
         autofocus: autofocus,
-        builder: (context, state) => CardFocusRing(
-          focused: state.focused,
-          radius: _radius,
-          child: AnimatedContainer(
-            duration: duration,
-            curve: ZplayMotion.standard,
-            height: height,
-            // Only a labelled row pads horizontally. A bottom-bar row is the
-            // glyph alone and keeps none, so it stays exactly the shape it
-            // shipped with; a top-bar row pads so the name does not touch the
-            // row's own reserved edge.
-            padding: showLabel
-                ? const EdgeInsets.symmetric(horizontal: ZplaySpacing.s12)
+        builder: (context, state) => AnimatedContainer(
+          duration: duration,
+          curve: ZplayMotion.standard,
+          height: height,
+          // Only a labelled row pads horizontally. A bottom-bar row is the
+          // glyph alone and keeps none, so it stays exactly the shape it
+          // shipped with; a top-bar row pads so the name does not touch the
+          // row's own reserved edge.
+          padding: showLabel
+              ? const EdgeInsets.symmetric(horizontal: ZplaySpacing.s12)
+              : null,
+          decoration: BoxDecoration(
+            // **A labelled row paints no fill.**
+            //
+            // The destinations are an overlay on the page under them rather
+            // than controls sitting on it, and a bar of filled or outlined
+            // destinations reads as a row of buttons however quiet the
+            // colours are. Selection is carried by the accent bar under the
+            // name ([_underline]) and by the name's own brightness.
+            //
+            // An icon-only row is the exception, because it has no name to
+            // put a bar under, so the phone's bottom bar keeps the wash
+            // (`overlayHover`) that marks the current slot - and this
+            // container's animation, which has nothing to move in the top bar
+            // and carries that wash between slots in the bottom one.
+            color: showLabel
+                ? Colors.transparent
+                : selected
+                ? Colors.white.withValues(alpha: ZplayOpacity.overlayHover)
+                : Colors.transparent,
+            borderRadius: _radius,
+            // **Reserved on a television, painted by nothing.**
+            //
+            // Flutter reserves a border's width whether or not the border is
+            // painted, so a row that drops its border is 4 dp narrower than
+            // one that keeps it, and the glyph - centred in that box - moves
+            // the moment the row is selected. A transparent border reserves
+            // the space and paints nothing, so the box is identical in every
+            // state, and [CardFocusRing] is left as the only line the row
+            // ever draws: a second edge beside the focus ring is the ghost
+            // border inside the shape.
+            //
+            // A pointer form factor never reserved one and still reserves
+            // none.
+            border: television
+                ? Border.all(
+                    color: Colors.transparent,
+                    width: ZplaySpacing.s2,
+                  )
                 : null,
-            decoration: BoxDecoration(
-              // **A labelled row paints no fill.**
-              //
-              // The destinations are an overlay on the page under them rather
-              // than controls sitting on it, and a bar of filled or outlined
-              // destinations reads as a row of buttons however quiet the
-              // colours are. Selection is carried by the accent bar under the
-              // name ([_underline]) and by the name's own brightness.
-              //
-              // An icon-only row is the exception, because it has no name to
-              // put a bar under, so the phone's bottom bar keeps the wash
-              // (`overlayHover`) that marks the current slot - and this
-              // container's animation, which has nothing to move in the top bar
-              // and carries that wash between slots in the bottom one.
-              color: showLabel
-                  ? Colors.transparent
-                  : selected
-                  ? Colors.white.withValues(alpha: ZplayOpacity.overlayHover)
-                  : Colors.transparent,
-              borderRadius: _radius,
-              // **Reserved on a television, painted by nothing.**
-              //
-              // Flutter reserves a border's width whether or not the border is
-              // painted, so a row that drops its border is 4 dp narrower than
-              // one that keeps it, and the glyph - centred in that box - moves
-              // the moment the row is selected. A transparent border reserves
-              // the space and paints nothing, so the box is identical in every
-              // state, and [CardFocusRing] is left as the only line the row
-              // ever draws: a second edge beside the focus ring is the ghost
-              // border inside the shape.
-              //
-              // A pointer form factor never reserved one and still reserves
-              // none.
-              border: television
-                  ? Border.all(
-                      color: Colors.transparent,
-                      width: ZplaySpacing.s2,
-                    )
-                  : null,
-            ),
-            // Glyph only in the phone's bottom bar, name only in the top bar.
-            //
-            // The old ten-foot side rail was icons only, and the reasoning was
-            // sound: at ten feet a glyph alone is a guess. It does not survive
-            // a narrow vertical strip, where the name costs a third of the
-            // rail's width and truncates on a 960 dp canvas. A horizontal bar
-            // has the width to spend on the name, and the selected row carries
-            // an underline instead of a second icon, so [showLabel] decides
-            // rather than the form factor.
-            //
-            // Either way the name survives for a screen reader (the `Semantics`
-            // above) and for a pointer (the tooltip).
-            child: Tooltip(
-              message: tooltipMessage,
-              // The accent bar is anchored to the *name's* box rather than to
-              // the row's, so it needs a parent with a box of its own: a `Stack`
-              // around the name alone, whose `Positioned` children cannot alter
-              // it. The name carries the bar, not the row, so the row keeps the
-              // width it had and the bar cannot widen it, crowd the name or move
-              // the glyph.
-              child: showLabel
-                  ? Center(
-                      child: Stack(
-                        alignment: Alignment.bottomLeft,
-                        children: <Widget>[
-                          // Text only: the icon repeated the name it sat beside,
-                          // and two marks for one destination is the busiest
-                          // the bar ever looked. The glyph is still the compact
-                          // bar's whole row, where there is no name to read.
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: ZplaySpacing.s4,
-                            ),
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: ZplayType.label
-                                  .toStyle(color: _labelColor(tokens, state))
-                                  .copyWith(shadows: shadows),
-                            ),
+          ),
+          // Glyph only in the phone's bottom bar, name only in the top bar.
+          //
+          // The old ten-foot side rail was icons only, and the reasoning was
+          // sound: at ten feet a glyph alone is a guess. It does not survive
+          // a narrow vertical strip, where the name costs a third of the
+          // rail's width and truncates on a 960 dp canvas. A horizontal bar
+          // has the width to spend on the name, and the selected row carries
+          // an underline instead of a second icon, so [showLabel] decides
+          // rather than the form factor.
+          //
+          // Either way the name survives for a screen reader (the `Semantics`
+          // above) and for a pointer (the tooltip).
+          child: Tooltip(
+            message: tooltipMessage,
+            // The accent bar is anchored to the *name's* box rather than to
+            // the row's, so it needs a parent with a box of its own: a `Stack`
+            // around the name alone, whose `Positioned` children cannot alter
+            // it. The name carries the bar, not the row, so the row keeps the
+            // width it had and the bar cannot widen it, crowd the name or move
+            // the glyph.
+            child: showLabel
+                ? Center(
+                    child: Stack(
+                      alignment: Alignment.bottomLeft,
+                      children: <Widget>[
+                        // Text only: the icon repeated the name it sat beside,
+                        // and two marks for one destination is the busiest
+                        // the bar ever looked. The glyph is still the compact
+                        // bar's whole row, where there is no name to read.
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: ZplaySpacing.s4,
                           ),
-                          _underline(tokens, duration),
-                        ],
-                      ),
-                    )
-                  : _icon(icon, tokens, state, shadows),
-            ),
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ZplayType.label
+                                .toStyle(color: _labelColor(tokens, state))
+                                .copyWith(shadows: shadows),
+                          ),
+                        ),
+                        _underline(tokens, duration),
+                      ],
+                    ),
+                  )
+                : _icon(icon, tokens, state, shadows),
           ),
         ),
       ),
@@ -1066,37 +1062,33 @@ class _CapsuleItem extends StatelessWidget {
                 : state.hovered
                 ? Colors.white.withValues(alpha: 0.06)
                 : Colors.transparent;
-            return CardFocusRing(
-              focused: state.focused,
-              radius: _radius,
-              child: AnimatedContainer(
-                duration: ZplayMotion.fast,
-                curve: ZplayMotion.standard,
-                height: 34,
-                padding: EdgeInsets.symmetric(
-                  horizontal: iconOnly ? ZplaySpacing.s8 : ZplaySpacing.s12,
-                ),
-                decoration: BoxDecoration(color: fill, borderRadius: _radius),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(icon, size: 17, color: fg),
-                    if (!iconOnly) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        style: ZplayType.label
-                            .toStyle(color: fg)
-                            .copyWith(
-                              fontWeight: selected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                            ),
-                      ),
-                    ],
+            return AnimatedContainer(
+              duration: ZplayMotion.fast,
+              curve: ZplayMotion.standard,
+              height: 34,
+              padding: EdgeInsets.symmetric(
+                horizontal: iconOnly ? ZplaySpacing.s8 : ZplaySpacing.s12,
+              ),
+              decoration: BoxDecoration(color: fill, borderRadius: _radius),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(icon, size: 17, color: fg),
+                  if (!iconOnly) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      style: ZplayType.label
+                          .toStyle(color: fg)
+                          .copyWith(
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ),
+                    ),
                   ],
-                ),
+                ],
               ),
             );
           },

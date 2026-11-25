@@ -50,76 +50,72 @@ class PalettePicker extends StatelessWidget {
 
                 return FocusableCard(
                   onTap: () => AppThemeService.setPalette(palette),
-                  builder: (context, state) => CardFocusRing(
-                    focused: state.focused,
-                    radius: ZplayRadius.smAll,
-                    child: Container(
-                      padding: const EdgeInsets.all(ZplaySpacing.s8),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? tokens.accentSubtle
-                            : Colors.transparent,
-                        borderRadius: ZplayRadius.smAll,
-                        // Always transparent, never absent: the border is
-                        // reserved so that selecting a swatch cannot change the
-                        // card's size, and the only ring ever drawn is
-                        // [CardFocusRing]'s. A second edge on the active card is
-                        // what the rail was reported for.
-                        border: Border.all(
-                          color: Colors.transparent,
-                          width: 2,
-                        ),
+                  builder: (context, state) => Container(
+                    padding: const EdgeInsets.all(ZplaySpacing.s8),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? tokens.accentSubtle
+                          : Colors.transparent,
+                      borderRadius: ZplayRadius.smAll,
+                      // Always transparent, never absent: the border is
+                      // reserved so that selecting a swatch cannot change the
+                      // card's size, and the only ring ever drawn is
+                      // [CardFocusRing]'s. A second edge on the active card is
+                      // what the rail was reported for.
+                      border: Border.all(
+                        color: Colors.transparent,
+                        width: 2,
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [
-                                  palette.primaryColor,
-                                  palette.accentColor,
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              border: Border.all(
-                                color: tokens.textPrimary.withValues(
-                                  alpha: ZplayOpacity.borderMedium,
-                                ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 24,
+                          height: 24,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [
+                                palette.primaryColor,
+                                palette.accentColor,
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            border: Border.all(
+                              color: tokens.textPrimary.withValues(
+                                alpha: ZplayOpacity.borderMedium,
                               ),
                             ),
-                            child: selected
-                                ? Icon(
-                                    Icons.check_rounded,
-                                    color: tokens.onAccent,
-                                    size: 15,
-                                  )
-                                : null,
                           ),
-                          const SizedBox(height: ZplaySpacing.s4),
-                          Text(
-                            palette.name,
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ZplayType.caption
-                                .copyWith(
-                                  weight: selected
-                                      ? FontWeight.w700
-                                      : FontWeight.w600,
+                          child: selected
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  color: tokens.onAccent,
+                                  size: 15,
                                 )
-                                .toStyle(
-                                  color: selected
-                                      ? tokens.textPrimary
-                                      : tokens.textEmphasis,
-                                ),
-                          ),
-                        ],
-                      ),
+                              : null,
+                        ),
+                        const SizedBox(height: ZplaySpacing.s4),
+                        Text(
+                          palette.name,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ZplayType.caption
+                              .copyWith(
+                                weight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                              )
+                              .toStyle(
+                                color: selected
+                                    ? tokens.textPrimary
+                                    : tokens.textEmphasis,
+                              ),
+                        ),
+                      ],
                     ),
                   ),
                 );

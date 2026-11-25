@@ -200,94 +200,90 @@ class _PlayerVolumeControlState extends State<PlayerVolumeControl> {
                 // remote user can see the track holds focus before pressing an
                 // arrow. Over rather than around, so the row keeps the height it
                 // had.
-                child: CardFocusRing(
-                  focused: _hasFocus,
-                  radius: ZplayRadius.xsAll,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onHorizontalDragUpdate: (e) =>
-                        _updateFromPosition(e.localPosition.dx),
-                    onTapDown: (e) => _updateFromPosition(e.localPosition.dx),
-                    child: Container(
-                      width: _trackWidth,
-                      height: 32,
-                      alignment: Alignment.center,
-                      child: Stack(
-                        alignment: Alignment.centerLeft,
-                        children: [
-                          // Background track
-                          Container(
-                            height: 6,
-                            width: _trackWidth,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragUpdate: (e) =>
+                      _updateFromPosition(e.localPosition.dx),
+                  onTapDown: (e) => _updateFromPosition(e.localPosition.dx),
+                  child: Container(
+                    width: _trackWidth,
+                    height: 32,
+                    alignment: Alignment.center,
+                    child: Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [
+                        // Background track
+                        Container(
+                          height: 6,
+                          width: _trackWidth,
+                          decoration: BoxDecoration(
+                            color: tokens.textPrimary.withValues(
+                              alpha: ZplayOpacity.overlayHover,
+                            ),
+                            borderRadius: ZplayRadius.fullAll,
+                          ),
+                        ),
+
+                        // 100% Threshold Notch Line
+                        Positioned(
+                          left: _trackWidth * 0.55 - 0.75,
+                          child: Container(
+                            width: 1.5,
+                            height: 9,
                             decoration: BoxDecoration(
-                              color: tokens.textPrimary.withValues(
-                                alpha: ZplayOpacity.overlayHover,
-                              ),
-                              borderRadius: ZplayRadius.fullAll,
+                              color: tokens.textMuted,
+                              borderRadius: ZplayRadius.xsAll,
                             ),
                           ),
+                        ),
 
-                          // 100% Threshold Notch Line
-                          Positioned(
-                            left: _trackWidth * 0.55 - 0.75,
-                            child: Container(
-                              width: 1.5,
-                              height: 9,
-                              decoration: BoxDecoration(
-                                color: tokens.textMuted,
-                                borderRadius: ZplayRadius.xsAll,
-                              ),
-                            ),
+                        // Filled track
+                        Container(
+                          height: 6,
+                          width: _trackWidth * fillFraction,
+                          decoration: BoxDecoration(
+                            gradient: isBoosting
+                                ? LinearGradient(
+                                    colors: [
+                                      tokens.textPrimary,
+                                      tokens.warning,
+                                      if (widget.volume > 1.75) tokens.danger,
+                                    ],
+                                  )
+                                : null,
+                            color: isBoosting ? null : tokens.textPrimary,
+                            borderRadius: ZplayRadius.fullAll,
                           ),
+                        ),
 
-                          // Filled track
-                          Container(
-                            height: 6,
-                            width: _trackWidth * fillFraction,
+                        // Thumb dot
+                        Positioned(
+                          left: (_trackWidth * fillFraction - 6).clamp(
+                            0.0,
+                            _trackWidth - 12,
+                          ),
+                          child: Container(
+                            width: 12,
+                            height: 12,
                             decoration: BoxDecoration(
-                              gradient: isBoosting
-                                  ? LinearGradient(
-                                      colors: [
-                                        tokens.textPrimary,
-                                        tokens.warning,
-                                        if (widget.volume > 1.75) tokens.danger,
-                                      ],
-                                    )
-                                  : null,
-                              color: isBoosting ? null : tokens.textPrimary,
-                              borderRadius: ZplayRadius.fullAll,
+                              color: isBoosting
+                                  ? boostColor
+                                  : tokens.textPrimary,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: isBoosting
+                                      ? boostColor.withValues(alpha: 0.6)
+                                      : tokens.bg.withValues(alpha: 0.54),
+                                  blurRadius: isBoosting ? 6 : 4,
+                                  spreadRadius: isBoosting ? 1 : 0,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
                             ),
                           ),
-
-                          // Thumb dot
-                          Positioned(
-                            left: (_trackWidth * fillFraction - 6).clamp(
-                              0.0,
-                              _trackWidth - 12,
-                            ),
-                            child: Container(
-                              width: 12,
-                              height: 12,
-                              decoration: BoxDecoration(
-                                color: isBoosting
-                                    ? boostColor
-                                    : tokens.textPrimary,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: isBoosting
-                                        ? boostColor.withValues(alpha: 0.6)
-                                        : tokens.bg.withValues(alpha: 0.54),
-                                    blurRadius: isBoosting ? 6 : 4,
-                                    spreadRadius: isBoosting ? 1 : 0,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

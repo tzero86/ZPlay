@@ -625,30 +625,26 @@ class _AnimeArabicDetailsPageState extends State<AnimeArabicDetailsPage>
                     _selectedEpisodeBatch = index;
                     _highlightedEpisode = null;
                   }),
-                  builder: (_, state) => CardFocusRing(
-                    focused: state.focused,
-                    radius: ZplayRadius.smAll,
-                    child: AnimatedScale(
-                      duration: ZplayMotion.fast,
-                      curve: ZplayMotion.standard,
-                      scale: state.hovered ? 1.03 : 1.0,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: ZplaySpacing.s8),
-                        decoration: BoxDecoration(
+                  builder: (_, state) => AnimatedScale(
+                    duration: ZplayMotion.fast,
+                    curve: ZplayMotion.standard,
+                    scale: state.hovered ? 1.03 : 1.0,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: ZplaySpacing.s8),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? tokens.accent.withValues(alpha: 0.25)
+                            : tokens.borderSubtle,
+                        borderRadius: ZplayRadius.smAll,
+                        border: Border.all(
                           color: isSelected
-                              ? tokens.accent.withValues(alpha: 0.25)
-                              : tokens.borderSubtle,
-                          borderRadius: ZplayRadius.smAll,
-                          border: Border.all(
-                            color: isSelected
-                                ? tokens.accent
-                                : tokens.borderDefault,
-                          ),
+                              ? tokens.accent
+                              : tokens.borderDefault,
                         ),
-                        child: Text(
-                          '$batchStart - $batchEnd',
-                          style: ZplayType.label.copyWith(weight: isSelected ? FontWeight.w700 : FontWeight.w500).toStyle(color: isSelected ? tokens.textPrimary : tokens.textEmphasis),
-                        ),
+                      ),
+                      child: Text(
+                        '$batchStart - $batchEnd',
+                        style: ZplayType.label.copyWith(weight: isSelected ? FontWeight.w700 : FontWeight.w500).toStyle(color: isSelected ? tokens.textPrimary : tokens.textEmphasis),
                       ),
                     ),
                   ),
@@ -702,93 +698,89 @@ class _AnimeArabicDetailsPageState extends State<AnimeArabicDetailsPage>
 
     return FocusableCard(
       onTap: () => _playEpisode(episode),
-      builder: (_, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.smAll,
-        child: AnimatedScale(
-          duration: ZplayMotion.fast,
-          curve: ZplayMotion.standard,
-          // The lift answers the pointer, not focus: on a television a D-pad
-          // press must not nudge the tile the user is aiming at.
-          scale: state.hovered ? 1.04 : 1.0,
-          child: Container(
-            decoration: BoxDecoration(
-              color: tokens.surface,
-              borderRadius: ZplayRadius.smAll,
-              border: Border.all(
-                color: isHighlighted
-                    ? tokens.accent
-                    : tokens.borderDefault,
-                width: isHighlighted ? 2 : 1,
-              ),
+      builder: (_, state) => AnimatedScale(
+        duration: ZplayMotion.fast,
+        curve: ZplayMotion.standard,
+        // The lift answers the pointer, not focus: on a television a D-pad
+        // press must not nudge the tile the user is aiming at.
+        scale: state.hovered ? 1.04 : 1.0,
+        child: Container(
+          decoration: BoxDecoration(
+            color: tokens.surface,
+            borderRadius: ZplayRadius.smAll,
+            border: Border.all(
+              color: isHighlighted
+                  ? tokens.accent
+                  : tokens.borderDefault,
+              width: isHighlighted ? 2 : 1,
             ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (thumb.isNotEmpty)
-                CachedNetworkImage(
-                  imageUrl: thumb,
-                  cacheManager: AppImageCache.manager,
-                  memCacheWidth: 330,
-                  fit: BoxFit.cover,
-                  errorWidget: (_, __, ___) => Container(color: tokens.surface),
-                ),
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withValues(alpha: 0.8),
-                    ],
-                  ),
-                ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (thumb.isNotEmpty)
+              CachedNetworkImage(
+                imageUrl: thumb,
+                cacheManager: AppImageCache.manager,
+                memCacheWidth: 330,
+                fit: BoxFit.cover,
+                errorWidget: (_, __, ___) => Container(color: tokens.surface),
               ),
-              Positioned(
-                bottom: 8,
-                left: 10,
-                right: 10,
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: ZplaySpacing.s2),
-                      decoration: BoxDecoration(
-                        color: tokens.accent,
-                        borderRadius: ZplayRadius.xsAll,
-                      ),
-                      child: Text(
-                        'EP ${episode.number}',
-                        style: ZplayType.caption.copyWith(weight: FontWeight.w900).toStyle(color: tokens.textPrimary),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        episode.title.isNotEmpty ? episode.title : 'الحلقة ${episode.number}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ZplayType.bodySmall.copyWith(weight: FontWeight.w600).toStyle(color: tokens.textPrimary),
-                      ),
-                    ),
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.8),
                   ],
                 ),
               ),
-              Center(
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.6),
-                    shape: BoxShape.circle,
+            ),
+            Positioned(
+              bottom: 8,
+              left: 10,
+              right: 10,
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: ZplaySpacing.s2),
+                    decoration: BoxDecoration(
+                      color: tokens.accent,
+                      borderRadius: ZplayRadius.xsAll,
+                    ),
+                    child: Text(
+                      'EP ${episode.number}',
+                      style: ZplayType.caption.copyWith(weight: FontWeight.w900).toStyle(color: tokens.textPrimary),
+                    ),
                   ),
-                  child: Icon(Icons.play_arrow_rounded, color: tokens.textPrimary, size: 20),
-                ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      episode.title.isNotEmpty ? episode.title : 'الحلقة ${episode.number}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ZplayType.bodySmall.copyWith(weight: FontWeight.w600).toStyle(color: tokens.textPrimary),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          ),
+            ),
+            Center(
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.6),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.play_arrow_rounded, color: tokens.textPrimary, size: 20),
+              ),
+            ),
+          ],
+        ),
         ),
       ),
     );

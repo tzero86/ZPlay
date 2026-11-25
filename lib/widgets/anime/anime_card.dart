@@ -74,53 +74,49 @@ class AnimeCard extends StatelessWidget {
                 Flexible(
                   child: AspectRatio(
                     aspectRatio: 1 / 1.48,
-                    child: CardFocusRing(
+                    child: CardPosterFrame(
+                      imageUrl: anime.coverUrl,
+                      // The anime card answers the pointer only: on a
+                      // television the ring over the poster is the one mark,
+                      // so the shadow never brightens on focus.
+                      hovered: state.hovered,
+                      highlighted: state.hovered,
                       focused: state.focused,
-                      radius: ZplayRadius.cardAll,
-                      child: CardPosterFrame(
-                        imageUrl: anime.coverUrl,
-                        // The anime card answers the pointer only: on a
-                        // television the ring over the poster is the one mark,
-                        // so the shadow never brightens on focus.
-                        hovered: state.hovered,
-                        highlighted: state.hovered,
-                        focused: state.focused,
-                        // This frame never drew the highlight gradient; its
-                        // badges and the episode chip are the overlays it
-                        // carries.
-                        showHighlight: false,
-                        accentBloomAlpha: 0.28,
-                        // Type badge (top-left). Revealed on focus, and only
-                        // when the title is a series - an anime *film* is a film
-                        // and carries no badge.
-                        topLeft: state.focused && _isSeriesFormat(anime.format)
-                            ? const CardTypeBadge(label: 'SERIES')
-                            : null,
-                        // Rating badge (top-right), present in every state.
-                        topRight: anime.averageScore > 0
-                            ? CardRatingBadge(rating: anime.formattedScore)
-                            : null,
-                        // Episode count, bottom-left, in every state.
-                        bottomLeft: anime.totalEpisodes > 0
-                            ? Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: ZplaySpacing.s8,
-                                  vertical: ZplaySpacing.s4,
+                      // This frame never drew the highlight gradient; its
+                      // badges and the episode chip are the overlays it
+                      // carries.
+                      showHighlight: false,
+                      accentBloomAlpha: 0.28,
+                      // Type badge (top-left). Revealed on focus, and only
+                      // when the title is a series - an anime *film* is a film
+                      // and carries no badge.
+                      topLeft: state.focused && _isSeriesFormat(anime.format)
+                          ? const CardTypeBadge(label: 'SERIES')
+                          : null,
+                      // Rating badge (top-right), present in every state.
+                      topRight: anime.averageScore > 0
+                          ? CardRatingBadge(rating: anime.formattedScore)
+                          : null,
+                      // Episode count, bottom-left, in every state.
+                      bottomLeft: anime.totalEpisodes > 0
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: ZplaySpacing.s8,
+                                vertical: ZplaySpacing.s4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: tokens.bg.withValues(alpha: 0.72),
+                                borderRadius: ZplayRadius.xsAll,
+                              ),
+                              child: Text(
+                                '${anime.totalEpisodes} EPS',
+                                style: ZplayType.overline.toStyle(
+                                  color: tokens.textEmphasis,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: tokens.bg.withValues(alpha: 0.72),
-                                  borderRadius: ZplayRadius.xsAll,
-                                ),
-                                child: Text(
-                                  '${anime.totalEpisodes} EPS',
-                                  style: ZplayType.overline.toStyle(
-                                    color: tokens.textEmphasis,
-                                  ),
-                                ),
-                              )
-                            : null,
-                        playDisc: state.hovered ? const CardPlayChip() : null,
-                      ),
+                              ),
+                            )
+                          : null,
+                      playDisc: state.hovered ? const CardPlayChip() : null,
                     ),
                   ),
                 ),

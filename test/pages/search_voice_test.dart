@@ -121,7 +121,7 @@ void main() {
     // remote looks for is drawn for it like for every other card.
     final card = find.ancestor(of: mic, matching: find.byType(FocusableCard));
     expect(card, findsOneWidget);
-    expect(find.descendant(of: card, matching: find.byType(CardFocusRing)),
+    expect(find.descendant(of: card, matching: find.byType(FocusableWrapper)),
         findsOneWidget);
 
     // The remote's traverse-then-press, done on the microphone's own node

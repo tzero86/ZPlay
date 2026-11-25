@@ -517,20 +517,16 @@ class _SheetIconAction extends StatelessWidget {
         builder: (context, state) => SizedBox(
           width: side,
           height: side,
-          child: CardFocusRing(
-            focused: state.focused,
-            radius: ZplayRadius.fullAll,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: state.highlighted ? tint : tokens.surfaceOverlay,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: state.highlighted ? tokens.onAccent : tint,
-                ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: state.highlighted ? tint : tokens.surfaceOverlay,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: Icon(
+                icon,
+                size: 20,
+                color: state.highlighted ? tokens.onAccent : tint,
               ),
             ),
           ),

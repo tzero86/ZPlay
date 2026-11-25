@@ -487,20 +487,14 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                       if (isScanning)
                         FocusableCard(
                           onTap: _ctrl.stopChannelSearch,
-                          builder: (context, state) => CardFocusRing(
-                            focused: state.focused,
-                            radius: ZplayRadius.xsAll,
-                            // Padded to a real D-pad target: the bare label was
-                            // a four-letter-wide stop.
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: ZplaySpacing.s12,
-                                vertical: ZplaySpacing.s8,
-                              ),
-                              child: Text(
-                                'Stop',
-                                style: ZplayType.caption.toStyle(color: tokens.danger),
-                              ),
+                          builder: (context, state) => Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: ZplaySpacing.s12,
+                              vertical: ZplaySpacing.s8,
+                            ),
+                            child: Text(
+                              'Stop',
+                              style: ZplayType.caption.toStyle(color: tokens.danger),
                             ),
                           ),
                         ),
@@ -604,157 +598,153 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                                 onTap: () => _isSelecting
                                     ? _toggleSelection(hit.streamUrl)
                                     : _playHit(hit),
-                                builder: (context, state) => CardFocusRing(
-                                  focused: state.focused,
-                                  radius: ZplayRadius.mdAll,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: ZplaySpacing.s16,
-                                      vertical: ZplaySpacing.s12,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      // Selected is one accent wash; favourite
-                                      // is the filled star alone. The row is a
-                                      // card on a sheet, so it carries no edge
-                                      // and no resting fill of its own.
-                                      color: isSelected
-                                          ? tokens.accentSubtle
-                                          : (state.highlighted ? tokens.borderDefault : Colors.transparent),
-                                      borderRadius: ZplayRadius.mdAll,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        // Selection checkbox or Play icon
-                                        if (_isSelecting)
-                                          Container(
-                                            width: 32,
-                                            height: 32,
-                                            decoration: BoxDecoration(
-                                              color: isSelected
-                                                  ? tokens.accent
-                                                  : tokens.borderStrong,
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: isSelected
-                                                ? Icon(Icons.check_rounded, color: tokens.onAccent, size: 18)
-                                                : null,
-                                          )
-                                        else
-                                          Container(
-                                            width: 36,
-                                            height: 36,
-                                            decoration: BoxDecoration(
-                                              color: tokens.accent.withValues(alpha: 0.2),
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: Icon(
-                                              Icons.play_arrow_rounded,
-                                              color: tokens.accent,
-                                              size: 22,
-                                            ),
+                                builder: (context, state) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: ZplaySpacing.s16,
+                                    vertical: ZplaySpacing.s12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    // Selected is one accent wash; favourite
+                                    // is the filled star alone. The row is a
+                                    // card on a sheet, so it carries no edge
+                                    // and no resting fill of its own.
+                                    color: isSelected
+                                        ? tokens.accentSubtle
+                                        : (state.highlighted ? tokens.borderDefault : Colors.transparent),
+                                    borderRadius: ZplayRadius.mdAll,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      // Selection checkbox or Play icon
+                                      if (_isSelecting)
+                                        Container(
+                                          width: 32,
+                                          height: 32,
+                                          decoration: BoxDecoration(
+                                            color: isSelected
+                                                ? tokens.accent
+                                                : tokens.borderStrong,
+                                            shape: BoxShape.circle,
                                           ),
+                                          child: isSelected
+                                              ? Icon(Icons.check_rounded, color: tokens.onAccent, size: 18)
+                                              : null,
+                                        )
+                                      else
+                                        Container(
+                                          width: 36,
+                                          height: 36,
+                                          decoration: BoxDecoration(
+                                            color: tokens.accent.withValues(alpha: 0.2),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            Icons.play_arrow_rounded,
+                                            color: tokens.accent,
+                                            size: 22,
+                                          ),
+                                        ),
 
-                                        const SizedBox(width: 14),
+                                      const SizedBox(width: 14),
 
-                                        // Stream Info
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Row(
+                                      // Stream Info
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                // The dot this row used to
+                                                // carry was unconditionally
+                                                // green - liveness claimed for
+                                                // every feed the channel had
+                                                // ever stored, including the
+                                                // ones that have since failed.
+                                                IptvHealthBadge(health: _healthOf(hit)),
+                                                const SizedBox(width: 6),
+                                                Expanded(
+                                                  child: Text(
+                                                    hit.stream.name,
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: ZplayType.subtitle.toStyle(color: tokens.textPrimary),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Padding(
+                                              padding: const EdgeInsets.only(left: 13),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
                                                 children: [
-                                                  // The dot this row used to
-                                                  // carry was unconditionally
-                                                  // green - liveness claimed for
-                                                  // every feed the channel had
-                                                  // ever stored, including the
-                                                  // ones that have since failed.
-                                                  IptvHealthBadge(health: _healthOf(hit)),
-                                                  const SizedBox(width: 6),
-                                                  Expanded(
+                                                  Flexible(
                                                     child: Text(
-                                                      hit.stream.name,
+                                                      sourceLabel,
                                                       maxLines: 1,
                                                       overflow: TextOverflow.ellipsis,
-                                                      style: ZplayType.subtitle.toStyle(color: tokens.textPrimary),
+                                                      style: ZplayType.caption.toStyle(color: tokens.textSecondary),
                                                     ),
                                                   ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Padding(
-                                                padding: const EdgeInsets.only(left: 13),
-                                                child: Row(
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  children: [
-                                                    Flexible(
+                                                  // Free-to-air is a property
+                                                  // of the source's own label,
+                                                  // not a guess: the built-in
+                                                  // public playlist names
+                                                  // itself 'Free ...' and a
+                                                  // user's playlist 'Your
+                                                  // playlist: ...'. A paid
+                                                  // portal is never marked.
+                                                  if (_isFreeSource(sourceLabel)) ...[
+                                                    const SizedBox(width: 6),
+                                                    Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                      decoration: BoxDecoration(
+                                                        color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium),
+                                                        borderRadius: ZplayRadius.xsAll,
+                                                      ),
                                                       child: Text(
-                                                        sourceLabel,
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow.ellipsis,
-                                                        style: ZplayType.caption.toStyle(color: tokens.textSecondary),
+                                                        'FREE',
+                                                        style: ZplayType.overline.toStyle(color: tokens.textEmphasis),
                                                       ),
                                                     ),
-                                                    // Free-to-air is a property
-                                                    // of the source's own label,
-                                                    // not a guess: the built-in
-                                                    // public playlist names
-                                                    // itself 'Free ...' and a
-                                                    // user's playlist 'Your
-                                                    // playlist: ...'. A paid
-                                                    // portal is never marked.
-                                                    if (_isFreeSource(sourceLabel)) ...[
-                                                      const SizedBox(width: 6),
-                                                      Container(
-                                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                        decoration: BoxDecoration(
-                                                          color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium),
-                                                          borderRadius: ZplayRadius.xsAll,
-                                                        ),
-                                                        child: Text(
-                                                          'FREE',
-                                                          style: ZplayType.overline.toStyle(color: tokens.textEmphasis),
-                                                        ),
-                                                      ),
-                                                    ],
                                                   ],
-                                                ),
+                                                ],
                                               ),
-                                            ],
-                                          ),
-                                        ),
-
-                                        // Format Tag
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium),
-                                            borderRadius: ZplayRadius.xsAll,
-                                          ),
-                                          child: Text(
-                                            hit.stream.containerExt.toUpperCase(),
-                                            style: ZplayType.overline.toStyle(color: tokens.textEmphasis),
-                                          ),
-                                        ),
-
-                                        const SizedBox(width: 8),
-
-                                        // Favorite Pin
-                                        FocusableInkWell(
-                                          borderRadius: ZplayRadius.fullAll,
-                                          onTap: () => _ctrl.toggleFavoriteHit(hit),
-                                          child: SizedBox(
-                                            width: 44,
-                                            height: 44,
-                                            child: Icon(
-                                              isFav ? Icons.star_rounded : Icons.star_outline_rounded,
-                                              color: isFav ? tokens.warning : tokens.textMuted,
-                                              size: 22,
                                             ),
+                                          ],
+                                        ),
+                                      ),
+
+                                      // Format Tag
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium),
+                                          borderRadius: ZplayRadius.xsAll,
+                                        ),
+                                        child: Text(
+                                          hit.stream.containerExt.toUpperCase(),
+                                          style: ZplayType.overline.toStyle(color: tokens.textEmphasis),
+                                        ),
+                                      ),
+
+                                      const SizedBox(width: 8),
+
+                                      // Favorite Pin
+                                      FocusableInkWell(
+                                        borderRadius: ZplayRadius.fullAll,
+                                        onTap: () => _ctrl.toggleFavoriteHit(hit),
+                                        child: SizedBox(
+                                          width: 44,
+                                          height: 44,
+                                          child: Icon(
+                                            isFav ? Icons.star_rounded : Icons.star_outline_rounded,
+                                            color: isFav ? tokens.warning : tokens.textMuted,
+                                            size: 22,
                                           ),
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               );

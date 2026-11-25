@@ -154,18 +154,14 @@ class _ReaderCustomizationSheetState extends State<ReaderCustomizationSheet>
                       builder: (context, state) => SizedBox(
                         width: 40,
                         height: 40,
-                        child: CardFocusRing(
-                          focused: state.focused,
-                          radius: ZplayRadius.fullAll,
-                          child: Center(
-                            child: Icon(
-                              Icons.close_rounded,
-                              // Paints its own focus ring, so a Material
-                              // button's highlight would be a second indicator
-                              // on the one control that is always in reach.
-                              color: ReaderTokens.textSecondary,
-                              size: 18,
-                            ),
+                        child: Center(
+                          child: Icon(
+                            Icons.close_rounded,
+                            // Paints its own focus ring, so a Material
+                            // button's highlight would be a second indicator
+                            // on the one control that is always in reach.
+                            color: ReaderTokens.textSecondary,
+                            size: 18,
                           ),
                         ),
                       ),
@@ -243,37 +239,33 @@ class _ReaderCustomizationSheetState extends State<ReaderCustomizationSheet>
                   children: [
                     FocusableCard(
                       onTap: _triggerReset,
-                      builder: (context, state) => CardFocusRing(
-                        focused: state.focused,
-                        radius: ZplayRadius.smAll,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: ReaderTokens.space8,
-                            vertical: ReaderTokens.space8,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                _showResetSuccess
-                                    ? Icons.check_rounded
-                                    : Icons.restart_alt_rounded,
-                                size: 16,
+                      builder: (context, state) => Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: ReaderTokens.space8,
+                          vertical: ReaderTokens.space8,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _showResetSuccess
+                                  ? Icons.check_rounded
+                                  : Icons.restart_alt_rounded,
+                              size: 16,
+                              color: _showResetSuccess
+                                  ? ReaderTokens.success
+                                  : ReaderTokens.textSecondary,
+                            ),
+                            const SizedBox(width: ReaderTokens.space8),
+                            Text(
+                              _showResetSuccess ? 'Reset ✓' : 'Reset to Defaults',
+                              style: ZplayType.label.toStyle(
                                 color: _showResetSuccess
                                     ? ReaderTokens.success
                                     : ReaderTokens.textSecondary,
                               ),
-                              const SizedBox(width: ReaderTokens.space8),
-                              Text(
-                                _showResetSuccess ? 'Reset ✓' : 'Reset to Defaults',
-                                style: ZplayType.label.toStyle(
-                                  color: _showResetSuccess
-                                      ? ReaderTokens.success
-                                      : ReaderTokens.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

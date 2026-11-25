@@ -804,19 +804,15 @@ class _AnimeChromeAction extends StatelessWidget {
 
     return FocusableCard(
       onTap: onTap,
-      builder: (_, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.smAll,
-        child: SizedBox(
-          width: tapTarget,
-          height: tapTarget,
-          child: Icon(
-            icon,
-            size: iconSize,
-            semanticLabel: semanticLabel,
-            color: state.highlighted ? tokens.textPrimary : tokens.textEmphasis,
-            shadows: const [_shadow],
-          ),
+      builder: (_, state) => SizedBox(
+        width: tapTarget,
+        height: tapTarget,
+        child: Icon(
+          icon,
+          size: iconSize,
+          semanticLabel: semanticLabel,
+          color: state.highlighted ? tokens.textPrimary : tokens.textEmphasis,
+          shadows: const [_shadow],
         ),
       ),
     );
@@ -968,25 +964,21 @@ class _AnimeHeroCarouselState extends State<_AnimeHeroCarousel> {
                     final active = i == _index;
                     return FocusableCard(
                       onTap: () => _goTo(i),
-                      builder: (_, state) => CardFocusRing(
-                        focused: state.focused,
-                        radius: ZplayRadius.xsAll,
-                        child: AnimatedContainer(
-                          duration: ZplayMotion.base,
-                          curve: ZplayMotion.standard,
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: ZplaySpacing.s4,
-                          ),
-                          width: active ? 22 : 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            borderRadius: ZplayRadius.xsAll,
-                            // The accent marks which slide is showing, and
-                            // nothing else. The glow that used to sit under the
-                            // active mark was a second, blurred edge saying the
-                            // same thing.
-                            color: active ? tokens.accent : tokens.textDisabled,
-                          ),
+                      builder: (_, state) => AnimatedContainer(
+                        duration: ZplayMotion.base,
+                        curve: ZplayMotion.standard,
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: ZplaySpacing.s4,
+                        ),
+                        width: active ? 22 : 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          borderRadius: ZplayRadius.xsAll,
+                          // The accent marks which slide is showing, and
+                          // nothing else. The glow that used to sit under the
+                          // active mark was a second, blurred edge saying the
+                          // same thing.
+                          color: active ? tokens.accent : tokens.textDisabled,
                         ),
                       ),
                     );

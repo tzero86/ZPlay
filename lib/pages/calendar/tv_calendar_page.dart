@@ -346,57 +346,53 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
 
                 return FocusableCard(
                   onTap: () => _onDaySelected(day),
-                  builder: (context, state) => CardFocusRing(
-                    focused: state.focused,
-                    radius: BorderRadius.circular(ZplayRadius.md),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeOutCubic,
-                      width: isToday ? 90 : 76,
-                      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                      decoration: BoxDecoration(
-                        color: isSelected ? tokens.accentSubtle : tokens.surface,
-                        borderRadius: BorderRadius.circular(ZplayRadius.md),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            weekdayStr,
-                            style: ZplayType.caption
-                                .copyWith(
-                                  size: 10.5,
-                                  weight: FontWeight.w800,
-                                  letterSpacing: 0.2,
-                                )
-                                .toStyle(
-                                  color: isSelected
-                                      ? tokens.accent
-                                      : (isToday ? tokens.textPrimary : tokens.textSecondary),
-                                ),
-                          ),
-                          const SizedBox(height: 3),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                dayNumStr,
-                                style: ZplayType.title
-                                    .copyWith(
-                                      size: 17,
-                                      weight: isSelected ? FontWeight.w900 : FontWeight.w700,
-                                    )
-                                    .toStyle(color: tokens.textPrimary),
+                  builder: (context, state) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    width: isToday ? 90 : 76,
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: isSelected ? tokens.accentSubtle : tokens.surface,
+                      borderRadius: BorderRadius.circular(ZplayRadius.md),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          weekdayStr,
+                          style: ZplayType.caption
+                              .copyWith(
+                                size: 10.5,
+                                weight: FontWeight.w800,
+                                letterSpacing: 0.2,
+                              )
+                              .toStyle(
+                                color: isSelected
+                                    ? tokens.accent
+                                    : (isToday ? tokens.textPrimary : tokens.textSecondary),
                               ),
-                              const SizedBox(width: 3),
-                              Text(
-                                monthStr,
-                                style: ZplayType.caption.toStyle(color: tokens.textSecondary),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              dayNumStr,
+                              style: ZplayType.title
+                                  .copyWith(
+                                    size: 17,
+                                    weight: isSelected ? FontWeight.w900 : FontWeight.w700,
+                                  )
+                                  .toStyle(color: tokens.textPrimary),
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              monthStr,
+                              style: ZplayType.caption.toStyle(color: tokens.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -480,60 +476,56 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
 
                 return FocusableCard(
                   onTap: () => _onNetworkSelected(net),
-                  builder: (context, state) => CardFocusRing(
-                    focused: state.focused,
-                    radius: BorderRadius.circular(ZplayRadius.sm),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: isSelected ? tokens.accentSubtle : tokens.surface,
-                        borderRadius: BorderRadius.circular(ZplayRadius.sm),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (net == 'All')
-                            Icon(
-                              Icons.all_inclusive_rounded,
-                              size: 13,
-                              color: isSelected ? tokens.accent : tokens.textEmphasis,
-                            )
-                          else
-                            Icon(
-                              _getNetworkIcon(net),
-                              size: 13,
-                              color: isSelected ? tokens.accent : tokens.textEmphasis,
-                            ),
-                          const SizedBox(width: 5),
-                          Text(
-                            net,
-                            style: ZplayType.caption
-                                .copyWith(size: 12, weight: isSelected ? FontWeight.w800 : FontWeight.w600)
+                  builder: (context, state) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isSelected ? tokens.accentSubtle : tokens.surface,
+                      borderRadius: BorderRadius.circular(ZplayRadius.sm),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (net == 'All')
+                          Icon(
+                            Icons.all_inclusive_rounded,
+                            size: 13,
+                            color: isSelected ? tokens.accent : tokens.textEmphasis,
+                          )
+                        else
+                          Icon(
+                            _getNetworkIcon(net),
+                            size: 13,
+                            color: isSelected ? tokens.accent : tokens.textEmphasis,
+                          ),
+                        const SizedBox(width: 5),
+                        Text(
+                          net,
+                          style: ZplayType.caption
+                              .copyWith(size: 12, weight: isSelected ? FontWeight.w800 : FontWeight.w600)
+                              .toStyle(
+                                color: isSelected ? tokens.textPrimary : tokens.textEmphasis,
+                              ),
+                        ),
+                        const SizedBox(width: 5),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? tokens.accent.withValues(alpha: 0.35)
+                                : tokens.borderDefault,
+                            borderRadius: BorderRadius.circular(ZplayRadius.xs),
+                          ),
+                          child: Text(
+                            '$count',
+                            style: ZplayType.overline
+                                .copyWith(weight: FontWeight.w700)
                                 .toStyle(
-                                  color: isSelected ? tokens.textPrimary : tokens.textEmphasis,
+                                  color: isSelected ? tokens.textPrimary : tokens.textSecondary,
                                 ),
                           ),
-                          const SizedBox(width: 5),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? tokens.accent.withValues(alpha: 0.35)
-                                  : tokens.borderDefault,
-                              borderRadius: BorderRadius.circular(ZplayRadius.xs),
-                            ),
-                            child: Text(
-                              '$count',
-                              style: ZplayType.overline
-                                  .copyWith(weight: FontWeight.w700)
-                                  .toStyle(
-                                    color: isSelected ? tokens.textPrimary : tokens.textSecondary,
-                                  ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -572,22 +564,18 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
 
     return FocusableCard(
       onTap: onTap,
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: BorderRadius.circular(ZplayRadius.md),
-        child: Container(
-          width: 32,
-          height: 74,
-          decoration: BoxDecoration(
-            color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-            borderRadius: BorderRadius.circular(ZplayRadius.md),
-          ),
-          child: Center(
-            child: Icon(
-              icon,
-              color: tokens.textEmphasis,
-              size: 22,
-            ),
+      builder: (context, state) => Container(
+        width: 32,
+        height: 74,
+        decoration: BoxDecoration(
+          color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
+          borderRadius: BorderRadius.circular(ZplayRadius.md),
+        ),
+        child: Center(
+          child: Icon(
+            icon,
+            color: tokens.textEmphasis,
+            size: 22,
           ),
         ),
       ),
@@ -602,22 +590,18 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
 
     return FocusableCard(
       onTap: onTap,
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: BorderRadius.circular(ZplayRadius.sm),
-        child: Container(
-          width: 24,
-          height: 32,
-          decoration: BoxDecoration(
-            color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-            borderRadius: BorderRadius.circular(ZplayRadius.sm),
-          ),
-          child: Center(
-            child: Icon(
-              icon,
-              color: tokens.textEmphasis,
-              size: 16,
-            ),
+      builder: (context, state) => Container(
+        width: 24,
+        height: 32,
+        decoration: BoxDecoration(
+          color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
+          borderRadius: BorderRadius.circular(ZplayRadius.sm),
+        ),
+        child: Center(
+          child: Icon(
+            icon,
+            color: tokens.textEmphasis,
+            size: 16,
           ),
         ),
       ),
@@ -794,166 +778,162 @@ class _EpisodeCalendarCard extends StatelessWidget {
       onTap: onTap,
       builder: (context, state) {
         final isHovered = state.highlighted;
-        return CardFocusRing(
-          focused: state.focused,
-          radius: BorderRadius.circular(ZplayRadius.md),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            decoration: BoxDecoration(
-              color: isHovered ? tokens.surfaceOverlay : tokens.surface,
-              borderRadius: BorderRadius.circular(ZplayRadius.md),
-            ),
-            child: Row(
-            children: [
-              // Poster Thumbnail
-              ClipRRect(
-                borderRadius: const BorderRadius.horizontal(left: Radius.circular(ZplayRadius.md)),
-                child: SizedBox(
-                  width: 95,
-                  height: double.infinity,
-                  child: posterUrl.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: posterUrl,
-                          cacheManager: AppImageCache.manager,
-                          fit: BoxFit.cover,
-                          placeholder: (_, __) => Container(
-                            color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-                            child: Center(
-                              child: Icon(Icons.tv_rounded, color: tokens.textDisabled, size: 28),
-                            ),
-                          ),
-                          errorWidget: (_, __, ___) => Container(
-                            color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-                            child: Center(
-                              child: Icon(Icons.tv_rounded, color: tokens.textDisabled, size: 28),
-                            ),
-                          ))
-                      : Container(
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            color: isHovered ? tokens.surfaceOverlay : tokens.surface,
+            borderRadius: BorderRadius.circular(ZplayRadius.md),
+          ),
+          child: Row(
+          children: [
+            // Poster Thumbnail
+            ClipRRect(
+              borderRadius: const BorderRadius.horizontal(left: Radius.circular(ZplayRadius.md)),
+              child: SizedBox(
+                width: 95,
+                height: double.infinity,
+                child: posterUrl.isNotEmpty
+                    ? CachedNetworkImage(
+                        imageUrl: posterUrl,
+                        cacheManager: AppImageCache.manager,
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => Container(
                           color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
                           child: Center(
                             child: Icon(Icons.tv_rounded, color: tokens.textDisabled, size: 28),
                           ),
                         ),
-                ),
+                        errorWidget: (_, __, ___) => Container(
+                          color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
+                          child: Center(
+                            child: Icon(Icons.tv_rounded, color: tokens.textDisabled, size: 28),
+                          ),
+                        ))
+                    : Container(
+                        color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
+                        child: Center(
+                          child: Icon(Icons.tv_rounded, color: tokens.textDisabled, size: 28),
+                        ),
+                      ),
               ),
+            ),
 
-              // Info Column
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Badge wrap (season/episode code + network badge + airtime)
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
+            // Info Column
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Badge wrap (season/episode code + network badge + airtime)
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                          decoration: BoxDecoration(
+                            color: tokens.accentSubtle,
+                            borderRadius: BorderRadius.circular(ZplayRadius.sm),
+                          ),
+                          child: Text(
+                            epCode,
+                            style: ZplayType.caption
+                                .copyWith(weight: FontWeight.w800)
+                                .toStyle(color: tokens.accent),
+                          ),
+                        ),
+                        if (entry.network != null && entry.network!.isNotEmpty)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            constraints: const BoxConstraints(maxWidth: 100),
                             decoration: BoxDecoration(
-                              color: tokens.accentSubtle,
-                              borderRadius: BorderRadius.circular(ZplayRadius.sm),
+                              color: tokens.borderDefault,
+                              borderRadius: BorderRadius.circular(ZplayRadius.xs),
                             ),
                             child: Text(
-                              epCode,
+                              entry.network!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: ZplayType.caption
-                                  .copyWith(weight: FontWeight.w800)
-                                  .toStyle(color: tokens.accent),
+                                  .copyWith(size: 10.5, weight: FontWeight.w600)
+                                  .toStyle(color: tokens.textEmphasis),
                             ),
                           ),
-                          if (entry.network != null && entry.network!.isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              constraints: const BoxConstraints(maxWidth: 100),
-                              decoration: BoxDecoration(
-                                color: tokens.borderDefault,
-                                borderRadius: BorderRadius.circular(ZplayRadius.xs),
+                        if (airTimeStr.isNotEmpty)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.access_time_rounded,
+                                size: 12,
+                                color: tokens.textSecondary,
                               ),
-                              child: Text(
-                                entry.network!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                              const SizedBox(width: 3),
+                              Text(
+                                airTimeStr,
                                 style: ZplayType.caption
-                                    .copyWith(size: 10.5, weight: FontWeight.w600)
+                                    .copyWith(weight: FontWeight.w600)
                                     .toStyle(color: tokens.textEmphasis),
                               ),
-                            ),
-                          if (airTimeStr.isNotEmpty)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.access_time_rounded,
-                                  size: 12,
-                                  color: tokens.textSecondary,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  airTimeStr,
-                                  style: ZplayType.caption
-                                      .copyWith(weight: FontWeight.w600)
-                                      .toStyle(color: tokens.textEmphasis),
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-
-                      // Show Title
-                      Text(
-                        entry.showTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ZplayType.subtitle
-                            .copyWith(
-                              size: 14.5,
-                              weight: FontWeight.w800,
-                              letterSpacing: -0.2,
-                            )
-                            .toStyle(color: tokens.textPrimary),
-                      ),
-                      const SizedBox(height: 2),
-
-                      // Episode Title
-                      Text(
-                        entry.episodeTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ZplayType.bodySmall
-                            .copyWith(size: 12.5, weight: FontWeight.w500)
-                            .toStyle(color: tokens.textEmphasis),
-                      ),
-                      if (entry.overview != null && entry.overview!.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          entry.overview!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: ZplayType.caption.toStyle(color: tokens.textMuted),
-                        ),
+                            ],
+                          ),
                       ],
-                    ],
-                  ),
-                ),
-              ),
+                    ),
+                    const SizedBox(height: 5),
 
-              // Arrow Action
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  color: isHovered ? tokens.accent : tokens.textDisabled,
-                  size: 22,
+                    // Show Title
+                    Text(
+                      entry.showTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ZplayType.subtitle
+                          .copyWith(
+                            size: 14.5,
+                            weight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                          )
+                          .toStyle(color: tokens.textPrimary),
+                    ),
+                    const SizedBox(height: 2),
+
+                    // Episode Title
+                    Text(
+                      entry.episodeTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ZplayType.bodySmall
+                          .copyWith(size: 12.5, weight: FontWeight.w500)
+                          .toStyle(color: tokens.textEmphasis),
+                    ),
+                    if (entry.overview != null && entry.overview!.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        entry.overview!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ZplayType.caption.toStyle(color: tokens.textMuted),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ],
-          ),
-          ),
+            ),
+
+            // Arrow Action
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Icon(
+                Icons.chevron_right_rounded,
+                color: isHovered ? tokens.accent : tokens.textDisabled,
+                size: 22,
+              ),
+            ),
+          ],
+        ),
         );
       },
     );

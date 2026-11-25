@@ -788,57 +788,53 @@ class _GlassActionButtonState extends State<_GlassActionButton> {
           cursor: SystemMouseCursors.click,
           onEnter: (_) => setState(() => _hovered = true),
           onExit: (_) => setState(() => _hovered = false),
-          child: CardFocusRing(
-            focused: state.focused,
-            radius: ZplayRadius.smAll,
-            child: Tooltip(
-              message: widget.tooltip,
-              child: SizedBox(
-                height: widget.size,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: showLabel ? ZplaySpacing.s12 : ZplaySpacing.s0,
-                  ),
-                  child: showLabel
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              widget.icon,
-                              color: highlighted
-                                  ? tokens.textPrimary
-                                  : tokens.textEmphasis,
-                              size: _iconSize,
-                              shadows: const [_glyphShadow],
-                            ),
-                            const SizedBox(width: ZplaySpacing.s8),
-                            Text(
-                              widget.label!,
-                              style: ZplayType.label.toStyle(
-                                color: tokens.textPrimary,
-                              ),
-                            ),
-                          ],
-                        )
-                      : SizedBox(
-                          width: widget.size,
-                          child: Center(
-                            child: Icon(
-                              widget.icon,
-                              // No fill and no glow. The box that used to sit
-                              // here was a second edge under the focus ring,
-                              // which is the one outline this design gives a
-                              // control; the glyph carries the state, over the
-                              // shadow that keeps it readable at offset 0.
-                              color: highlighted
-                                  ? tokens.textPrimary
-                                  : tokens.textEmphasis,
-                              size: _iconSize,
-                              shadows: const [_glyphShadow],
+          child: Tooltip(
+            message: widget.tooltip,
+            child: SizedBox(
+              height: widget.size,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: showLabel ? ZplaySpacing.s12 : ZplaySpacing.s0,
+                ),
+                child: showLabel
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            widget.icon,
+                            color: highlighted
+                                ? tokens.textPrimary
+                                : tokens.textEmphasis,
+                            size: _iconSize,
+                            shadows: const [_glyphShadow],
+                          ),
+                          const SizedBox(width: ZplaySpacing.s8),
+                          Text(
+                            widget.label!,
+                            style: ZplayType.label.toStyle(
+                              color: tokens.textPrimary,
                             ),
                           ),
+                        ],
+                      )
+                    : SizedBox(
+                        width: widget.size,
+                        child: Center(
+                          child: Icon(
+                            widget.icon,
+                            // No fill and no glow. The box that used to sit
+                            // here was a second edge under the focus ring,
+                            // which is the one outline this design gives a
+                            // control; the glyph carries the state, over the
+                            // shadow that keeps it readable at offset 0.
+                            color: highlighted
+                                ? tokens.textPrimary
+                                : tokens.textEmphasis,
+                            size: _iconSize,
+                            shadows: const [_glyphShadow],
+                          ),
                         ),
-                ),
+                      ),
               ),
             ),
           ),
@@ -955,106 +951,98 @@ class _QuickChannelCard extends StatelessWidget {
       builder: (context, state) => GestureDetector(
         // Pointer-only shortcut: FocusableCard owns tap and activation, not long press.
         onLongPress: onRemove,
-        child: CardFocusRing(
-          focused: state.focused,
-          radius: ZplayRadius.smAll,
-          child: Stack(
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: ZplayRadius.smAll,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: channel.gradient,
-                  ),
-                  // The coloured glow on highlight is gone: it was a blurred
-                  // second edge under the card's own focus ring.
+        child: Stack(
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: ZplayRadius.smAll,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: channel.gradient,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Center(
-                        child: channel.iconUrl != null
-                            ? CachedNetworkImage(
-                                imageUrl: channel.iconUrl!,
-                                cacheManager: AppImageCache.manager,
-                                fit: BoxFit.contain,
-                                errorWidget: (_, __, ___) =>
-                                    _QuickChannelIcon(channel.short),
-                              )
-                            : _QuickChannelIcon(channel.short),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            channel.name,
-                            style: ZplayType.label.toStyle(
-                              color: tokens.textPrimary,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            channel.category,
-                            style: ZplayType.caption.toStyle(
-                              color: tokens.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                // The coloured glow on highlight is gone: it was a blurred
+                // second edge under the card's own focus ring.
               ),
-              // Remove button — always visible, and a real focus target: the
-              // 20 dp dot this replaces was neither reachable nor pressable
-              // from a remote. The disc stays small; the target around it is
-              // the form factor's minimum.
-              Positioned(
-                top: 0,
-                right: 0,
-                child: FocusableCard(
-                  onTap: onRemove,
-                  builder: (context, closeState) => CardFocusRing(
-                    focused: closeState.focused,
-                    radius: ZplayRadius.fullAll,
-                    child: SizedBox(
-                      width: FormFactorService.of(context) == FormFactor.compact
-                          ? 40.0
-                          : kMinInteractiveDimension,
-                      height: FormFactorService.of(context) == FormFactor.compact
-                          ? 40.0
-                          : kMinInteractiveDimension,
-                      child: Center(
-                        child: Container(
-                          padding: const EdgeInsets.all(ZplaySpacing.s4),
-                          decoration: BoxDecoration(
-                            color: tokens.danger,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.close_rounded,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: channel.iconUrl != null
+                          ? CachedNetworkImage(
+                              imageUrl: channel.iconUrl!,
+                              cacheManager: AppImageCache.manager,
+                              fit: BoxFit.contain,
+                              errorWidget: (_, __, ___) =>
+                                  _QuickChannelIcon(channel.short),
+                            )
+                          : _QuickChannelIcon(channel.short),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          channel.name,
+                          style: ZplayType.label.toStyle(
                             color: tokens.textPrimary,
-                            size: 14,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          channel.category,
+                          style: ZplayType.caption.toStyle(
+                            color: tokens.textSecondary,
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Remove button — always visible, and a real focus target: the
+            // 20 dp dot this replaces was neither reachable nor pressable
+            // from a remote. The disc stays small; the target around it is
+            // the form factor's minimum.
+            Positioned(
+              top: 0,
+              right: 0,
+              child: FocusableCard(
+                onTap: onRemove,
+                builder: (context, closeState) => SizedBox(
+                  width: FormFactorService.of(context) == FormFactor.compact
+                      ? 40.0
+                      : kMinInteractiveDimension,
+                  height: FormFactorService.of(context) == FormFactor.compact
+                      ? 40.0
+                      : kMinInteractiveDimension,
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(ZplaySpacing.s4),
+                      decoration: BoxDecoration(
+                        color: tokens.danger,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.close_rounded,
+                        color: tokens.textPrimary,
+                        size: 14,
                       ),
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1070,29 +1058,25 @@ class _QuickAddCard extends StatelessWidget {
     final tokens = context.tokens;
     return FocusableCard(
       onTap: onTap,
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.smAll,
-        child: Container(
-          decoration: BoxDecoration(
-            // A resting 2 dp accent border sat here, directly under the focus
-            // ring the card draws in the same colour at the same width, so the
-            // focused card read as a 4 dp double edge. The fill and the accent
-            // glyph carry the affordance; the ring marks the focus.
-            borderRadius: ZplayRadius.smAll,
-            color: tokens.surface,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.add_rounded, color: tokens.accent, size: 36),
-              const SizedBox(height: 8),
-              Text(
-                'Add Channel',
-                style: ZplayType.label.toStyle(color: tokens.accent),
-              ),
-            ],
-          ),
+      builder: (context, state) => Container(
+        decoration: BoxDecoration(
+          // A resting 2 dp accent border sat here, directly under the focus
+          // ring the card draws in the same colour at the same width, so the
+          // focused card read as a 4 dp double edge. The fill and the accent
+          // glyph carry the affordance; the ring marks the focus.
+          borderRadius: ZplayRadius.smAll,
+          color: tokens.surface,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_rounded, color: tokens.accent, size: 36),
+            const SizedBox(height: 8),
+            Text(
+              'Add Channel',
+              style: ZplayType.label.toStyle(color: tokens.accent),
+            ),
+          ],
         ),
       ),
     );
@@ -1291,27 +1275,23 @@ class _AddQuickChannelDialogState extends State<_AddQuickChannelDialog> {
                     final isSelected = _gradient == g;
                     return FocusableCard(
                       onTap: () => setState(() => _gradient = g),
-                      builder: (context, state) => CardFocusRing(
-                        focused: state.focused,
-                        radius: ZplayRadius.smAll,
-                        child: Container(
-                          width:
-                              FormFactorService.of(context) == FormFactor.compact
-                              ? 36
-                              : kMinInteractiveDimension,
-                          height:
-                              FormFactorService.of(context) == FormFactor.compact
-                              ? 36
-                              : kMinInteractiveDimension,
-                          decoration: BoxDecoration(
-                            borderRadius: ZplayRadius.smAll,
-                            gradient: LinearGradient(colors: g),
-                            border: Border.all(
-                              color: isSelected
-                                  ? tokens.accent
-                                  : Colors.transparent,
-                              width: 2,
-                            ),
+                      builder: (context, state) => Container(
+                        width:
+                            FormFactorService.of(context) == FormFactor.compact
+                            ? 36
+                            : kMinInteractiveDimension,
+                        height:
+                            FormFactorService.of(context) == FormFactor.compact
+                            ? 36
+                            : kMinInteractiveDimension,
+                        decoration: BoxDecoration(
+                          borderRadius: ZplayRadius.smAll,
+                          gradient: LinearGradient(colors: g),
+                          border: Border.all(
+                            color: isSelected
+                                ? tokens.accent
+                                : Colors.transparent,
+                            width: 2,
                           ),
                         ),
                       ),

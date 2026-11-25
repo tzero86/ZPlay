@@ -207,48 +207,44 @@ class CollectionTile extends StatelessWidget {
         duration: ZplayMotion.base,
         curve: ZplayMotion.standard,
         scale: state.pressed ? 0.98 : (state.highlighted ? 1.02 : 1.0),
-        child: CardFocusRing(
-          focused: state.focused,
-          radius: ZplayRadius.mdAll,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: tokens.surface,
-              borderRadius: ZplayRadius.mdAll,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(ZplaySpacing.s12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _FannedCluster(
-                    movies: CollectionsService.moviesFor(collection),
-                    highlighted: state.highlighted,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: tokens.surface,
+            borderRadius: ZplayRadius.mdAll,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(ZplaySpacing.s12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _FannedCluster(
+                  movies: CollectionsService.moviesFor(collection),
+                  highlighted: state.highlighted,
+                ),
+                const SizedBox(height: ZplaySpacing.s12),
+                SizedBox(
+                  height: titleBlock,
+                  child: Text(
+                    collection.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ZplayType.subtitle
+                        .copyWith(weight: FontWeight.w700)
+                        .toStyle(color: tokens.textPrimary),
                   ),
-                  const SizedBox(height: ZplaySpacing.s12),
-                  SizedBox(
-                    height: titleBlock,
-                    child: Text(
-                      collection.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: ZplayType.subtitle
-                          .copyWith(weight: FontWeight.w700)
-                          .toStyle(color: tokens.textPrimary),
-                    ),
+                ),
+                const SizedBox(height: ZplaySpacing.s4),
+                SizedBox(
+                  height: metaBlock,
+                  child: Text(
+                    collection.subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ZplayType.caption.toStyle(color: tokens.textMuted),
                   ),
-                  const SizedBox(height: ZplaySpacing.s4),
-                  SizedBox(
-                    height: metaBlock,
-                    child: Text(
-                      collection.subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: ZplayType.caption.toStyle(color: tokens.textMuted),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

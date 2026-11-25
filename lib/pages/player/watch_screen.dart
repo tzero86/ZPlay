@@ -1674,48 +1674,44 @@ class _WatchScreenState extends State<WatchScreen>
           _selectedTypeFilter = typeKey;
         });
       },
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.smAll,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
+      builder: (context, state) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? activeColor.withValues(alpha: 0.25)
+              : context.tokens.surface,
+          borderRadius: ZplayRadius.smAll,
+          border: Border.all(
             color: isSelected
-                ? activeColor.withValues(alpha: 0.25)
-                : context.tokens.surface,
-            borderRadius: ZplayRadius.smAll,
-            border: Border.all(
-              color: isSelected
-                  ? activeColor
-                  : context.tokens.textPrimary.withValues(
-                      alpha: ZplayOpacity.borderMedium,
-                    ),
-              width: isSelected ? 1.5 : 1.0,
+                ? activeColor
+                : context.tokens.textPrimary.withValues(
+                    alpha: ZplayOpacity.borderMedium,
+                  ),
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: isSelected ? activeColor : context.tokens.textEmphasis,
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: isSelected ? activeColor : context.tokens.textEmphasis,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: ZplayType.caption
-                    .copyWith(
-                      weight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    )
-                    .toStyle(
-                      color: isSelected
-                          ? context.tokens.textPrimary
-                          : context.tokens.textEmphasis,
-                    ),
-              ),
-            ],
-          ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: ZplayType.caption
+                  .copyWith(
+                    weight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  )
+                  .toStyle(
+                    color: isSelected
+                        ? context.tokens.textPrimary
+                        : context.tokens.textEmphasis,
+                  ),
+            ),
+          ],
         ),
       ),
     );
@@ -2657,109 +2653,105 @@ class _SourceCardState extends State<_SourceCard> {
           // remote is on the button inside, the button's ring is the indicator
           // and this one stands down. The wash stays on `highlighted`, so the row
           // the action belongs to still reads as the active row.
-          return CardFocusRing(
-            focused: false,
-            radius: ZplayRadius.smAll,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: lit
+                  ? context.tokens.surfaceRaised.withValues(alpha: 0.9)
+                  : context.tokens.surface.withValues(alpha: 0.7),
+              borderRadius: ZplayRadius.smAll,
+              border: Border.all(
                 color: lit
-                    ? context.tokens.surfaceRaised.withValues(alpha: 0.9)
-                    : context.tokens.surface.withValues(alpha: 0.7),
-                borderRadius: ZplayRadius.smAll,
-                border: Border.all(
-                  color: lit
-                      ? context.tokens.accent.withValues(alpha: 0.3)
-                      : context.tokens.textPrimary.withValues(
-                          alpha: ZplayOpacity.borderSubtle,
-                        ),
-                ),
-                boxShadow: lit
-                    ? [
-                        BoxShadow(
-                          color: context.tokens.accent.withValues(
-                            alpha: ZplayOpacity.borderDefault,
-                          ),
-                          blurRadius: 16,
-                        ),
-                      ]
-                    : [],
+                    ? context.tokens.accent.withValues(alpha: 0.3)
+                    : context.tokens.textPrimary.withValues(
+                        alpha: ZplayOpacity.borderSubtle,
+                      ),
               ),
-              child: Row(
-                children: [
-                  // Addon icon
-                  _AddonSourceIcon(addonName: s.addonName),
-                  const SizedBox(width: ZplaySpacing.s12),
-                  // Info
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+              boxShadow: lit
+                  ? [
+                      BoxShadow(
+                        color: context.tokens.accent.withValues(
+                          alpha: ZplayOpacity.borderDefault,
+                        ),
+                        blurRadius: 16,
+                      ),
+                    ]
+                  : [],
+            ),
+            child: Row(
+              children: [
+                // Addon icon
+                _AddonSourceIcon(addonName: s.addonName),
+                const SizedBox(width: ZplaySpacing.s12),
+                // Info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        // One rule for this label, shared with the player's
+                        // top bar, so the row and the badge over the video
+                        // cannot name the same stream differently.
+                        s.providerLabel,
+                        style: ZplayType.label
+                            .copyWith(weight: FontWeight.w600)
+                            .toStyle(color: context.tokens.textPrimary),
+                      ),
+                      if (s.title != null && s.title!.isNotEmpty) ...[
+                        const SizedBox(height: ZplaySpacing.s4),
                         Text(
-                          // One rule for this label, shared with the player's
-                          // top bar, so the row and the badge over the video
-                          // cannot name the same stream differently.
-                          s.providerLabel,
-                          style: ZplayType.label
-                              .copyWith(weight: FontWeight.w600)
-                              .toStyle(color: context.tokens.textPrimary),
+                          s.title!,
+                          style: ZplayType.bodySmall.toStyle(
+                            color: context.tokens.textMuted,
+                          ),
                         ),
-                        if (s.title != null && s.title!.isNotEmpty) ...[
-                          const SizedBox(height: ZplaySpacing.s4),
-                          Text(
-                            s.title!,
-                            style: ZplayType.bodySmall.toStyle(
-                              color: context.tokens.textMuted,
-                            ),
-                          ),
-                        ],
-                        if (s.description != null &&
-                            s.description!.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            s.description!,
-                            maxLines: 4,
-                            overflow: TextOverflow.ellipsis,
-                            style: ZplayType.bodySmall
-                                .copyWith(height: 1.3)
-                                .toStyle(color: context.tokens.textSecondary),
-                          ),
-                        ],
-                        if (badges.isNotEmpty) ...[
-                          const SizedBox(height: ZplaySpacing.s8),
-                          Wrap(spacing: 4, runSpacing: 4, children: badges),
-                        ],
                       ],
-                    ),
+                      if (s.description != null &&
+                          s.description!.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          s.description!,
+                          maxLines: 4,
+                          overflow: TextOverflow.ellipsis,
+                          style: ZplayType.bodySmall
+                              .copyWith(height: 1.3)
+                              .toStyle(color: context.tokens.textSecondary),
+                        ),
+                      ],
+                      if (badges.isNotEmpty) ...[
+                        const SizedBox(height: ZplaySpacing.s8),
+                        Wrap(spacing: 4, runSpacing: 4, children: badges),
+                      ],
+                    ],
                   ),
+                ),
+                const SizedBox(width: ZplaySpacing.s8),
+                if (s.isMagnet && s.magnetUrl != null) ...[
+                  _CopyMagnetButton(magnetUrl: s.magnetUrl!),
                   const SizedBox(width: ZplaySpacing.s8),
-                  if (s.isMagnet && s.magnetUrl != null) ...[
-                    _CopyMagnetButton(magnetUrl: s.magnetUrl!),
-                    const SizedBox(width: ZplaySpacing.s8),
-                  ],
-                  // Play chevron
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: lit
-                          ? context.tokens.accent.withValues(alpha: 0.2)
-                          : context.tokens.textPrimary.withValues(
-                              alpha: ZplayOpacity.borderSubtle,
-                            ),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.play_arrow_rounded,
-                      color: lit
-                          ? context.tokens.accent
-                          : context.tokens.textMuted,
-                      size: 20,
-                    ),
-                  ),
                 ],
-              ),
+                // Play chevron
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: lit
+                        ? context.tokens.accent.withValues(alpha: 0.2)
+                        : context.tokens.textPrimary.withValues(
+                            alpha: ZplayOpacity.borderSubtle,
+                          ),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.play_arrow_rounded,
+                    color: lit
+                        ? context.tokens.accent
+                        : context.tokens.textMuted,
+                    size: 20,
+                  ),
+                ),
+              ],
             ),
           );
         },
@@ -3001,57 +2993,52 @@ class _CopyMagnetButtonState extends State<_CopyMagnetButton> {
   Widget build(BuildContext context) {
     return FocusableCard(
       onTap: _copy,
-      builder: (context, _) => CardFocusRing(
-        focused: false,
-        // The button is a circle, so the ring has to be one too.
-        radius: ZplayRadius.fullAll,
-        child: ExcludeFocus(
-          child: MouseRegion(
-            onEnter: (_) => setState(() => _hovered = true),
-            onExit: (_) => setState(() => _hovered = false),
-            child: Tooltip(
-              message: _copied ? 'Copied!' : 'Copy Magnet Link',
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: _copy,
-                  borderRadius: ZplayRadius.mdAll,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
+      builder: (context, _) => ExcludeFocus(
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: Tooltip(
+            message: _copied ? 'Copied!' : 'Copy Magnet Link',
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _copy,
+                borderRadius: ZplayRadius.mdAll,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: _copied
+                        ? context.tokens.success.withValues(alpha: 0.2)
+                        : (_hovered
+                              ? context.tokens.info.withValues(alpha: 0.18)
+                              : context.tokens.textPrimary.withValues(
+                                  alpha: ZplayOpacity.borderSubtle,
+                                )),
+                    shape: BoxShape.circle,
+                    border: Border.all(
                       color: _copied
-                          ? context.tokens.success.withValues(alpha: 0.2)
+                          ? context.tokens.success.withValues(alpha: 0.5)
                           : (_hovered
-                                ? context.tokens.info.withValues(alpha: 0.18)
+                                ? context.tokens.info.withValues(alpha: 0.4)
                                 : context.tokens.textPrimary.withValues(
-                                    alpha: ZplayOpacity.borderSubtle,
+                                    alpha: ZplayOpacity.borderDefault,
                                   )),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _copied
-                            ? context.tokens.success.withValues(alpha: 0.5)
-                            : (_hovered
-                                  ? context.tokens.info.withValues(alpha: 0.4)
-                                  : context.tokens.textPrimary.withValues(
-                                      alpha: ZplayOpacity.borderDefault,
-                                    )),
-                        width: 1,
-                      ),
+                      width: 1,
                     ),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 200),
-                      child: Icon(
-                        _copied ? Icons.check_rounded : Icons.link_rounded,
-                        key: ValueKey(_copied),
-                        color: _copied
-                            ? context.tokens.success
-                            : (_hovered
-                                  ? context.tokens.info
-                                  : context.tokens.textSecondary),
-                        size: 18,
-                      ),
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      _copied ? Icons.check_rounded : Icons.link_rounded,
+                      key: ValueKey(_copied),
+                      color: _copied
+                          ? context.tokens.success
+                          : (_hovered
+                                ? context.tokens.info
+                                : context.tokens.textSecondary),
+                      size: 18,
                     ),
                   ),
                 ),

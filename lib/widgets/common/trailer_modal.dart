@@ -536,26 +536,22 @@ class _CloseButton extends StatelessWidget {
       label: 'Close trailer',
       child: FocusableCard(
         onTap: onPressed,
-        builder: (context, state) => CardFocusRing(
-          focused: state.focused,
-          radius: ZplayRadius.smAll,
-          child: Container(
-            width: size,
-            height: size,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: state.highlighted
-                  ? tokens.surfaceRaised
-                  : Colors.transparent,
-              borderRadius: ZplayRadius.smAll,
-            ),
-            child: Icon(
-              Icons.close_rounded,
-              size: 20,
-              color: state.highlighted
-                  ? tokens.textPrimary
-                  : tokens.textSecondary,
-            ),
+        builder: (context, state) => Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: state.highlighted
+                ? tokens.surfaceRaised
+                : Colors.transparent,
+            borderRadius: ZplayRadius.smAll,
+          ),
+          child: Icon(
+            Icons.close_rounded,
+            size: 20,
+            color: state.highlighted
+                ? tokens.textPrimary
+                : tokens.textSecondary,
           ),
         ),
       ),

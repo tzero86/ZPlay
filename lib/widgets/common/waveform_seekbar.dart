@@ -252,11 +252,7 @@ class _WaveformSeekbarState extends State<WaveformSeekbar>
           setState(() => _seekbarFocused = has);
         }
       },
-      child: CardFocusRing(
-        focused: _seekbarFocused,
-        radius: ZplayRadius.smAll,
-        child: bar,
-      ),
+      child: bar,
     );
   }
 

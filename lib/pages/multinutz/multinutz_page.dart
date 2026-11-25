@@ -1027,28 +1027,24 @@ final gridContent = _fullscreenIndex != null
             Positioned.fill(
               child: FocusableCard(
                 onTap: () => _showChannelPicker(cell.index),
-                builder: (context, state) => CardFocusRing(
-                  focused: state.focused,
-                  radius: ZplayRadius.mdAll,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.add_rounded,
-                        color: state.highlighted
-                            ? tokens.textPrimary
-                            : tokens.textSecondary,
-                        size: 28,
-                      ),
-                      const SizedBox(height: ZplaySpacing.s8),
-                      Text(
-                        'Add Live Stream Feed',
-                        style: ZplayType.bodySmall
-                            .copyWith(weight: FontWeight.w700)
-                            .toStyle(color: tokens.textSecondary),
-                      ),
-                    ],
-                  ),
+                builder: (context, state) => Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.add_rounded,
+                      color: state.highlighted
+                          ? tokens.textPrimary
+                          : tokens.textSecondary,
+                      size: 28,
+                    ),
+                    const SizedBox(height: ZplaySpacing.s8),
+                    Text(
+                      'Add Live Stream Feed',
+                      style: ZplayType.bodySmall
+                          .copyWith(weight: FontWeight.w700)
+                          .toStyle(color: tokens.textSecondary),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1163,20 +1159,16 @@ final gridContent = _fullscreenIndex != null
     return FocusableCard(
       onTap: onTap,
       cursor: SystemMouseCursors.click,
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.smAll,
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            // HUD button over live video: the black scrim stays. No border -
-            // the focus ring is the only indicator this control carries.
-            color: Colors.black.withValues(alpha: 0.7),
-            borderRadius: ZplayRadius.smAll,
-          ),
-          child: Icon(icon, color: color ?? tokens.textEmphasis, size: 20),
+      builder: (context, state) => Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          // HUD button over live video: the black scrim stays. No border -
+          // the focus ring is the only indicator this control carries.
+          color: Colors.black.withValues(alpha: 0.7),
+          borderRadius: ZplayRadius.smAll,
         ),
+        child: Icon(icon, color: color ?? tokens.textEmphasis, size: 20),
       ),
     );
   }
@@ -1330,25 +1322,21 @@ final gridContent = _fullscreenIndex != null
       message: tooltip,
       child: FocusableCard(
         onTap: onTap,
-        builder: (context, state) => CardFocusRing(
-          focused: state.focused,
-          radius: ZplayRadius.smAll,
-          child: AnimatedContainer(
-            duration: ZplayMotion.fast,
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              // Over live video, so the control keeps a scrim to stay visible;
-              // selection is the accent and nothing else. No border, no glow -
-              // the ring is the only focus marker.
-              color: isSelected ? tokens.accent : PillButton.scrim(tokens),
-              borderRadius: ZplayRadius.smAll,
-            ),
-            child: Icon(
-              icon,
-              color: isSelected ? tokens.onAccent : tokens.textEmphasis,
-              size: 20,
-            ),
+        builder: (context, state) => AnimatedContainer(
+          duration: ZplayMotion.fast,
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            // Over live video, so the control keeps a scrim to stay visible;
+            // selection is the accent and nothing else. No border, no glow -
+            // the ring is the only focus marker.
+            color: isSelected ? tokens.accent : PillButton.scrim(tokens),
+            borderRadius: ZplayRadius.smAll,
+          ),
+          child: Icon(
+            icon,
+            color: isSelected ? tokens.onAccent : tokens.textEmphasis,
+            size: 20,
           ),
         ),
       ),

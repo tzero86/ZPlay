@@ -91,45 +91,41 @@ class SectionHeader extends StatelessWidget {
           if (onSeeAll != null)
             FocusableCard(
               onTap: onSeeAll,
-              builder: (context, state) => CardFocusRing(
-                focused: state.focused,
-                radius: _actionRadius,
-                child: AnimatedContainer(
-                  duration: ZplayMotion.fast,
-                  curve: ZplayMotion.standard,
-                  constraints: const BoxConstraints(minHeight: 44),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: ZplaySpacing.s12,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: _actionRadius,
-                    color: state.highlighted
-                        ? tokens.accent.withValues(
-                            alpha: ZplayOpacity.borderStrong,
-                          )
-                        : Colors.transparent,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'See All',
-                        style: ZplayType.label.toStyle(
-                          color: state.highlighted
-                              ? tokens.accent
-                              : tokens.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(width: ZplaySpacing.s2),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
+              builder: (context, state) => AnimatedContainer(
+                duration: ZplayMotion.fast,
+                curve: ZplayMotion.standard,
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ZplaySpacing.s12,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: _actionRadius,
+                  color: state.highlighted
+                      ? tokens.accent.withValues(
+                          alpha: ZplayOpacity.borderStrong,
+                        )
+                      : Colors.transparent,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'See All',
+                      style: ZplayType.label.toStyle(
                         color: state.highlighted
                             ? tokens.accent
                             : tokens.textSecondary,
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: ZplaySpacing.s2),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: state.highlighted
+                          ? tokens.accent
+                          : tokens.textSecondary,
+                    ),
+                  ],
                 ),
               ),
             ),

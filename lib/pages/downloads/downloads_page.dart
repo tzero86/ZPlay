@@ -327,208 +327,204 @@ class _DownloadsPageState extends State<DownloadsPage> {
     return FocusableCard(
       onTap: primaryAction,
       enabled: primaryAction != null,
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.mdAll,
-        child: AnimatedContainer(
-          duration: ZplayMotion.fast,
-          curve: ZplayMotion.standard,
-          padding: const EdgeInsets.all(ZplaySpacing.s12),
-          decoration: BoxDecoration(
-            color: state.highlighted
-                ? tokens.surfaceRaised.withValues(alpha: ZplayOpacity.overlayHover)
-                : Colors.transparent,
-            borderRadius: ZplayRadius.mdAll,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Thumbnail
-                  ClipRRect(
-                    borderRadius: ZplayRadius.smAll,
-                    child: Container(
-                      width: 50,
-                      height: 70,
-                      color: tokens.surface,
-                      child: task.posterUrl != null && task.posterUrl!.isNotEmpty
-                          ? CachedNetworkImage(
-                              imageUrl: task.posterUrl!,
-                              cacheManager: AppImageCache.manager,
-                              fit: BoxFit.cover,
-                              errorWidget: (_, __, ___) => Icon(
-                                Icons.movie_rounded,
-                                color: tokens.textDisabled,
-                              ))
-                          : Icon(
+      builder: (context, state) => AnimatedContainer(
+        duration: ZplayMotion.fast,
+        curve: ZplayMotion.standard,
+        padding: const EdgeInsets.all(ZplaySpacing.s12),
+        decoration: BoxDecoration(
+          color: state.highlighted
+              ? tokens.surfaceRaised.withValues(alpha: ZplayOpacity.overlayHover)
+              : Colors.transparent,
+          borderRadius: ZplayRadius.mdAll,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Thumbnail
+                ClipRRect(
+                  borderRadius: ZplayRadius.smAll,
+                  child: Container(
+                    width: 50,
+                    height: 70,
+                    color: tokens.surface,
+                    child: task.posterUrl != null && task.posterUrl!.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: task.posterUrl!,
+                            cacheManager: AppImageCache.manager,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, __, ___) => Icon(
                               Icons.movie_rounded,
                               color: tokens.textDisabled,
-                            ),
-                    ),
-                  ),
-
-                  const SizedBox(width: ZplaySpacing.s12),
-
-                  // Title & Engine Info
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          task.title,
-                          style: ZplayType.subtitle.toStyle(
-                            color: tokens.textPrimary,
+                            ))
+                        : Icon(
+                            Icons.movie_rounded,
+                            color: tokens.textDisabled,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: ZplaySpacing.s4),
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: ZplaySpacing.s4,
-                                vertical: ZplaySpacing.s2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: palette.primaryColor.withValues(alpha: 0.15),
-                                borderRadius: ZplayRadius.xsAll,
-                              ),
-                              child: Text(
-                                task.sourceType == DownloadSourceType.p2p
-                                    ? 'P2P Torrent'
-                                    : (task.sourceType == DownloadSourceType.debrid ? 'Cloud Debrid' : 'Direct HTTP'),
-                                style: ZplayType.caption.toStyle(
-                                  color: palette.primaryColor,
-                                ),
-                              ),
-                            ),
-                            if (task.peers > 0) ...[
-                              const SizedBox(width: ZplaySpacing.s8),
-                              Text(
-                                '${task.peers} peers',
-                                style: ZplayType.caption.toStyle(
-                                  color: tokens.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: ZplaySpacing.s4),
-                        Text(
-                          isFailed
-                              ? 'Failed: ${task.error ?? "Unknown error"}'
-                              : isPaused
-                                  ? 'Paused (${(progress * 100).toStringAsFixed(1)}%)'
-                                  : '${(progress * 100).toStringAsFixed(1)}% • ${task.speedLabel} • ETA: ${task.etaLabel}',
-                          style: ZplayType.bodySmall.toStyle(
-                            color: isFailed
-                                ? tokens.danger
-                                : (isPaused ? tokens.warning : tokens.textEmphasis),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
+                ),
 
-                  // Actions
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                const SizedBox(width: ZplaySpacing.s12),
+
+                // Title & Engine Info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (isDownloading)
-                        IconButton(
-                          icon: Icon(
-                            Icons.pause_circle_rounded,
-                            color: tokens.warning,
-                            size: 26,
-                          ),
-                          tooltip: 'Pause',
-                          onPressed: () => DownloadService.instance.pauseDownload(task.id),
-                        )
-                      else if (isPaused)
-                        IconButton(
-                          icon: Icon(Icons.play_circle_fill_rounded, color: palette.primaryColor, size: 26),
-                          tooltip: 'Resume',
-                          onPressed: () => DownloadService.instance.resumeDownload(task.id),
-                        )
-                      else if (isFailed)
-                        IconButton(
-                          icon: Icon(
-                            Icons.replay_rounded,
-                            color: tokens.warning,
-                            size: 26,
-                          ),
-                          tooltip: 'Retry / Reconnect',
-                          onPressed: () => DownloadService.instance.resumeDownload(task.id),
+                      Text(
+                        task.title,
+                        style: ZplayType.subtitle.toStyle(
+                          color: tokens.textPrimary,
                         ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.folder_open_rounded,
-                          color: tokens.textSecondary,
-                          size: 22,
-                        ),
-                        tooltip: 'Open Folder Location',
-                        onPressed: () async {
-                          final opened = await OpenFileLocationHelper.openLocation(task.targetFilePath);
-                          if (!opened && context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Folder: ${File(task.targetFilePath).parent.path}')),
-                            );
-                          }
-                        },
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.close_rounded,
-                          color: tokens.textMuted,
-                          size: 22,
+                      const SizedBox(height: ZplaySpacing.s4),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: ZplaySpacing.s4,
+                              vertical: ZplaySpacing.s2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.primaryColor.withValues(alpha: 0.15),
+                              borderRadius: ZplayRadius.xsAll,
+                            ),
+                            child: Text(
+                              task.sourceType == DownloadSourceType.p2p
+                                  ? 'P2P Torrent'
+                                  : (task.sourceType == DownloadSourceType.debrid ? 'Cloud Debrid' : 'Direct HTTP'),
+                              style: ZplayType.caption.toStyle(
+                                color: palette.primaryColor,
+                              ),
+                            ),
+                          ),
+                          if (task.peers > 0) ...[
+                            const SizedBox(width: ZplaySpacing.s8),
+                            Text(
+                              '${task.peers} peers',
+                              style: ZplayType.caption.toStyle(
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: ZplaySpacing.s4),
+                      Text(
+                        isFailed
+                            ? 'Failed: ${task.error ?? "Unknown error"}'
+                            : isPaused
+                                ? 'Paused (${(progress * 100).toStringAsFixed(1)}%)'
+                                : '${(progress * 100).toStringAsFixed(1)}% • ${task.speedLabel} • ETA: ${task.etaLabel}',
+                        style: ZplayType.bodySmall.toStyle(
+                          color: isFailed
+                              ? tokens.danger
+                              : (isPaused ? tokens.warning : tokens.textEmphasis),
                         ),
-                        tooltip: 'Cancel',
-                        onPressed: () => _confirmDelete(task),
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
 
-              const SizedBox(height: ZplaySpacing.s12),
+                // Actions
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isDownloading)
+                      IconButton(
+                        icon: Icon(
+                          Icons.pause_circle_rounded,
+                          color: tokens.warning,
+                          size: 26,
+                        ),
+                        tooltip: 'Pause',
+                        onPressed: () => DownloadService.instance.pauseDownload(task.id),
+                      )
+                    else if (isPaused)
+                      IconButton(
+                        icon: Icon(Icons.play_circle_fill_rounded, color: palette.primaryColor, size: 26),
+                        tooltip: 'Resume',
+                        onPressed: () => DownloadService.instance.resumeDownload(task.id),
+                      )
+                    else if (isFailed)
+                      IconButton(
+                        icon: Icon(
+                          Icons.replay_rounded,
+                          color: tokens.warning,
+                          size: 26,
+                        ),
+                        tooltip: 'Retry / Reconnect',
+                        onPressed: () => DownloadService.instance.resumeDownload(task.id),
+                      ),
+                    IconButton(
+                      icon: Icon(
+                        Icons.folder_open_rounded,
+                        color: tokens.textSecondary,
+                        size: 22,
+                      ),
+                      tooltip: 'Open Folder Location',
+                      onPressed: () async {
+                        final opened = await OpenFileLocationHelper.openLocation(task.targetFilePath);
+                        if (!opened && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Folder: ${File(task.targetFilePath).parent.path}')),
+                          );
+                        }
+                      },
+                    ),
+                    IconButton(
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: tokens.textMuted,
+                        size: 22,
+                      ),
+                      tooltip: 'Cancel',
+                      onPressed: () => _confirmDelete(task),
+                    ),
+                  ],
+                ),
+              ],
+            ),
 
-              // Progress Bar
-              ClipRRect(
-                borderRadius: ZplayRadius.xsAll,
-                child: LinearProgressIndicator(
-                  value: progress > 0 ? progress : null,
-                  minHeight: 5,
-                  backgroundColor: tokens.borderDefault,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    isFailed
-                        ? tokens.danger
-                        : (isPaused ? tokens.warning : palette.primaryColor),
-                  ),
+            const SizedBox(height: ZplaySpacing.s12),
+
+            // Progress Bar
+            ClipRRect(
+              borderRadius: ZplayRadius.xsAll,
+              child: LinearProgressIndicator(
+                value: progress > 0 ? progress : null,
+                minHeight: 5,
+                backgroundColor: tokens.borderDefault,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  isFailed
+                      ? tokens.danger
+                      : (isPaused ? tokens.warning : palette.primaryColor),
                 ),
               ),
-              const SizedBox(height: ZplaySpacing.s4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    task.sizeLabel,
-                    style: ZplayType.caption.toStyle(
-                      color: tokens.textSecondary,
-                    ),
+            ),
+            const SizedBox(height: ZplaySpacing.s4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  task.sizeLabel,
+                  style: ZplayType.caption.toStyle(
+                    color: tokens.textSecondary,
                   ),
-                  Text(
-                    '${(progress * 100).toStringAsFixed(1)}%',
-                    style: ZplayType.caption.toStyle(
-                      color: tokens.textSecondary,
-                    ),
+                ),
+                Text(
+                  '${(progress * 100).toStringAsFixed(1)}%',
+                  style: ZplayType.caption.toStyle(
+                    color: tokens.textSecondary,
                   ),
-                ],
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -590,200 +586,196 @@ class _DownloadsPageState extends State<DownloadsPage> {
       // The whole tile plays: the poster is the control and the centred play
       // glyph inside it is that control's visual, not a second focus stop.
       onTap: () => _playDownloadedMedia(task),
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.mdAll,
-        child: AnimatedContainer(
-          duration: ZplayMotion.fast,
-          curve: ZplayMotion.standard,
-          decoration: BoxDecoration(
-            color: state.highlighted
-                ? tokens.surfaceRaised.withValues(alpha: ZplayOpacity.overlayHover)
-                : Colors.transparent,
-            borderRadius: ZplayRadius.mdAll,
-          ),
-          child: ClipRRect(
-            borderRadius: ZplayRadius.mdAll,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Poster / Backdrop Thumbnail with Play Trigger
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Container(
-                        color: tokens.surface,
-                        child: task.posterUrl != null && task.posterUrl!.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: task.posterUrl!,
-                                cacheManager: AppImageCache.manager,
-                                fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) => Center(
-                                  child: Icon(
-                                    Icons.movie_rounded,
-                                    color: tokens.textDisabled,
-                                    size: 36,
-                                  ),
-                                ))
-                            : Center(
+      builder: (context, state) => AnimatedContainer(
+        duration: ZplayMotion.fast,
+        curve: ZplayMotion.standard,
+        decoration: BoxDecoration(
+          color: state.highlighted
+              ? tokens.surfaceRaised.withValues(alpha: ZplayOpacity.overlayHover)
+              : Colors.transparent,
+          borderRadius: ZplayRadius.mdAll,
+        ),
+        child: ClipRRect(
+          borderRadius: ZplayRadius.mdAll,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Poster / Backdrop Thumbnail with Play Trigger
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Container(
+                      color: tokens.surface,
+                      child: task.posterUrl != null && task.posterUrl!.isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: task.posterUrl!,
+                              cacheManager: AppImageCache.manager,
+                              fit: BoxFit.cover,
+                              errorWidget: (_, __, ___) => Center(
                                 child: Icon(
                                   Icons.movie_rounded,
                                   color: tokens.textDisabled,
                                   size: 36,
                                 ),
+                              ))
+                          : Center(
+                              child: Icon(
+                                Icons.movie_rounded,
+                                color: tokens.textDisabled,
+                                size: 36,
                               ),
-                      ),
-
-                      // Gradient
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                Colors.black.withValues(alpha: 0.7),
-                              ],
                             ),
+                    ),
+
+                    // Gradient
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              Colors.black.withValues(alpha: 0.7),
+                            ],
                           ),
                         ),
                       ),
+                    ),
 
-                      // Center Play Button - the tile's own activation is the
-                      // play action, so this is its visual, not a second stop.
-                      Center(
-                        child: Container(
-                          width: 44,
-                          height: 44,
+                    // Center Play Button - the tile's own activation is the
+                    // play action, so this is its visual, not a second stop.
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: palette.primaryColor,
+                        ),
+                        child: Icon(
+                          Icons.play_arrow_rounded,
+                          color: tokens.onAccent,
+                          size: 28,
+                        ),
+                      ),
+                    ),
+
+                    // Open Folder Location (Top-Left)
+                    Positioned(
+                      top: ZplaySpacing.s4,
+                      left: ZplaySpacing.s4,
+                      child: FocusableCard(
+                        onTap: () async {
+                          final opened = await OpenFileLocationHelper.openLocation(task.targetFilePath);
+                          if (!opened && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Path: ${task.targetFilePath}')),
+                            );
+                          }
+                        },
+                        builder: (context, state) => Container(
+                          padding: const EdgeInsets.all(ZplaySpacing.s4),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: palette.primaryColor,
+                            color: Colors.black.withValues(alpha: 0.7),
+                            border: Border.all(
+                              color: tokens.borderStrong,
+                              width: 0.8,
+                            ),
                           ),
                           child: Icon(
-                            Icons.play_arrow_rounded,
-                            color: tokens.onAccent,
-                            size: 28,
+                            Icons.folder_open_rounded,
+                            size: 14,
+                            color: tokens.textPrimary,
                           ),
                         ),
                       ),
+                    ),
 
-                      // Open Folder Location (Top-Left)
-                      Positioned(
-                        top: ZplaySpacing.s4,
-                        left: ZplaySpacing.s4,
-                        child: FocusableCard(
-                          onTap: () async {
-                            final opened = await OpenFileLocationHelper.openLocation(task.targetFilePath);
-                            if (!opened && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Path: ${task.targetFilePath}')),
-                              );
-                            }
-                          },
-                          builder: (context, state) => Container(
-                            padding: const EdgeInsets.all(ZplaySpacing.s4),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.black.withValues(alpha: 0.7),
-                              border: Border.all(
-                                color: tokens.borderStrong,
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.folder_open_rounded,
-                              size: 14,
-                              color: tokens.textPrimary,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // Delete Action (Top-Right)
-                      Positioned(
-                        top: ZplaySpacing.s4,
-                        right: ZplaySpacing.s4,
-                        child: FocusableCard(
-                          onTap: () => _confirmDelete(task),
-                          builder: (context, state) => Container(
-                            padding: const EdgeInsets.all(ZplaySpacing.s4),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.black.withValues(alpha: 0.7),
-                              border: Border.all(
-                                color: tokens.borderStrong,
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.delete_outline_rounded,
-                              size: 14,
-                              color: tokens.textPrimary,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // File size tag (Bottom-Right)
-                      Positioned(
-                        bottom: ZplaySpacing.s4,
-                        right: ZplaySpacing.s4,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: ZplaySpacing.s4,
-                            vertical: ZplaySpacing.s2,
-                          ),
+                    // Delete Action (Top-Right)
+                    Positioned(
+                      top: ZplaySpacing.s4,
+                      right: ZplaySpacing.s4,
+                      child: FocusableCard(
+                        onTap: () => _confirmDelete(task),
+                        builder: (context, state) => Container(
+                          padding: const EdgeInsets.all(ZplaySpacing.s4),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.75),
-                            borderRadius: ZplayRadius.xsAll,
-                          ),
-                          child: Text(
-                            DownloadTask.formatBytes(task.totalBytes),
-                            style: ZplayType.caption.toStyle(
-                              color: tokens.textPrimary,
+                            shape: BoxShape.circle,
+                            color: Colors.black.withValues(alpha: 0.7),
+                            border: Border.all(
+                              color: tokens.borderStrong,
+                              width: 0.8,
                             ),
                           ),
+                          child: Icon(
+                            Icons.delete_outline_rounded,
+                            size: 14,
+                            color: tokens.textPrimary,
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
+                    ),
 
-                // Metadata Row
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    ZplaySpacing.s8,
-                    ZplaySpacing.s8,
-                    ZplaySpacing.s8,
-                    ZplaySpacing.s8,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        task.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ZplayType.label.toStyle(
-                          color: tokens.textPrimary,
+                    // File size tag (Bottom-Right)
+                    Positioned(
+                      bottom: ZplaySpacing.s4,
+                      right: ZplaySpacing.s4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: ZplaySpacing.s4,
+                          vertical: ZplaySpacing.s2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.75),
+                          borderRadius: ZplayRadius.xsAll,
+                        ),
+                        child: Text(
+                          DownloadTask.formatBytes(task.totalBytes),
+                          style: ZplayType.caption.toStyle(
+                            color: tokens.textPrimary,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: ZplaySpacing.s2),
-                      Text(
-                        task.season != null && task.episode != null
-                            ? 'S${task.season}:E${task.episode} • Offline'
-                            : (task.year != null ? '${task.year} • Offline' : 'Offline Media'),
-                        style: ZplayType.caption.toStyle(
-                          color: tokens.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+
+              // Metadata Row
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  ZplaySpacing.s8,
+                  ZplaySpacing.s8,
+                  ZplaySpacing.s8,
+                  ZplaySpacing.s8,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      task.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ZplayType.label.toStyle(
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: ZplaySpacing.s2),
+                    Text(
+                      task.season != null && task.episode != null
+                          ? 'S${task.season}:E${task.episode} • Offline'
+                          : (task.year != null ? '${task.year} • Offline' : 'Offline Media'),
+                      style: ZplayType.caption.toStyle(
+                        color: tokens.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

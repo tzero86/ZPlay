@@ -1419,107 +1419,103 @@ class _ContinueListeningCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: CardFocusRing(
-                    focused: state.focused,
-                    radius: ZplayRadius.mdAll,
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Row(
-                        children: [
-                          // Book Cover Art
-                          SizedBox(
-                            width: 60,
-                            height: 90,
-                            child: Hero(
-                              tag: heroTag,
-                              child: ClipRRect(
-                                borderRadius: ZplayRadius.smAll,
-                                child: hasCover
-                                    ? CachedNetworkImage(
-                                        imageUrl: book.coverImage,
-                                        cacheManager: AppImageCache.manager,
-                                        fit: BoxFit.cover,
-                                        placeholder: (_, __) => Container(color: tokens.surface),
-                                        errorWidget: (_, __, ___) => Container(
-                                          color: tokens.surface,
-                                          child: Icon(
-                                            Icons.headphones_rounded,
-                                            color: tokens.textMuted,
-                                          ),
-                                        ))
-                                    : Container(
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Row(
+                      children: [
+                        // Book Cover Art
+                        SizedBox(
+                          width: 60,
+                          height: 90,
+                          child: Hero(
+                            tag: heroTag,
+                            child: ClipRRect(
+                              borderRadius: ZplayRadius.smAll,
+                              child: hasCover
+                                  ? CachedNetworkImage(
+                                      imageUrl: book.coverImage,
+                                      cacheManager: AppImageCache.manager,
+                                      fit: BoxFit.cover,
+                                      placeholder: (_, __) => Container(color: tokens.surface),
+                                      errorWidget: (_, __, ___) => Container(
                                         color: tokens.surface,
                                         child: Icon(
                                           Icons.headphones_rounded,
                                           color: tokens.textMuted,
                                         ),
+                                      ))
+                                  : Container(
+                                      color: tokens.surface,
+                                      child: Icon(
+                                        Icons.headphones_rounded,
+                                        color: tokens.textMuted,
                                       ),
+                                    ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+
+                        // Info & Progress
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                book.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: ZplayType.label
+                                    .copyWith(weight: FontWeight.w700)
+                                    .toStyle(color: tokens.textPrimary),
                               ),
-                            ),
+                              const SizedBox(height: ZplaySpacing.s4),
+                              Text(
+                                currentChapterTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: ZplayType.caption.toStyle(color: tokens.textSecondary),
+                              ),
+                              const SizedBox(height: ZplaySpacing.s8),
+                              // Progress bar
+                              ClipRRect(
+                                borderRadius: ZplayRadius.xsAll,
+                                child: LinearProgressIndicator(
+                                  value: percent,
+                                  minHeight: ZplaySpacing.s4,
+                                  backgroundColor: tokens.borderDefault,
+                                  valueColor: AlwaysStoppedAnimation<Color>(tokens.accent),
+                                ),
+                              ),
+                              const SizedBox(height: ZplaySpacing.s4),
+                              Text(
+                                '${(percent * 100).toInt()}% completed',
+                                style: ZplayType.caption
+                                    .copyWith(weight: FontWeight.w600)
+                                    .toStyle(color: tokens.accent),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 12),
+                        ),
+                        const SizedBox(width: 6),
 
-                          // Info & Progress
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  book.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: ZplayType.label
-                                      .copyWith(weight: FontWeight.w700)
-                                      .toStyle(color: tokens.textPrimary),
-                                ),
-                                const SizedBox(height: ZplaySpacing.s4),
-                                Text(
-                                  currentChapterTitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: ZplayType.caption.toStyle(color: tokens.textSecondary),
-                                ),
-                                const SizedBox(height: ZplaySpacing.s8),
-                                // Progress bar
-                                ClipRRect(
-                                  borderRadius: ZplayRadius.xsAll,
-                                  child: LinearProgressIndicator(
-                                    value: percent,
-                                    minHeight: ZplaySpacing.s4,
-                                    backgroundColor: tokens.borderDefault,
-                                    valueColor: AlwaysStoppedAnimation<Color>(tokens.accent),
-                                  ),
-                                ),
-                                const SizedBox(height: ZplaySpacing.s4),
-                                Text(
-                                  '${(percent * 100).toInt()}% completed',
-                                  style: ZplayType.caption
-                                      .copyWith(weight: FontWeight.w600)
-                                      .toStyle(color: tokens.accent),
-                                ),
-                              ],
-                            ),
+                        // Play Button Icon
+                        Container(
+                          padding: const EdgeInsets.all(ZplaySpacing.s8),
+                          decoration: BoxDecoration(
+                            color: state.highlighted
+                                ? tokens.accent
+                                : tokens.accentSubtle,
+                            shape: BoxShape.circle,
                           ),
-                          const SizedBox(width: 6),
-
-                          // Play Button Icon
-                          Container(
-                            padding: const EdgeInsets.all(ZplaySpacing.s8),
-                            decoration: BoxDecoration(
-                              color: state.highlighted
-                                  ? tokens.accent
-                                  : tokens.accentSubtle,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.play_arrow_rounded,
-                              color: state.highlighted ? tokens.onAccent : tokens.accent,
-                              size: 20,
-                            ),
+                          child: Icon(
+                            Icons.play_arrow_rounded,
+                            color: state.highlighted ? tokens.onAccent : tokens.accent,
+                            size: 20,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1539,20 +1535,16 @@ class _ContinueListeningCard extends StatelessWidget {
                 onTap: onDelete,
                 builder: (context, state) {
                   return Center(
-                    child: CardFocusRing(
-                      focused: state.focused,
-                      radius: ZplayRadius.fullAll,
-                      child: Container(
-                        padding: const EdgeInsets.all(ZplaySpacing.s4),
-                        decoration: BoxDecoration(
-                          color: state.highlighted ? tokens.danger : tokens.surfaceOverlay,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.close_rounded,
-                          color: tokens.textPrimary,
-                          size: 14,
-                        ),
+                    child: Container(
+                      padding: const EdgeInsets.all(ZplaySpacing.s4),
+                      decoration: BoxDecoration(
+                        color: state.highlighted ? tokens.danger : tokens.surfaceOverlay,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.close_rounded,
+                        color: tokens.textPrimary,
+                        size: 14,
                       ),
                     ),
                   );
@@ -1673,143 +1665,139 @@ class _AudiobookCard extends StatelessWidget {
           child: AnimatedContainer(
             duration: ZplayMotion.base,
             curve: ZplayMotion.standard,
-            child: CardFocusRing(
-              focused: state.focused,
-              radius: ZplayRadius.mdAll,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: tokens.surface,
-                  borderRadius: ZplayRadius.mdAll,
-                  boxShadow: [
-                    BoxShadow(
-                      // Hover may glow, and only while the user keeps
-                      // `cardHoverGlow` on. Focus draws the ring and nothing
-                      // else - no second edge, no glow, no depth change.
-                      color: state.hovered && cardHoverGlow
-                          ? tokens.accent.withValues(alpha: 0.35)
-                          : Colors.black.withValues(alpha: 0.4),
-                      blurRadius: state.hovered ? 16 : 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  // `stretch` for the same reason as the shelf cards: the ring's
-                  // stack loosens the constraints, and the card must stay the
-                  // size of the grid cell rather than of its widest child.
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Cover Image with Hero Transition
-                    Expanded(
-                      child: Hero(
-                        tag: heroTag,
-                        child: ClipRRect(
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(ZplayRadius.md),
-                          ),
-                          child: hasCover
-                              ? CachedNetworkImage(
-                                  imageUrl: book.coverImage,
-                                  cacheManager: AppImageCache.manager,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                  placeholder: (_, __) => Container(color: tokens.surface),
-                                  errorWidget: (_, __, ___) => Container(
-                                    color: tokens.surface,
-                                    child: Icon(
-                                      Icons.headphones_rounded,
-                                      size: 40,
-                                      color: tokens.textMuted,
-                                    ),
-                                  ))
-                              : Container(
+            child: Container(
+              decoration: BoxDecoration(
+                color: tokens.surface,
+                borderRadius: ZplayRadius.mdAll,
+                boxShadow: [
+                  BoxShadow(
+                    // Hover may glow, and only while the user keeps
+                    // `cardHoverGlow` on. Focus draws the ring and nothing
+                    // else - no second edge, no glow, no depth change.
+                    color: state.hovered && cardHoverGlow
+                        ? tokens.accent.withValues(alpha: 0.35)
+                        : Colors.black.withValues(alpha: 0.4),
+                    blurRadius: state.hovered ? 16 : 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                // `stretch` for the same reason as the shelf cards: the ring's
+                // stack loosens the constraints, and the card must stay the
+                // size of the grid cell rather than of its widest child.
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Cover Image with Hero Transition
+                  Expanded(
+                    child: Hero(
+                      tag: heroTag,
+                      child: ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(ZplayRadius.md),
+                        ),
+                        child: hasCover
+                            ? CachedNetworkImage(
+                                imageUrl: book.coverImage,
+                                cacheManager: AppImageCache.manager,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                                placeholder: (_, __) => Container(color: tokens.surface),
+                                errorWidget: (_, __, ___) => Container(
                                   color: tokens.surface,
-                                  child: Center(
-                                    child: Icon(
-                                      Icons.headphones_rounded,
-                                      size: 40,
-                                      color: tokens.textMuted,
-                                    ),
+                                  child: Icon(
+                                    Icons.headphones_rounded,
+                                    size: 40,
+                                    color: tokens.textMuted,
+                                  ),
+                                ))
+                            : Container(
+                                color: tokens.surface,
+                                child: Center(
+                                  child: Icon(
+                                    Icons.headphones_rounded,
+                                    size: 40,
+                                    color: tokens.textMuted,
                                   ),
                                 ),
+                              ),
+                      ),
+                    ),
+                  ),
+                  // Information
+                  Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          book.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: ZplayType.label
+                              .copyWith(weight: FontWeight.w700)
+                              .toStyle(color: tokens.textPrimary),
                         ),
-                      ),
-                    ),
-                    // Information
-                    Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            book.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: ZplayType.label
-                                .copyWith(weight: FontWeight.w700)
-                                .toStyle(color: tokens.textPrimary),
-                          ),
-                          // Narrator is not a field the scrapers fill, so the
-                          // subtitle carries the author when there is one and the
-                          // source otherwise.
-                          const SizedBox(height: ZplaySpacing.s2),
-                          Text(
-                            author.isNotEmpty ? author : book.source,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ZplayType.caption.toStyle(color: tokens.textSecondary),
-                          ),
-                          const SizedBox(height: ZplaySpacing.s4),
-                          Builder(
-                            builder: (context) {
-                              final isTorrent = book.source.toLowerCase().contains('audiobookbay');
-                              return Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: ZplaySpacing.s4,
-                                  vertical: ZplaySpacing.s2,
-                                ),
-                                decoration: BoxDecoration(
-                                  // No resting border: the fill carries the
-                                  // warning and the badge is a label, not a
-                                  // control.
-                                  color: isTorrent
-                                      ? tokens.warning.withValues(alpha: 0.25)
-                                      : tokens.accent.withValues(alpha: 0.2),
-                                  borderRadius: ZplayRadius.xsAll,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (isTorrent) ...[
-                                      Icon(
-                                        Icons.warning_amber_rounded,
-                                        color: tokens.warning,
-                                        size: 10,
-                                      ),
-                                      const SizedBox(width: 3),
-                                    ],
-                                    Flexible(
-                                      child: Text(
-                                        isTorrent ? 'AUDIOBOOKBAY' : book.source.toUpperCase(),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: ZplayType.overline
-                                            .copyWith(size: 9)
-                                            .toStyle(
-                                              color: isTorrent ? tokens.warning : tokens.accent,
-                                            ),
-                                      ),
+                        // Narrator is not a field the scrapers fill, so the
+                        // subtitle carries the author when there is one and the
+                        // source otherwise.
+                        const SizedBox(height: ZplaySpacing.s2),
+                        Text(
+                          author.isNotEmpty ? author : book.source,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ZplayType.caption.toStyle(color: tokens.textSecondary),
+                        ),
+                        const SizedBox(height: ZplaySpacing.s4),
+                        Builder(
+                          builder: (context) {
+                            final isTorrent = book.source.toLowerCase().contains('audiobookbay');
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: ZplaySpacing.s4,
+                                vertical: ZplaySpacing.s2,
+                              ),
+                              decoration: BoxDecoration(
+                                // No resting border: the fill carries the
+                                // warning and the badge is a label, not a
+                                // control.
+                                color: isTorrent
+                                    ? tokens.warning.withValues(alpha: 0.25)
+                                    : tokens.accent.withValues(alpha: 0.2),
+                                borderRadius: ZplayRadius.xsAll,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (isTorrent) ...[
+                                    Icon(
+                                      Icons.warning_amber_rounded,
+                                      color: tokens.warning,
+                                      size: 10,
                                     ),
+                                    const SizedBox(width: 3),
                                   ],
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
+                                  Flexible(
+                                    child: Text(
+                                      isTorrent ? 'AUDIOBOOKBAY' : book.source.toUpperCase(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: ZplayType.overline
+                                          .copyWith(size: 9)
+                                          .toStyle(
+                                            color: isTorrent ? tokens.warning : tokens.accent,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

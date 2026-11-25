@@ -250,11 +250,7 @@ class PillButton extends StatelessWidget {
         // it, so the ring costs the pill zero size. This is the same
         // [CardFocusRing] the rails use - a focused control that invented its
         // own ring would be the second indicator in the app.
-        return CardFocusRing(
-          focused: state.focused,
-          radius: _radius,
-          child: pill,
-        );
+        return pill;
       },
     );
   }

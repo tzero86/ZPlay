@@ -1623,13 +1623,7 @@ class _GlassAppBar extends StatelessWidget {
     Widget withRing(FocusNode node, Widget button) => AnimatedBuilder(
       animation: node,
       child: button,
-      builder: (context, child) => CardFocusRing(
-        focused: node.hasFocus,
-        // The top bar's own rows are pills at this size, and this row shares
-        // the band with them.
-        radius: ZplayRadius.fullAll,
-        child: child!,
-      ),
+      builder: (context, child) => child!,
     );
     Widget row() {
       return Row(

@@ -2273,53 +2273,49 @@ class _ChapterListItemTile extends StatelessWidget {
           return AnimatedScale(
             scale: scale,
             duration: const Duration(milliseconds: 150),
-            child: CardFocusRing(
-              focused: state.focused,
-              radius: BorderRadius.circular(12),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? context.tokens.accent.withValues(alpha: 0.22)
-                      : (state.highlighted
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : Colors.transparent),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      isSelected
-                          ? (isPlaying
-                                ? Icons.graphic_eq_rounded
-                                : Icons.pause_circle_filled_rounded)
-                          : Icons.play_circle_outline_rounded,
-                      color: isSelected
-                          ? context.tokens.accent
-                          : Colors.white54,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        chapter.title,
-                        style: TextStyle(
-                          color: isSelected ? Colors.white : Colors.white70,
-                          fontSize: 14,
-                          fontWeight: isSelected
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? context.tokens.accent.withValues(alpha: 0.22)
+                    : (state.highlighted
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : Colors.transparent),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    isSelected
+                        ? (isPlaying
+                              ? Icons.graphic_eq_rounded
+                              : Icons.pause_circle_filled_rounded)
+                        : Icons.play_circle_outline_rounded,
+                    color: isSelected
+                        ? context.tokens.accent
+                        : Colors.white54,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      chapter.title,
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : Colors.white70,
+                        fontSize: 14,
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           );

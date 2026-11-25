@@ -464,21 +464,17 @@ class _StallAction extends StatelessWidget {
     return FocusableCard(
       focusNode: focusNode,
       onTap: onPressed,
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.xsAll,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: ZplaySpacing.s12,
-            vertical: ZplaySpacing.s12,
-          ),
-          child: Text(
-            label,
-            style: ZplayType.subtitle.toStyle(
-              color: state.hovered || state.focused
-                  ? tokens.textPrimary
-                  : tokens.textSecondary,
-            ),
+      builder: (context, state) => Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: ZplaySpacing.s12,
+          vertical: ZplaySpacing.s12,
+        ),
+        child: Text(
+          label,
+          style: ZplayType.subtitle.toStyle(
+            color: state.hovered || state.focused
+                ? tokens.textPrimary
+                : tokens.textSecondary,
           ),
         ),
       ),

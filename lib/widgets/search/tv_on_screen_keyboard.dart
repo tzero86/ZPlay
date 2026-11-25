@@ -476,32 +476,28 @@ class _TvKey extends StatelessWidget {
     return FocusableCard(
       focusNode: focusNode,
       onTap: onTap,
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.smAll,
-        child: Container(
-          height: height,
-          decoration: BoxDecoration(
-            color: accent ? tokens.accent : tokens.surface,
-            borderRadius: ZplayRadius.smAll,
-            border: Border.fromBorderSide(
-              accent ? BorderSide.none : tokens.hairline,
-            ),
+      builder: (context, state) => Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: accent ? tokens.accent : tokens.surface,
+          borderRadius: ZplayRadius.smAll,
+          border: Border.fromBorderSide(
+            accent ? BorderSide.none : tokens.hairline,
           ),
-          alignment: Alignment.center,
-          child: icon != null
-              ? Icon(
-                  icon,
-                  size: 18,
-                  color: accent ? tokens.onAccent : tokens.textPrimary,
-                )
-              : Text(
-                  label,
-                  style:
-                      labelStyle ??
-                      ZplayType.subtitle.toStyle(color: tokens.textPrimary),
-                ),
         ),
+        alignment: Alignment.center,
+        child: icon != null
+            ? Icon(
+                icon,
+                size: 18,
+                color: accent ? tokens.onAccent : tokens.textPrimary,
+              )
+            : Text(
+                label,
+                style:
+                    labelStyle ??
+                    ZplayType.subtitle.toStyle(color: tokens.textPrimary),
+              ),
       ),
     );
   }

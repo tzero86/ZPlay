@@ -1248,122 +1248,118 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
 
                                 return FocusableCard(
                                   onTap: () => _switchSource(index),
-                                  builder: (context, state) => CardFocusRing(
-                                    focused: state.focused,
-                                    radius: ZplayRadius.smAll,
-                                    child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 120),
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: ZplaySpacing.s8),
-                                      decoration: BoxDecoration(
+                                  builder: (context, state) => AnimatedContainer(
+                                    duration: const Duration(milliseconds: 120),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: ZplaySpacing.s8),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.25)
+                                          : tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
+                                      borderRadius: ZplayRadius.smAll,
+                                      border: Border.all(
                                         color: isSelected
-                                            ? AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.25)
-                                            : tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-                                        borderRadius: ZplayRadius.smAll,
-                                        border: Border.all(
-                                          color: isSelected
-                                              ? AppThemeService.currentPalette.value.primaryColor
-                                              : tokens.borderDefault,
-                                          width: isSelected ? 1.4 : 1.0,
+                                            ? AppThemeService.currentPalette.value.primaryColor
+                                            : tokens.borderDefault,
+                                        width: isSelected ? 1.4 : 1.0,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        // Number
+                                        SizedBox(
+                                          width: 28,
+                                          child: Text(
+                                            numFormatted,
+                                            style: ZplayType.caption
+                                                .copyWith(weight: FontWeight.w700)
+                                                .toStyle(
+                                                  color: isSelected ? tokens.info : tokens.textDisabled,
+                                                ),
+                                          ),
                                         ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          // Number
-                                          SizedBox(
-                                            width: 28,
-                                            child: Text(
-                                              numFormatted,
-                                              style: ZplayType.caption
-                                                  .copyWith(weight: FontWeight.w700)
-                                                  .toStyle(
-                                                    color: isSelected ? tokens.info : tokens.textDisabled,
-                                                  ),
-                                            ),
-                                          ),
 
+                                        const SizedBox(width: 6),
+
+                                        // Icon / Logo
+                                        Container(
+                                          width: 38,
+                                          height: 28,
+                                          decoration: BoxDecoration(
+                                            color: tokens.bg,
+                                            borderRadius: ZplayRadius.xsAll,
+                                            border: Border.all(color: tokens.surfaceOverlay),
+                                          ),
+                                          child: hit.stream.icon.isNotEmpty
+                                              ? ClipRRect(
+                                                  borderRadius: ZplayRadius.xsAll,
+                                                  child: CachedNetworkImage(
+                                                    imageUrl: hit.stream.icon,
+                                                    cacheManager: AppImageCache.manager,
+                                                    fit: BoxFit.contain,
+                                                    memCacheWidth: 64,
+                                                    errorWidget: (_, _, _) => Icon(
+                                                      isLive ? Icons.live_tv_rounded : Icons.movie_rounded,
+                                                      color: tokens.textMuted,
+                                                      size: 16,
+                                                    )),
+                                                )
+                                              : Icon(
+                                                  isLive ? Icons.live_tv_rounded : Icons.movie_rounded,
+                                                  color: tokens.textMuted,
+                                                  size: 16,
+                                                ),
+                                        ),
+
+                                        const SizedBox(width: 10),
+
+                                        // Channel Title
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                hit.stream.name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: ZplayType.label
+                                                    .copyWith(
+                                                      weight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                                                    )
+                                                    .toStyle(
+                                                      color: isSelected ? tokens.textPrimary : tokens.textEmphasis,
+                                                    ),
+                                              ),
+                                              const SizedBox(height: ZplaySpacing.s2),
+                                              Text(
+                                                hit.portal.portal.username.isNotEmpty
+                                                    ? hit.portal.portal.username
+                                                    : hit.portal.name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: ZplayType.caption
+                                                    .copyWith(weight: FontWeight.w600)
+                                                    .toStyle(color: tokens.textMuted),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+
+                                        if (isSelected) ...[
                                           const SizedBox(width: 6),
-
-                                          // Icon / Logo
                                           Container(
-                                            width: 38,
-                                            height: 28,
+                                            padding: const EdgeInsets.all(ZplaySpacing.s4),
                                             decoration: BoxDecoration(
-                                              color: tokens.bg,
-                                              borderRadius: ZplayRadius.xsAll,
-                                              border: Border.all(color: tokens.surfaceOverlay),
+                                              color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.3),
+                                              shape: BoxShape.circle,
                                             ),
-                                            child: hit.stream.icon.isNotEmpty
-                                                ? ClipRRect(
-                                                    borderRadius: ZplayRadius.xsAll,
-                                                    child: CachedNetworkImage(
-                                                      imageUrl: hit.stream.icon,
-                                                      cacheManager: AppImageCache.manager,
-                                                      fit: BoxFit.contain,
-                                                      memCacheWidth: 64,
-                                                      errorWidget: (_, _, _) => Icon(
-                                                        isLive ? Icons.live_tv_rounded : Icons.movie_rounded,
-                                                        color: tokens.textMuted,
-                                                        size: 16,
-                                                      )),
-                                                  )
-                                                : Icon(
-                                                    isLive ? Icons.live_tv_rounded : Icons.movie_rounded,
-                                                    color: tokens.textMuted,
-                                                    size: 16,
-                                                  ),
-                                          ),
-
-                                          const SizedBox(width: 10),
-
-                                          // Channel Title
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  hit.stream.name,
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: ZplayType.label
-                                                      .copyWith(
-                                                        weight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                                      )
-                                                      .toStyle(
-                                                        color: isSelected ? tokens.textPrimary : tokens.textEmphasis,
-                                                      ),
-                                                ),
-                                                const SizedBox(height: ZplaySpacing.s2),
-                                                Text(
-                                                  hit.portal.portal.username.isNotEmpty
-                                                      ? hit.portal.portal.username
-                                                      : hit.portal.name,
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: ZplayType.caption
-                                                      .copyWith(weight: FontWeight.w600)
-                                                      .toStyle(color: tokens.textMuted),
-                                                ),
-                                              ],
+                                            child: Icon(
+                                              Icons.play_arrow_rounded,
+                                              color: tokens.info,
+                                              size: 16,
                                             ),
                                           ),
-
-                                          if (isSelected) ...[
-                                            const SizedBox(width: 6),
-                                            Container(
-                                              padding: const EdgeInsets.all(ZplaySpacing.s4),
-                                              decoration: BoxDecoration(
-                                                color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.3),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: Icon(
-                                                Icons.play_arrow_rounded,
-                                                color: tokens.info,
-                                                size: 16,
-                                              ),
-                                            ),
-                                          ],
                                         ],
-                                      ),
+                                      ],
                                     ),
                                   ),
                                 );

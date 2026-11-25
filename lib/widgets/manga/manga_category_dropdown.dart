@@ -187,92 +187,86 @@ class _MangaCategoryDropdownState extends State<MangaCategoryDropdown>
       child: FocusableCard(
         onTap: _toggleDropdown,
         builder: (context, state) {
-          return CardFocusRing(
-            // The chip had no ring at all: a remote could land on it and the
-            // only thing that moved was a hover wash, which a D-pad never fires.
-            focused: state.focused,
-            radius: ZplayRadius.mdAll,
-            child: AnimatedContainer(
-              duration: ZplayMotion.base,
-              curve: ZplayMotion.standard,
-              padding: const EdgeInsets.symmetric(
-                horizontal: ZplaySpacing.s12,
-                vertical: ZplaySpacing.s8,
-              ),
-              decoration: BoxDecoration(
-                // The fill says selection, nothing else. It was an 0.85
-                // near-black chip behind a 1-1.5 dp accent border with an
-                // accent bloom under it - the bordered box this page's language
-                // exists to remove.
-                color: isSelectedGenre || _isOpen
-                    ? tokens.accentSubtle
-                    : (state.highlighted
-                          ? tokens.borderStrong
-                          : tokens.borderDefault),
-                borderRadius: ZplayRadius.mdAll,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Category glyph badge. A swatch's fill is its own content,
-                  // so this container stays; the colours under it do not.
-                  Container(
-                    padding: const EdgeInsets.all(ZplaySpacing.s4),
-                    decoration: BoxDecoration(
-                      color: isSelectedGenre
-                          ? tokens.accentSubtle
-                          : tokens.borderSubtle,
-                      borderRadius: ZplayRadius.smAll,
-                    ),
-                    child: Icon(
-                      genreIcon,
-                      size: 15,
-                      color: isSelectedGenre
-                          ? tokens.accent
-                          : tokens.textPrimary,
-                    ),
+          return AnimatedContainer(
+            duration: ZplayMotion.base,
+            curve: ZplayMotion.standard,
+            padding: const EdgeInsets.symmetric(
+              horizontal: ZplaySpacing.s12,
+              vertical: ZplaySpacing.s8,
+            ),
+            decoration: BoxDecoration(
+              // The fill says selection, nothing else. It was an 0.85
+              // near-black chip behind a 1-1.5 dp accent border with an
+              // accent bloom under it - the bordered box this page's language
+              // exists to remove.
+              color: isSelectedGenre || _isOpen
+                  ? tokens.accentSubtle
+                  : (state.highlighted
+                        ? tokens.borderStrong
+                        : tokens.borderDefault),
+              borderRadius: ZplayRadius.mdAll,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Category glyph badge. A swatch's fill is its own content,
+                // so this container stays; the colours under it do not.
+                Container(
+                  padding: const EdgeInsets.all(ZplaySpacing.s4),
+                  decoration: BoxDecoration(
+                    color: isSelectedGenre
+                        ? tokens.accentSubtle
+                        : tokens.borderSubtle,
+                    borderRadius: ZplayRadius.smAll,
                   ),
-                  const SizedBox(width: ZplaySpacing.s8),
+                  child: Icon(
+                    genreIcon,
+                    size: 15,
+                    color: isSelectedGenre
+                        ? tokens.accent
+                        : tokens.textPrimary,
+                  ),
+                ),
+                const SizedBox(width: ZplaySpacing.s8),
 
-                  // Selected Category Text. Accent is the state signal for the
-                  // genre that is on; the rest is weight and brightness.
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 140),
-                    child: Text(
-                      widget.selectedGenre,
-                      overflow: TextOverflow.ellipsis,
-                      style:
-                          (isSelectedGenre
-                                  ? ZplayType.label.copyWith(
-                                      weight: FontWeight.w700,
-                                    )
-                                  : ZplayType.label)
-                              .toStyle(
-                                color: isSelectedGenre
-                                    ? tokens.accent
-                                    : (state.highlighted
-                                          ? tokens.textPrimary
-                                          : tokens.textEmphasis),
-                              ),
-                    ),
+                // Selected Category Text. Accent is the state signal for the
+                // genre that is on; the rest is weight and brightness.
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: Text(
+                    widget.selectedGenre,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        (isSelectedGenre
+                                ? ZplayType.label.copyWith(
+                                    weight: FontWeight.w700,
+                                  )
+                                : ZplayType.label)
+                            .toStyle(
+                              color: isSelectedGenre
+                                  ? tokens.accent
+                                  : (state.highlighted
+                                        ? tokens.textPrimary
+                                        : tokens.textEmphasis),
+                            ),
                   ),
-                  const SizedBox(width: ZplaySpacing.s4),
+                ),
+                const SizedBox(width: ZplaySpacing.s4),
 
-                  // Animated Rotating Chevron
-                  AnimatedRotation(
-                    turns: _isOpen ? 0.5 : 0.0,
-                    duration: ZplayMotion.base,
-                    curve: ZplayMotion.standard,
-                    child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 19,
-                      color: _isOpen || isSelectedGenre
-                          ? tokens.accent
-                          : tokens.textMuted,
-                    ),
+                // Animated Rotating Chevron
+                AnimatedRotation(
+                  turns: _isOpen ? 0.5 : 0.0,
+                  duration: ZplayMotion.base,
+                  curve: ZplayMotion.standard,
+                  child: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 19,
+                    color: _isOpen || isSelectedGenre
+                        ? tokens.accent
+                        : tokens.textMuted,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           );
         },
@@ -511,19 +505,15 @@ class _DropdownOverlayContentState extends State<_DropdownOverlayContent> {
                                           _filterController.clear();
                                           setState(() => _filterQuery = '');
                                         },
-                                        builder: (_, state) => CardFocusRing(
-                                          focused: state.focused,
-                                          radius: ZplayRadius.xsAll,
-                                          child: SizedBox(
-                                            width: 34,
-                                            height: 34,
-                                            child: Icon(
-                                              Icons.close_rounded,
-                                              size: 16,
-                                              color: state.highlighted
-                                                  ? tokens.textPrimary
-                                                  : tokens.textMuted,
-                                            ),
+                                        builder: (_, state) => SizedBox(
+                                          width: 34,
+                                          height: 34,
+                                          child: Icon(
+                                            Icons.close_rounded,
+                                            size: 16,
+                                            color: state.highlighted
+                                                ? tokens.textPrimary
+                                                : tokens.textMuted,
                                           ),
                                         ),
                                       )
@@ -665,57 +655,48 @@ class _CategoryItemTile extends StatelessWidget {
     return FocusableCard(
       onTap: onTap,
       builder: (context, state) {
-        return CardFocusRing(
-          // The tile had a 1.4 dp accent border and an accent glow of its own
-          // but no ring, so a remote landing on it moved nothing.
-          focused: state.focused,
-          radius: _radius,
-          // Every state here is paint-only: the fill and the glyph colour
-          // change, nothing else does, so neither hover nor selection can move
-          // the tile in the 2-column grid.
-          child: AnimatedContainer(
-            duration: ZplayMotion.fast,
-            curve: ZplayMotion.standard,
-            padding: const EdgeInsets.symmetric(
-              horizontal: ZplaySpacing.s12,
-              vertical: ZplaySpacing.s8,
-            ),
-            decoration: BoxDecoration(
-              // Selected is the accent's own surface blend; unselected is no
-              // fill at all, with the hover wash carrying the pointer case. The
-              // 6 dp accent dot that used to glow beside the label is gone with
-              // the border and the shadow: the fill and the accent glyph are
-              // what say selected, and a glow was the third thing saying it.
-              color: isSelected
-                  ? tokens.accentSubtle
-                  : (state.highlighted
-                        ? tokens.textPrimary.withValues(
-                            alpha: ZplayOpacity.overlayHover,
-                          )
-                        : Colors.transparent),
-              borderRadius: _radius,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 15,
-                  color: isSelected ? tokens.accent : tokens.textPrimary,
-                ),
-                const SizedBox(width: ZplaySpacing.s8),
-                Expanded(
-                  child: Text(
-                    genre,
-                    overflow: TextOverflow.ellipsis,
-                    // One weight in every state: the descriptor is the fill and
-                    // the accent, and a focus move should not restyle the label.
-                    style: ZplayType.label.toStyle(
-                      color: isSelected ? tokens.accent : tokens.textPrimary,
-                    ),
+        return AnimatedContainer(
+          duration: ZplayMotion.fast,
+          curve: ZplayMotion.standard,
+          padding: const EdgeInsets.symmetric(
+            horizontal: ZplaySpacing.s12,
+            vertical: ZplaySpacing.s8,
+          ),
+          decoration: BoxDecoration(
+            // Selected is the accent's own surface blend; unselected is no
+            // fill at all, with the hover wash carrying the pointer case. The
+            // 6 dp accent dot that used to glow beside the label is gone with
+            // the border and the shadow: the fill and the accent glyph are
+            // what say selected, and a glow was the third thing saying it.
+            color: isSelected
+                ? tokens.accentSubtle
+                : (state.highlighted
+                      ? tokens.textPrimary.withValues(
+                          alpha: ZplayOpacity.overlayHover,
+                        )
+                      : Colors.transparent),
+            borderRadius: _radius,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: isSelected ? tokens.accent : tokens.textPrimary,
+              ),
+              const SizedBox(width: ZplaySpacing.s8),
+              Expanded(
+                child: Text(
+                  genre,
+                  overflow: TextOverflow.ellipsis,
+                  // One weight in every state: the descriptor is the fill and
+                  // the accent, and a focus move should not restyle the label.
+                  style: ZplayType.label.toStyle(
+                    color: isSelected ? tokens.accent : tokens.textPrimary,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },

@@ -1163,56 +1163,52 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
 
         return FocusableCard(
           onTap: () => _playEpisode(epNum),
-          builder: (_, state) => CardFocusRing(
-            focused: state.focused,
-            radius: ZplayRadius.smAll,
-            child: AnimatedScale(
-              duration: ZplayMotion.fast,
-              curve: ZplayMotion.standard,
-              // The lift answers the pointer, not focus: on a television a
-              // D-pad press must not nudge the tile the user is aiming at.
-              scale: state.hovered ? 1.04 : 1.0,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                decoration: BoxDecoration(
+          builder: (_, state) => AnimatedScale(
+            duration: ZplayMotion.fast,
+            curve: ZplayMotion.standard,
+            // The lift answers the pointer, not focus: on a television a
+            // D-pad press must not nudge the tile the user is aiming at.
+            scale: state.hovered ? 1.04 : 1.0,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              decoration: BoxDecoration(
+                color: isHighlighted
+                    ? tokens.danger.withValues(alpha: 0.30)
+                    : isCurrent
+                        ? tokens.accent.withValues(alpha: 0.35)
+                        : (isWatched
+                            ? tokens.borderDefault
+                            : tokens.surface),
+                borderRadius: ZplayRadius.smAll,
+                border: Border.all(
                   color: isHighlighted
-                      ? tokens.danger.withValues(alpha: 0.30)
+                      ? tokens.danger
                       : isCurrent
-                          ? tokens.accent.withValues(alpha: 0.35)
+                          ? tokens.accent
                           : (isWatched
-                              ? tokens.borderDefault
-                              : tokens.surface),
-                  borderRadius: ZplayRadius.smAll,
-                  border: Border.all(
-                    color: isHighlighted
-                        ? tokens.danger
-                        : isCurrent
-                            ? tokens.accent
-                            : (isWatched
-                                ? tokens.textDisabled
-                                : tokens.borderDefault),
-                    width: (isCurrent || isHighlighted) ? 1.5 : 1,
-                  ),
+                              ? tokens.textDisabled
+                              : tokens.borderDefault),
+                  width: (isCurrent || isHighlighted) ? 1.5 : 1,
                 ),
-                child: Center(
-                  child: Text(
-                    '$epNum',
-                    style: ZplayType.label
-                        .copyWith(
-                          weight: (isCurrent || isHighlighted)
-                              ? FontWeight.w900
-                              : FontWeight.w700,
-                        )
-                        .toStyle(
-                          color: isHighlighted
-                              ? tokens.danger
-                              : isCurrent
-                                  ? tokens.accent
-                                  : (isWatched
-                                        ? tokens.textEmphasis
-                                        : tokens.textPrimary),
-                        ),
-                  ),
+              ),
+              child: Center(
+                child: Text(
+                  '$epNum',
+                  style: ZplayType.label
+                      .copyWith(
+                        weight: (isCurrent || isHighlighted)
+                            ? FontWeight.w900
+                            : FontWeight.w700,
+                      )
+                      .toStyle(
+                        color: isHighlighted
+                            ? tokens.danger
+                            : isCurrent
+                                ? tokens.accent
+                                : (isWatched
+                                      ? tokens.textEmphasis
+                                      : tokens.textPrimary),
+                      ),
                 ),
               ),
             ),

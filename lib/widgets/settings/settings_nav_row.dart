@@ -67,64 +67,60 @@ class SettingsNavRow extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          child: CardFocusRing(
-            focused: state.focused,
-            radius: ZplayRadius.smAll,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ZplaySpacing.s16,
-                vertical: ZplaySpacing.s12,
-              ),
-              child: Row(
-                children: [
-                  Icon(icon, size: 20, color: iconColor ?? tokens.accent),
-                  const SizedBox(width: ZplaySpacing.s16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: ZplaySpacing.s16,
+              vertical: ZplaySpacing.s12,
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: iconColor ?? tokens.accent),
+                const SizedBox(width: ZplaySpacing.s16),
 
-                  // Title and Subtitle
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          style: ZplayType.subtitle.toStyle(
-                            color: tokens.textPrimary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                // Title and Subtitle
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: ZplayType.subtitle.toStyle(
+                          color: tokens.textPrimary,
                         ),
-                        const SizedBox(height: ZplaySpacing.s2),
-                        Text(
-                          subtitle,
-                          style: ZplayType.bodySmall.toStyle(
-                            color: tokens.textSecondary,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: ZplaySpacing.s2),
+                      Text(
+                        subtitle,
+                        style: ZplayType.bodySmall.toStyle(
+                          color: tokens.textSecondary,
                         ),
-                      ],
-                    ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
+                ),
 
-                  if (valueText != null) ...[
-                    const SizedBox(width: ZplaySpacing.s12),
-                    Text(
-                      valueText!,
-                      style: ZplayType.caption.toStyle(color: tokens.textMuted),
-                      maxLines: 1,
-                    ),
-                  ],
-
-                  const SizedBox(width: ZplaySpacing.s8),
-
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 14,
-                    color: tokens.textDisabled,
+                if (valueText != null) ...[
+                  const SizedBox(width: ZplaySpacing.s12),
+                  Text(
+                    valueText!,
+                    style: ZplayType.caption.toStyle(color: tokens.textMuted),
+                    maxLines: 1,
                   ),
                 ],
-              ),
+
+                const SizedBox(width: ZplaySpacing.s8),
+
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 14,
+                  color: tokens.textDisabled,
+                ),
+              ],
             ),
           ),
         ),

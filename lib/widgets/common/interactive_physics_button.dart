@@ -227,11 +227,7 @@ class _InteractivePhysicsButtonState extends State<InteractivePhysicsButton>
   /// user sees the same highlight a mouse would - but that highlight is a fill,
   /// a scale or a glow, and none of those says "this is what the remote is on"
   /// the way the app's single ring does.
-  Widget _ringed(Widget child, bool focused) => CardFocusRing(
-    focused: focused,
-    radius: widget.borderRadius ?? BorderRadius.circular(30),
-    child: child,
-  );
+  Widget _ringed(Widget child, bool focused) => child;
 
   /// The card body, ringed where this player wants the ring.
   Widget _body(CardInteraction state) => widget._look.focusRing

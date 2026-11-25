@@ -235,63 +235,59 @@ class _AnimeArabicStreamSheetState extends State<AnimeArabicStreamSheet> {
       ),
       child: FocusableCard(
         onTap: () => _playSource(source),
-        builder: (context, state) => CardFocusRing(
-          focused: state.focused,
-          radius: ZplayRadius.smAll,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: ZplaySpacing.s12,
-            ),
-            decoration: BoxDecoration(
-              // A fill and the app's one ring; the row draws no border box of
-              // its own and nothing glows.
-              color: tokens.surface,
-              borderRadius: ZplayRadius.smAll,
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: tokens.accentSubtle,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.play_arrow_rounded,
-                    color: tokens.accent,
-                    size: 22,
-                  ),
+        builder: (context, state) => Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: ZplaySpacing.s12,
+          ),
+          decoration: BoxDecoration(
+            // A fill and the app's one ring; the row draws no border box of
+            // its own and nothing glows.
+            color: tokens.surface,
+            borderRadius: ZplayRadius.smAll,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: tokens.accentSubtle,
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(width: ZplaySpacing.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        source.name ?? 'سيرفر تشغيل',
-                        style: ZplayType.body
-                            .copyWith(weight: FontWeight.w700)
-                            .toStyle(color: tokens.textPrimary),
+                child: Icon(
+                  Icons.play_arrow_rounded,
+                  color: tokens.accent,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: ZplaySpacing.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      source.name ?? 'سيرفر تشغيل',
+                      style: ZplayType.body
+                          .copyWith(weight: FontWeight.w700)
+                          .toStyle(color: tokens.textPrimary),
+                    ),
+                    const SizedBox(height: ZplaySpacing.s2),
+                    Text(
+                      source.description ?? 'تشغيل مباشر • جودة عالية',
+                      style: ZplayType.caption.toStyle(
+                        color: tokens.textSecondary,
                       ),
-                      const SizedBox(height: ZplaySpacing.s2),
-                      Text(
-                        source.description ?? 'تشغيل مباشر • جودة عالية',
-                        style: ZplayType.caption.toStyle(
-                          color: tokens.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: tokens.textDisabled,
-                  size: 14,
-                ),
-              ],
-            ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: tokens.textDisabled,
+                size: 14,
+              ),
+            ],
           ),
         ),
       ),

@@ -124,48 +124,44 @@ class ReaderChoiceChip extends StatelessWidget {
 
     return FocusableCard(
       onTap: onTap,
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.xsAll,
-        child: AnimatedContainer(
-          duration: ZplayMotion.fast,
-          curve: ZplayMotion.standard,
-          height: FocusMetrics.controlHeight(context),
-          padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s12),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected
-                ? tokens.accentSubtle
-                : (state.highlighted ? tokens.borderStrong : tokens.borderDefault),
-            borderRadius: ZplayRadius.xsAll,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (swatch != null) ...[
-                Container(
-                  width: ZplaySpacing.s12,
-                  height: ZplaySpacing.s12,
-                  decoration: BoxDecoration(
-                    color: swatch,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: tokens.borderStrong),
-                  ),
+      builder: (context, state) => AnimatedContainer(
+        duration: ZplayMotion.fast,
+        curve: ZplayMotion.standard,
+        height: FocusMetrics.controlHeight(context),
+        padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected
+              ? tokens.accentSubtle
+              : (state.highlighted ? tokens.borderStrong : tokens.borderDefault),
+          borderRadius: ZplayRadius.xsAll,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (swatch != null) ...[
+              Container(
+                width: ZplaySpacing.s12,
+                height: ZplaySpacing.s12,
+                decoration: BoxDecoration(
+                  color: swatch,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: tokens.borderStrong),
                 ),
-                const SizedBox(width: ZplaySpacing.s8),
-              ],
-              Text(
-                label,
-                // Weight is fixed across states: a chip that thickened its
-                // label when selected would widen, and the row would reflow.
-                style: ZplayType.label.toStyle(color: foreground),
               ),
-              if (trailingIcon != null) ...[
-                const SizedBox(width: ZplaySpacing.s4),
-                Icon(trailingIcon, size: 18, color: foreground),
-              ],
+              const SizedBox(width: ZplaySpacing.s8),
             ],
-          ),
+            Text(
+              label,
+              // Weight is fixed across states: a chip that thickened its
+              // label when selected would widen, and the row would reflow.
+              style: ZplayType.label.toStyle(color: foreground),
+            ),
+            if (trailingIcon != null) ...[
+              const SizedBox(width: ZplaySpacing.s4),
+              Icon(trailingIcon, size: 18, color: foreground),
+            ],
+          ],
         ),
       ),
     );

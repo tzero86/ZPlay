@@ -403,49 +403,45 @@ class _Segment<T> extends StatelessWidget {
           // states rather than only on the selected one.
           final secondary = selected ? tokens.textSecondary : tokens.textMuted;
 
-          return CardFocusRing(
-            focused: state.focused,
-            radius: radius,
-            child: Container(
-              alignment: Alignment.center,
-              margin: const EdgeInsets.all(SegmentedTabs._inset),
-              padding: const EdgeInsets.symmetric(
-                horizontal: SegmentedTabs._hPad,
-              ),
-              // **A resting segment paints nothing.** Not a fill, not a
-              // border: this box used to carry a 0.06 white hover wash, which
-              // existed only so it could be suppressed on the selected
-              // segment and the accent fill meant exactly one thing. With the
-              // fill gone there is nothing left to disambiguate, so the wash
-              // went too and a pointed-at segment is marked by its label's
-              // brightness — the affordance the control's own selection uses.
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+          return Container(
+            alignment: Alignment.center,
+            margin: const EdgeInsets.all(SegmentedTabs._inset),
+            padding: const EdgeInsets.symmetric(
+              horizontal: SegmentedTabs._hPad,
+            ),
+            // **A resting segment paints nothing.** Not a fill, not a
+            // border: this box used to carry a 0.06 white hover wash, which
+            // existed only so it could be suppressed on the selected
+            // segment and the accent fill meant exactly one thing. With the
+            // fill gone there is nothing left to disambiguate, so the wash
+            // went too and a pointed-at segment is marked by its label's
+            // brightness — the affordance the control's own selection uses.
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  option.label,
+                  // A narrow segment must ellipsise rather than wrap, or it
+                  // would push the control past its fixed height.
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: SegmentedTabs._labelStyle(
+                    selected,
+                  ).copyWith(color: foreground),
+                ),
+                if (option.count != null)
                   Text(
-                    option.label,
-                    // A narrow segment must ellipsise rather than wrap, or it
-                    // would push the control past its fixed height.
+                    '${option.count}',
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: SegmentedTabs._labelStyle(
-                      selected,
-                    ).copyWith(color: foreground),
-                  ),
-                  if (option.count != null)
-                    Text(
-                      '${option.count}',
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: SegmentedTabs._countStyle.copyWith(
-                        color: secondary,
-                      ),
+                    style: SegmentedTabs._countStyle.copyWith(
+                      color: secondary,
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           );
         },

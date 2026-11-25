@@ -944,43 +944,39 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                         );
                       }
                     },
-                    builder: (context, state) => CardFocusRing(
-                      focused: state.focused,
-                      radius: ZplayRadius.smAll,
-                      child: AnimatedContainer(
-                        duration: ZplayMotion.fast,
-                        curve: ZplayMotion.standard,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: isMobile ? 12 : 14,
-                          vertical: isMobile ? 10 : (isRich ? 12 : 8),
-                        ),
-                        decoration: BoxDecoration(
-                          // Selection is the one accent wash. The resting row
-                          // draws nothing: structure is spacing, and the only
-                          // other mark is `CardFocusRing`. The pointer wash is
-                          // shared with focus, so a mouse and a D-pad see the
-                          // same thing.
-                          color: isSelected
-                              ? tokens.accent.withValues(
-                                  alpha: ZplayOpacity.overlayHover,
-                                )
-                              : (state.highlighted
-                                  ? tokens.surfaceRaised.withValues(
-                                      alpha: ZplayOpacity.overlayHover,
-                                    )
-                                  : Colors.transparent),
-                          borderRadius: ZplayRadius.smAll,
-                        ),
-                        child: _buildPortalCardContent(
-                          context: context,
-                          p: p,
-                          isSelected: isSelected,
-                          isFav: isFav,
-                          isRich: isRich,
-                          showExp: showExp,
-                          showConn: showConn,
-                          isMobile: isMobile,
-                        ),
+                    builder: (context, state) => AnimatedContainer(
+                      duration: ZplayMotion.fast,
+                      curve: ZplayMotion.standard,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMobile ? 12 : 14,
+                        vertical: isMobile ? 10 : (isRich ? 12 : 8),
+                      ),
+                      decoration: BoxDecoration(
+                        // Selection is the one accent wash. The resting row
+                        // draws nothing: structure is spacing, and the only
+                        // other mark is `CardFocusRing`. The pointer wash is
+                        // shared with focus, so a mouse and a D-pad see the
+                        // same thing.
+                        color: isSelected
+                            ? tokens.accent.withValues(
+                                alpha: ZplayOpacity.overlayHover,
+                              )
+                            : (state.highlighted
+                                ? tokens.surfaceRaised.withValues(
+                                    alpha: ZplayOpacity.overlayHover,
+                                  )
+                                : Colors.transparent),
+                        borderRadius: ZplayRadius.smAll,
+                      ),
+                      child: _buildPortalCardContent(
+                        context: context,
+                        p: p,
+                        isSelected: isSelected,
+                        isFav: isFav,
+                        isRich: isRich,
+                        showExp: showExp,
+                        showConn: showConn,
+                        isMobile: isMobile,
                       ),
                     ),
                   );
@@ -1335,42 +1331,38 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
           _portalSourceFilter = filterKey;
         });
       },
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.smAll,
-        child: AnimatedContainer(
-          duration: ZplayMotion.fast,
-          curve: ZplayMotion.standard,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            // On-filter: the one accent wash. Off-filter: nothing but text,
-            // with the pointer/focus wash on top so it still reads as a target.
-            color: isSelected
-                ? color.withValues(alpha: ZplayOpacity.overlayHover)
-                : (state.highlighted
-                    ? tokens.surfaceRaised.withValues(
-                        alpha: ZplayOpacity.overlayHover,
-                      )
-                    : Colors.transparent),
-            borderRadius: ZplayRadius.smAll,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 14,
+      builder: (context, state) => AnimatedContainer(
+        duration: ZplayMotion.fast,
+        curve: ZplayMotion.standard,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          // On-filter: the one accent wash. Off-filter: nothing but text,
+          // with the pointer/focus wash on top so it still reads as a target.
+          color: isSelected
+              ? color.withValues(alpha: ZplayOpacity.overlayHover)
+              : (state.highlighted
+                  ? tokens.surfaceRaised.withValues(
+                      alpha: ZplayOpacity.overlayHover,
+                    )
+                  : Colors.transparent),
+          borderRadius: ZplayRadius.smAll,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: isSelected ? tokens.textPrimary : tokens.textEmphasis,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: ZplayType.caption.toStyle(
                 color: isSelected ? tokens.textPrimary : tokens.textEmphasis,
               ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: ZplayType.caption.toStyle(
-                  color: isSelected ? tokens.textPrimary : tokens.textEmphasis,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1664,37 +1656,33 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                             );
                           }
                         },
-                        builder: (context, state) => CardFocusRing(
-                          focused: state.focused,
-                          radius: ZplayRadius.smAll,
-                          child: AnimatedContainer(
-                            duration: ZplayMotion.fast,
-                            curve: ZplayMotion.standard,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: isMobile ? 12 : 14,
-                              vertical: isMobile ? 10 : 10,
-                            ),
-                            decoration: BoxDecoration(
-                              // One accent wash for the edit selection; the
-                              // resting row draws nothing, and the wash under
-                              // the pointer is shared with focus.
-                              color: isSelected
-                                  ? tokens.accent.withValues(
-                                      alpha: ZplayOpacity.overlayHover,
-                                    )
-                                  : (state.highlighted
-                                      ? tokens.surfaceRaised.withValues(
-                                          alpha: ZplayOpacity.overlayHover,
-                                        )
-                                      : Colors.transparent),
-                              borderRadius: ZplayRadius.smAll,
-                            ),
-                            child: _buildM3uCardContent(
-                              context: context,
-                              pl: pl,
-                              isSelected: isSelected,
-                              isMobile: isMobile,
-                            ),
+                        builder: (context, state) => AnimatedContainer(
+                          duration: ZplayMotion.fast,
+                          curve: ZplayMotion.standard,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isMobile ? 12 : 14,
+                            vertical: isMobile ? 10 : 10,
+                          ),
+                          decoration: BoxDecoration(
+                            // One accent wash for the edit selection; the
+                            // resting row draws nothing, and the wash under
+                            // the pointer is shared with focus.
+                            color: isSelected
+                                ? tokens.accent.withValues(
+                                    alpha: ZplayOpacity.overlayHover,
+                                  )
+                                : (state.highlighted
+                                    ? tokens.surfaceRaised.withValues(
+                                        alpha: ZplayOpacity.overlayHover,
+                                      )
+                                    : Colors.transparent),
+                            borderRadius: ZplayRadius.smAll,
+                          ),
+                          child: _buildM3uCardContent(
+                            context: context,
+                            pl: pl,
+                            isSelected: isSelected,
+                            isMobile: isMobile,
                           ),
                         ),
                       );

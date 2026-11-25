@@ -381,14 +381,10 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
       message: tooltip,
       child: FocusableCard(
         onTap: onTap,
-        builder: (context, state) => CardFocusRing(
-          focused: state.focused,
-          radius: ZplayRadius.smAll,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(icon, size: 20, color: tokens.textPrimary),
-          ),
+        builder: (context, state) => SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(icon, size: 20, color: tokens.textPrimary),
         ),
       ),
     );
@@ -643,52 +639,48 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
                     final item = _searchResults[index]![rIdx];
                     return FocusableCard(
                       onTap: () => _selectMedia(index, item),
-                      builder: (context, state) => CardFocusRing(
-                        focused: state.focused,
-                        radius: ZplayRadius.smAll,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: ZplaySpacing.s8,
-                            vertical: ZplaySpacing.s8,
-                          ),
-                          child: Row(
-                            children: [
-                              ClipRRect(
-                                borderRadius: ZplayRadius.xsAll,
-                                child: item.posterUrl != null
-                                    ? CachedNetworkImage(
-                                        imageUrl: item.posterUrl!,
-                                        cacheManager: AppImageCache.manager,
-                                        memCacheWidth: 96,
-                                        width: 28,
-                                        height: 42,
-                                        fit: BoxFit.cover)
-                                    : Container(width: 28, height: 42, color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium)),
+                      builder: (context, state) => Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: ZplaySpacing.s8,
+                          vertical: ZplaySpacing.s8,
+                        ),
+                        child: Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: ZplayRadius.xsAll,
+                              child: item.posterUrl != null
+                                  ? CachedNetworkImage(
+                                      imageUrl: item.posterUrl!,
+                                      cacheManager: AppImageCache.manager,
+                                      memCacheWidth: 96,
+                                      width: 28,
+                                      height: 42,
+                                      fit: BoxFit.cover)
+                                  : Container(width: 28, height: 42, color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium)),
+                            ),
+                            const SizedBox(width: ZplaySpacing.s12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.title,
+                                    style: ZplayType.label
+                                        .copyWith(weight: FontWeight.bold)
+                                        .toStyle(color: tokens.textPrimary),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    '${item.year ?? ''} • ${item.mediaType == 'movie' ? 'Movie' : 'TV Series'}',
+                                    style: ZplayType.caption.toStyle(color: tokens.textSecondary),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: ZplaySpacing.s12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.title,
-                                      style: ZplayType.label
-                                          .copyWith(weight: FontWeight.bold)
-                                          .toStyle(color: tokens.textPrimary),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    Text(
-                                      '${item.year ?? ''} • ${item.mediaType == 'movie' ? 'Movie' : 'TV Series'}',
-                                      style: ZplayType.caption.toStyle(color: tokens.textSecondary),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -702,35 +694,31 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
             // Need Ideas Toggle
             FocusableCard(
               onTap: () => setState(() => _showStarterPicks[index] = !(_showStarterPicks[index] ?? false)),
-              builder: (context, state) => CardFocusRing(
-                focused: state.focused,
-                radius: ZplayRadius.smAll,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: ZplaySpacing.s4,
-                    vertical: ZplaySpacing.s8,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.lightbulb_outline_rounded, size: 14, color: tokens.accent),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Need ideas?',
-                        style: ZplayType.label
-                            .copyWith(size: 12, weight: FontWeight.bold)
-                            .toStyle(color: tokens.textPrimary),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        (_showStarterPicks[index] ?? false)
-                            ? Icons.keyboard_arrow_up_rounded
-                            : Icons.keyboard_arrow_down_rounded,
-                        size: 16,
-                        color: tokens.textSecondary,
-                      ),
-                    ],
-                  ),
+              builder: (context, state) => Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ZplaySpacing.s4,
+                  vertical: ZplaySpacing.s8,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.lightbulb_outline_rounded, size: 14, color: tokens.accent),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Need ideas?',
+                      style: ZplayType.label
+                          .copyWith(size: 12, weight: FontWeight.bold)
+                          .toStyle(color: tokens.textPrimary),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      (_showStarterPicks[index] ?? false)
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 16,
+                      color: tokens.textSecondary,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -750,38 +738,34 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
                       padding: const EdgeInsets.only(right: 10),
                       child: FocusableCard(
                         onTap: () => _selectStarterPick(index, starter),
-                        builder: (context, state) => CardFocusRing(
-                          focused: state.focused,
-                          radius: ZplayRadius.smAll,
-                          child: SizedBox(
-                            width: 72,
-                            child: Column(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: ZplayRadius.xsAll,
-                                  child: CachedNetworkImage(
-                                      imageUrl: starter.posterUrl,
-                                      cacheManager: AppImageCache.manager,
-                                      memCacheWidth: 192,
-                                      width: 64,
-                                      height: 86,
-                                      fit: BoxFit.cover),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  starter.label,
-                                  style: ZplayType.caption
-                                      .copyWith(
-                                        size: 10,
-                                        weight: FontWeight.w600,
-                                      )
-                                      .toStyle(color: tokens.textPrimary),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
-                            ),
+                        builder: (context, state) => SizedBox(
+                          width: 72,
+                          child: Column(
+                            children: [
+                              ClipRRect(
+                                borderRadius: ZplayRadius.xsAll,
+                                child: CachedNetworkImage(
+                                    imageUrl: starter.posterUrl,
+                                    cacheManager: AppImageCache.manager,
+                                    memCacheWidth: 192,
+                                    width: 64,
+                                    height: 86,
+                                    fit: BoxFit.cover),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                starter.label,
+                                style: ZplayType.caption
+                                    .copyWith(
+                                      size: 10,
+                                      weight: FontWeight.w600,
+                                    )
+                                    .toStyle(color: tokens.textPrimary),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -885,37 +869,33 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
                       final isSelected = pick.selectedPills.contains(pill);
                       return FocusableCard(
                         onTap: () => _togglePill(index, pill),
-                        builder: (context, state) => CardFocusRing(
-                          focused: state.focused,
-                          radius: ZplayRadius.fullAll,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              // Selection is the accent, the rest is the
-                              // neutral scrim: one state signal, no border.
-                              color: isSelected
-                                  ? tokens.accent
-                                  : PillButton.scrim(tokens),
-                              borderRadius: ZplayRadius.fullAll,
-                            ),
-                            child: Text(
-                              pill,
-                              style: ZplayType.caption
-                                  .copyWith(
-                                    size: 11.5,
-                                    weight: isSelected
-                                        ? FontWeight.bold
-                                        : FontWeight.w500,
-                                  )
-                                  .toStyle(
-                                    color: isSelected
-                                        ? tokens.onAccent
-                                        : tokens.textEmphasis,
-                                  ),
-                            ),
+                        builder: (context, state) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            // Selection is the accent, the rest is the
+                            // neutral scrim: one state signal, no border.
+                            color: isSelected
+                                ? tokens.accent
+                                : PillButton.scrim(tokens),
+                            borderRadius: ZplayRadius.fullAll,
+                          ),
+                          child: Text(
+                            pill,
+                            style: ZplayType.caption
+                                .copyWith(
+                                  size: 11.5,
+                                  weight: isSelected
+                                      ? FontWeight.bold
+                                      : FontWeight.w500,
+                                )
+                                .toStyle(
+                                  color: isSelected
+                                      ? tokens.onAccent
+                                      : tokens.textEmphasis,
+                                ),
                           ),
                         ),
                       );
@@ -969,26 +949,22 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
     // label by a fraction of a pixel every time a remote landed on it.
     return FocusableCard(
       onTap: () => _setSentiment(index, value),
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.fullAll,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: isSelected ? tokens.accent : PillButton.scrim(tokens),
-            borderRadius: ZplayRadius.fullAll,
-          ),
-          child: Text(
-            label,
-            style: ZplayType.caption
-                .copyWith(
-                  size: 11.5,
-                  weight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                )
-                .toStyle(
-                  color: isSelected ? tokens.onAccent : tokens.textEmphasis,
-                ),
-          ),
+      builder: (context, state) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? tokens.accent : PillButton.scrim(tokens),
+          borderRadius: ZplayRadius.fullAll,
+        ),
+        child: Text(
+          label,
+          style: ZplayType.caption
+              .copyWith(
+                size: 11.5,
+                weight: isSelected ? FontWeight.w800 : FontWeight.w500,
+              )
+              .toStyle(
+                color: isSelected ? tokens.onAccent : tokens.textEmphasis,
+              ),
         ),
       ),
     );
@@ -1063,125 +1039,121 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
             padding: const EdgeInsets.only(bottom: 14),
             child: FocusableCard(
               onTap: () => _openDetails(rec),
-              builder: (context, state) => CardFocusRing(
-                focused: state.focused,
-                radius: ZplayRadius.mdAll,
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    // Scrim over the canvas, no border and no blur: the whole
-                    // card is the remote's target and the ring is its focus.
-                    color: PillButton.scrim(tokens),
-                    borderRadius: ZplayRadius.mdAll,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Poster
-                      ClipRRect(
-                        borderRadius: ZplayRadius.smAll,
-                        child: rec.posterUrl != null
-                            ? CachedNetworkImage(
-                                imageUrl: rec.posterUrl!,
-                                cacheManager: AppImageCache.manager,
-                                width: isMobile ? 80 : 96,
-                                height: isMobile ? 120 : 144,
-                                fit: BoxFit.cover)
-                            : Container(
-                                width: isMobile ? 80 : 96,
-                                height: isMobile ? 120 : 144,
-                                color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium),
+              builder: (context, state) => Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  // Scrim over the canvas, no border and no blur: the whole
+                  // card is the remote's target and the ring is its focus.
+                  color: PillButton.scrim(tokens),
+                  borderRadius: ZplayRadius.mdAll,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Poster
+                    ClipRRect(
+                      borderRadius: ZplayRadius.smAll,
+                      child: rec.posterUrl != null
+                          ? CachedNetworkImage(
+                              imageUrl: rec.posterUrl!,
+                              cacheManager: AppImageCache.manager,
+                              width: isMobile ? 80 : 96,
+                              height: isMobile ? 120 : 144,
+                              fit: BoxFit.cover)
+                          : Container(
+                              width: isMobile ? 80 : 96,
+                              height: isMobile ? 120 : 144,
+                              color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium),
+                            ),
+                    ),
+                    const SizedBox(width: 14),
+
+                    // Movie Info
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  rec.title,
+                                  style: ZplayType.subtitle.toStyle(color: tokens.textPrimary),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                      ),
-                      const SizedBox(width: 14),
-
-                      // Movie Info
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    rec.title,
-                                    style: ZplayType.subtitle.toStyle(color: tokens.textPrimary),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                const SizedBox(width: ZplaySpacing.s8),
-                                // Quiet muted count, not a badge: the match
-                                // score is a fact about the row, not a state
-                                // the user is in.
+                              const SizedBox(width: ZplaySpacing.s8),
+                              // Quiet muted count, not a badge: the match
+                              // score is a fact about the row, not a state
+                              // the user is in.
+                              Text(
+                                '${rec.matchConfidence}% match',
+                                style: ZplayType.overline
+                                    .copyWith(
+                                      size: 10.5,
+                                      weight: FontWeight.w900,
+                                      letterSpacing: 0.5,
+                                    )
+                                    .toStyle(color: tokens.success),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              if (rec.year != null)
                                 Text(
-                                  '${rec.matchConfidence}% match',
-                                  style: ZplayType.overline
-                                      .copyWith(
-                                        size: 10.5,
-                                        weight: FontWeight.w900,
-                                        letterSpacing: 0.5,
-                                      )
-                                      .toStyle(color: tokens.success),
+                                  rec.year!,
+                                  style: ZplayType.bodySmall.toStyle(
+                                    color: tokens.textSecondary,
+                                  ),
+                                ),
+                              if (rec.mediaType.isNotEmpty) ...[
+                                const SizedBox(width: 6),
+                                Text(
+                                  '•  ${rec.mediaType == 'movie' ? 'Movie' : 'TV Series'}',
+                                  style: ZplayType.bodySmall.toStyle(color: tokens.textSecondary),
                                 ),
                               ],
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                if (rec.year != null)
-                                  Text(
-                                    rec.year!,
-                                    style: ZplayType.bodySmall.toStyle(
-                                      color: tokens.textSecondary,
-                                    ),
-                                  ),
-                                if (rec.mediaType.isNotEmpty) ...[
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    '•  ${rec.mediaType == 'movie' ? 'Movie' : 'TV Series'}',
-                                    style: ZplayType.bodySmall.toStyle(color: tokens.textSecondary),
-                                  ),
-                                ],
-                                if (rec.voteAverage != null) ...[
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    '•  ★ ${rec.voteAverage!.toStringAsFixed(1)}',
-                                    style: ZplayType.bodySmall
-                                        .copyWith(weight: FontWeight.bold)
-                                        .toStyle(color: tokens.warning),
-                                  ),
-                                ],
+                              if (rec.voteAverage != null) ...[
+                                const SizedBox(width: 6),
+                                Text(
+                                  '•  ★ ${rec.voteAverage!.toStringAsFixed(1)}',
+                                  style: ZplayType.bodySmall
+                                      .copyWith(weight: FontWeight.bold)
+                                      .toStyle(color: tokens.warning),
+                                ),
                               ],
-                            ),
-                            const SizedBox(height: 8),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
 
-                            // Why it fits
-                            Text(
-                              rec.reasoning,
-                              style: ZplayType.bodySmall
-                                  .copyWith(height: 1.35)
-                                  .toStyle(color: tokens.textEmphasis),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 6),
+                          // Why it fits
+                          Text(
+                            rec.reasoning,
+                            style: ZplayType.bodySmall
+                                .copyWith(height: 1.35)
+                                .toStyle(color: tokens.textEmphasis),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 6),
 
-                            // Match Explanation
-                            Text(
-                              rec.matchExplanation,
-                              style: ZplayType.caption
-                                  .copyWith(size: 11.5)
-                                  .toStyle(color: tokens.accent)
-                                  .copyWith(fontStyle: FontStyle.italic),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
+                          // Match Explanation
+                          Text(
+                            rec.matchExplanation,
+                            style: ZplayType.caption
+                                .copyWith(size: 11.5)
+                                .toStyle(color: tokens.accent)
+                                .copyWith(fontStyle: FontStyle.italic),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),

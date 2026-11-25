@@ -886,28 +886,24 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                             cursor: _isUploading
                                 ? SystemMouseCursors.basic
                                 : SystemMouseCursors.click,
-                            builder: (context, state) => CardFocusRing(
-                              focused: state.focused,
-                              radius: ZplayRadius.smAll,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: tokens.accent,
-                                  borderRadius: ZplayRadius.smAll,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.record_voice_over_rounded, size: 14, color: tokens.onAccent),
-                                    const SizedBox(width: ZplaySpacing.s8),
-                                    Text(
-                                      'Generate',
-                                      style: ZplayType.bodySmall
-                                          .copyWith(weight: FontWeight.w700)
-                                          .toStyle(color: tokens.onAccent),
-                                    ),
-                                  ],
-                                ),
+                            builder: (context, state) => Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: tokens.accent,
+                                borderRadius: ZplayRadius.smAll,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.record_voice_over_rounded, size: 14, color: tokens.onAccent),
+                                  const SizedBox(width: ZplaySpacing.s8),
+                                  Text(
+                                    'Generate',
+                                    style: ZplayType.bodySmall
+                                        .copyWith(weight: FontWeight.w700)
+                                        .toStyle(color: tokens.onAccent),
+                                  ),
+                                ],
                               ),
                             ),
                           ),

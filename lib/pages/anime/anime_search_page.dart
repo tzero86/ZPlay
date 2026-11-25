@@ -340,50 +340,46 @@ class _AnimeSearchPageState extends State<AnimeSearchPage> {
                     return FocusableCard(
                       onTap: () =>
                           Navigator.of(ctx).pop(_PickResult<T>(v, false)),
-                      builder: (context, state) => CardFocusRing(
-                        focused: state.focused,
-                        radius: ZplayRadius.smAll,
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: ZplaySpacing.s8,
-                            vertical: ZplaySpacing.s2,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: ZplaySpacing.s16,
-                            vertical: ZplaySpacing.s12,
-                          ),
-                          decoration: BoxDecoration(
-                            // Selection is data state, so it keeps its accent
-                            // wash; nothing draws a border box around it.
-                            color: selected ? tokens.accentSubtle : null,
-                            borderRadius: ZplayRadius.smAll,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  label(v),
-                                  style: ZplayType.subtitle
-                                      .copyWith(
-                                        weight: selected
-                                            ? FontWeight.w800
-                                            : FontWeight.w500,
-                                      )
-                                      .toStyle(
-                                        color: selected
-                                            ? tokens.accent
-                                            : tokens.textPrimary,
-                                      ),
-                                ),
+                      builder: (context, state) => Container(
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: ZplaySpacing.s8,
+                          vertical: ZplaySpacing.s2,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: ZplaySpacing.s16,
+                          vertical: ZplaySpacing.s12,
+                        ),
+                        decoration: BoxDecoration(
+                          // Selection is data state, so it keeps its accent
+                          // wash; nothing draws a border box around it.
+                          color: selected ? tokens.accentSubtle : null,
+                          borderRadius: ZplayRadius.smAll,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                label(v),
+                                style: ZplayType.subtitle
+                                    .copyWith(
+                                      weight: selected
+                                          ? FontWeight.w800
+                                          : FontWeight.w500,
+                                    )
+                                    .toStyle(
+                                      color: selected
+                                          ? tokens.accent
+                                          : tokens.textPrimary,
+                                    ),
                               ),
-                              if (selected)
-                                Icon(
-                                  Icons.check_rounded,
-                                  color: tokens.accent,
-                                  size: 20,
-                                ),
-                            ],
-                          ),
+                            ),
+                            if (selected)
+                              Icon(
+                                Icons.check_rounded,
+                                color: tokens.accent,
+                                size: 20,
+                              ),
+                          ],
                         ),
                       ),
                     );
@@ -457,11 +453,7 @@ class _AnimeSearchPageState extends State<AnimeSearchPage> {
   }) {
     return FocusableCard(
       onTap: onTap,
-      builder: (context, state) => CardFocusRing(
-        focused: state.focused,
-        radius: ZplayRadius.smAll,
-        child: _chipSurface(child),
-      ),
+      builder: (context, state) => _chipSurface(child),
     );
   }
 
