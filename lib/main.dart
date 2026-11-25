@@ -1,3 +1,5 @@
+import 'dpad/dpad_host.dart';
+import 'dpad/input_mode_tracker.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -257,29 +259,34 @@ class _ZPlayAppState extends State<ZPlayApp> with WidgetsBindingObserver {
         return ValueListenableBuilder<AppThemePalette>(
           valueListenable: AppThemeService.currentPalette,
           builder: (context, palette, _) {
-            return MaterialApp(
-              navigatorKey: navigatorKey,
-              navigatorObservers: [BreadcrumbObserver()],
-              title: 'ZPlay',
-              debugShowCheckedModeBanner: false,
-              locale: locale,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              theme: AppThemeService.createThemeData(palette),
-              scrollBehavior: const MaterialScrollBehavior().copyWith(
-                overscroll: false,
+            return InputModeTracker(
+              child: MaterialApp(
+                navigatorKey: navigatorKey,
+                navigatorObservers: [BreadcrumbObserver()],
+                title: 'ZPlay',
+                debugShowCheckedModeBanner: false,
+                locale: locale,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                theme: AppThemeService.createThemeData(palette),
+                scrollBehavior: const MaterialScrollBehavior().copyWith(
+                  overscroll: false,
+                ),
+                home: const AppShell(),
+                // Android's TV guidance is explicit that a television lays out
+                // against a 960x540 dp canvas at density 320, and the platform
+                // already hands the app exactly that. Nothing is overridden here:
+                // `MediaQuery` and the render viewport agree, so a page sized from
+                // `MediaQuery` fits the screen it is drawn into.
+                builder: dpadBuilder(
+                  navigatorKey,
+                  inner: (context, child) {
+                    final app = child ?? const SizedBox.shrink();
+                    if (!kDebugMode) return app;
+                    return Stack(children: [app, const PerfHud()]);
+                  },
+                ),
               ),
-              home: const AppShell(),
-              // Android's TV guidance is explicit that a television lays out
-              // against a 960x540 dp canvas at density 320, and the platform
-              // already hands the app exactly that. Nothing is overridden here:
-              // `MediaQuery` and the render viewport agree, so a page sized from
-              // `MediaQuery` fits the screen it is drawn into.
-              builder: (context, child) {
-                final app = child ?? const SizedBox.shrink();
-                if (!kDebugMode) return app;
-                return Stack(children: [app, const PerfHud()]);
-              },
             );
           },
         );
