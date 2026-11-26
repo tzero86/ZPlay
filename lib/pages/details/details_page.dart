@@ -9,6 +9,7 @@ import '../../models/my_list/my_list_item.dart';
 import '../../services/metadata/bestsimilar_scraper.dart';
 import '../../services/metadata/metadata_service.dart';
 import '../../services/my_list/my_list_service.dart';
+import '../../services/playback/quick_play_settings.dart';
 import '../../services/cloudstream/cloudstream_manager.dart';
 import '../../utils/navigation/route_transitions.dart';
 import '../../widgets/common/baked_gradient.dart';
@@ -202,6 +203,8 @@ class _DetailsPageState extends State<DetailsPage>
           type: _resolvedType ?? _detail!.type,
           selectedEpisode: ep,
           isCollection: _isCollection,
+          quickPlay:
+              QuickPlaySettings.enabled.value && !_isSeries && !_isCollection,
         ),
       ),
     );

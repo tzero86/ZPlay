@@ -10,6 +10,7 @@ All notable changes to ZPlay will be documented in this file.
 - The Home hero cross-fades between slides in place instead of paging, and only the slide on screen (plus the outgoing one during the fade) is built. A remote cannot land on the fading slide, and focus on Play stays on Play, ring included, when the slide changes or a slide is dropped for soft artwork. On tablets and desktops a poster card sits beside the title when the band is tall enough (never on the television band). An add-to-My-List button follows the actions and toggles in place. Off a television a horizontal swipe changes slide, and the next slide's artwork is fetched ahead of time so it arrives sharp.
 - With the system's reduced-motion setting on, the side rail snaps open and shut, and the first cards of a row appear in place instead of fading and sliding in.
 - Removed the per-screen focus scaffolding (shell hand-over, page focus boundaries, back claims, hand-rolled key handlers, the old ring widget).
+- Quick play: with the setting on, Play on the Home hero and on a movie's details page goes straight to the best source instead of the source list. Series and collections, More Info and a hero whose details have not loaded yet still open the usual screens.
 
 ## [1.6.26] - 2026-11-17
 

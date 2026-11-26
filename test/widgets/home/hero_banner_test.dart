@@ -20,7 +20,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:zplay/models/movie/movie.dart';
 import 'package:zplay/models/movie/movie_detail.dart';
+import 'package:zplay/pages/player/watch_screen.dart';
 import 'package:zplay/services/home/home_page_settings.dart';
+import 'package:zplay/services/playback/quick_play_settings.dart';
+import 'package:zplay/utils/navigation/route_transitions.dart';
 import 'package:zplay/services/my_list/my_list_service.dart';
 import 'package:zplay/widgets/common/pill_button.dart';
 import 'package:zplay/widgets/common/trailer_mute_button.dart';
@@ -161,10 +164,12 @@ Future<void> _pumpWide(
 }
 
 void main() {
+  tearDown(() => QuickPlaySettings.enabled.value = false);
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     MyListService.items.value = [];
     HomePageSettings.heroStyle.value = HeroStyle.immersive;
+    QuickPlaySettings.enabled.value = true;
     imageCache.clear();
     imageCache.clearLiveImages();
   });
@@ -493,4 +498,116 @@ void main() {
       );
     });
   });
+
+  group('Play', () {
+    Future<List<Route<dynamic>>> pressAndPush(
+      WidgetTester tester,
+      String label, {
+      required Movie movie,
+      MovieDetail? detail,
+    }) async {
+      final pushed = <Route<dynamic>>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [_PushLog(pushed)],
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: Scaffold(
+                body: SizedBox(
+                  width: 800,
+                  height: 400,
+                  child: HeroSlide(
+                    movie: movie,
+                    detail: detail,
+                    screenWidth: 800,
+                    bandHeight: 400,
+                    actionsYielded: false,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      pushed.clear();
+      await tester.tap(find.text(label));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      return pushed;
+    }
+
+    testWidgets('with quick play on pushes WatchScreen(quickPlay) for a movie', (
+      tester,
+    ) async {
+      final pushed = await pressAndPush(
+        tester,
+        'Play',
+        movie: _movie(),
+        detail: _detail(),
+      );
+      expect(pushed.single, isA<CinematicSlideRoute>());
+      final watch = tester.widget<WatchScreen>(find.byType(WatchScreen));
+      expect(watch.quickPlay, isTrue);
+      expect(watch.type, 'movie');
+    });
+
+    testWidgets('for a series opens DetailsPage', (tester) async {
+      final series = Movie(
+        id: 'tt1',
+        name: 'Show',
+        type: 'series',
+        addonBaseUrl: 'https://catalog.example',
+      );
+      final pushed = await pressAndPush(
+        tester,
+        'Play',
+        movie: series,
+        detail: MovieDetail(id: 'tt1', type: 'series', name: 'Show'),
+      );
+      expect(pushed.single, isNot(isA<CinematicSlideRoute>()));
+      expect(find.byType(WatchScreen), findsNothing);
+    });
+
+    testWidgets('before the detail has loaded opens DetailsPage', (
+      tester,
+    ) async {
+      final pushed = await pressAndPush(tester, 'Play', movie: _movie());
+      expect(pushed.single, isNot(isA<CinematicSlideRoute>()));
+      expect(find.byType(WatchScreen), findsNothing);
+    });
+
+    testWidgets('with quick play off keeps the details path', (tester) async {
+      QuickPlaySettings.enabled.value = false;
+      final pushed = await pressAndPush(
+        tester,
+        'Play',
+        movie: _movie(),
+        detail: _detail(),
+      );
+      expect(pushed.single, isNot(isA<CinematicSlideRoute>()));
+      expect(find.byType(WatchScreen), findsNothing);
+    });
+
+    testWidgets('More Info always opens details', (tester) async {
+      final pushed = await pressAndPush(
+        tester,
+        'More Info',
+        movie: _movie(),
+        detail: _detail(),
+      );
+      expect(pushed.single, isNot(isA<CinematicSlideRoute>()));
+      expect(find.byType(WatchScreen), findsNothing);
+    });
+  });
+}
+
+class _PushLog extends NavigatorObserver {
+  _PushLog(this.pushed);
+  final List<Route<dynamic>> pushed;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      pushed.add(route);
 }

@@ -12,6 +12,7 @@ import '../../models/movie/movie_detail.dart';
 import '../../models/my_list/my_list_item.dart';
 import '../../pages/details/details_page.dart';
 import '../../pages/home/home_chrome_metrics.dart';
+import '../../pages/player/watch_screen.dart';
 import '../../services/hero/hero_art_quality.dart';
 import '../../services/hero/hero_media_resolver.dart';
 import '../../services/home/home_page_settings.dart';
@@ -21,6 +22,7 @@ import '../../services/metadata/art_quality.dart';
 import '../../services/metadata/metadata_service.dart';
 import '../../services/metadata/metahub_art.dart';
 import '../../services/metadata/trailer_resolver.dart';
+import '../../services/playback/quick_play_settings.dart';
 import '../../services/my_list/my_list_service.dart';
 import '../../services/storage/app_image_cache.dart';
 import '../../services/theme/app_theme_service.dart';
@@ -1604,6 +1606,27 @@ class _HeroSlideState extends State<HeroSlide>
     );
   }
 
+  /// Play: with quick play on, a loaded single movie goes straight to the
+  /// player, which picks the source. Anything else opens details as before.
+  void _play(BuildContext context) {
+    final detail = widget.detail;
+    final single =
+        detail != null &&
+        widget.movie.type == 'movie' &&
+        detail.type == 'movie' &&
+        !detail.isCollection;
+    if (!QuickPlaySettings.enabled.value || !single) {
+      _openDetails(context);
+      return;
+    }
+    Navigator.push(
+      context,
+      CinematicSlideRoute(
+        page: WatchScreen(detail: detail, type: detail.type, quickPlay: true),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final movie = widget.movie;
@@ -2036,7 +2059,7 @@ class _HeroSlideState extends State<HeroSlide>
                                   focusNode: widget.playFocusNode,
                                   label: 'Play',
                                   icon: Icons.play_arrow_rounded,
-                                  onPressed: () => _openDetails(context),
+                                  onPressed: () => _play(context),
                                 );
                               },
                             ),
