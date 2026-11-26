@@ -25,6 +25,7 @@ import '../../services/addon/addon_manager.dart';
 import '../../services/debrid/debrid_service.dart';
 import '../../services/debrid/debrid_rejection_store.dart';
 import '../../services/layout/form_factor.dart';
+import '../../services/stream/best_source_finder.dart';
 import '../../services/stream/stream_health_checker.dart';
 import '../../services/stream/stream_service.dart';
 import '../../services/theme/app_theme_service.dart';
@@ -33,6 +34,7 @@ import '../../services/theme/glass_settings.dart';
 import '../../services/scraper/builtin_providers_settings_service.dart';
 import '../../widgets/common/performance_liquid_lens.dart';
 import '../../widgets/common/focusable_card.dart';
+import '../../widgets/common/pill_button.dart';
 import '../../widgets/common/trailer_modal.dart';
 import '../../widgets/player/stream_bitrate_badge.dart';
 import '../settings/settings_page.dart';
@@ -58,9 +60,24 @@ class WatchScreen extends StatefulWidget {
   /// and what a test has to prove about this screen is exactly the row-to-player
   /// handover: that the remote's centre button on a focused row opens that row's
   /// source. With this set, the route renders the test's own stand-in and is
-  /// handed the source it would have played. Unset in the app.
+  /// handed the source it would have played and the alternatives behind it.
+  /// Unset in the app.
   @visibleForTesting
-  static Widget Function(StreamSource source)? debugPlayerBuilderForTesting;
+  static Widget Function(
+    StreamSource source,
+    List<StreamSource> alternatives,
+  )?
+  debugPlayerBuilderForTesting;
+
+  /// Stands in for [StreamHealthChecker.isAlive] in the quick play search, so
+  /// a test decides which source answers without a network. Unset in the app.
+  @visibleForTesting
+  static Future<bool> Function(StreamSource source)?
+  debugBestSourceProbeForTesting;
+
+  /// Open the best live source by itself once the list has loaded, with the
+  /// list one press away ("Choose source", or Back) the whole time.
+  final bool quickPlay;
 
   const WatchScreen({
     super.key,
@@ -69,6 +86,7 @@ class WatchScreen extends StatefulWidget {
     required this.type,
     this.initialPosition,
     this.isCollection = false,
+    this.quickPlay = false,
   });
 
   @override
@@ -319,6 +337,11 @@ class _WatchScreenState extends State<WatchScreen>
         );
 
     _animController.forward();
+    if (_quickPlaySearching && FormFactorService.hasRemoteInput) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _quickPlaySearching) _chooseSourceNode.requestFocus();
+      });
+    }
     _loadDebridState();
     _loadStreams();
 
@@ -338,6 +361,9 @@ class _WatchScreenState extends State<WatchScreen>
     _streamSub = null;
     StreamService.stopAllScrapers();
     _sourceBatchTimer?.cancel();
+    _quickPlayStartTimer?.cancel();
+    _quickPlayRun++;
+    _chooseSourceNode.dispose();
     _animController.dispose();
     _sourcesScrollController.dispose();
     _mainScrollController.dispose();
@@ -413,6 +439,7 @@ class _WatchScreenState extends State<WatchScreen>
             if (mounted && _isLoadingSources) {
               setState(() => _isLoadingSources = false);
             }
+            _startQuickPlay();
           },
         );
   }
@@ -431,7 +458,10 @@ class _WatchScreenState extends State<WatchScreen>
     _enqueueProbes(batch);
     // The list is on screen from this frame, so this is the first moment the
     // first row exists to be focused.
-    if (firstBatch) _focusFirstSourceRow();
+    if (firstBatch) {
+      _focusFirstSourceRow();
+      _armQuickPlay();
+    }
   }
 
   /// Hands focus to the first source row, once one has been built.
@@ -447,7 +477,8 @@ class _WatchScreenState extends State<WatchScreen>
   /// otherwise leave the row exactly where it was — below the fold on a short
   /// window, since the info region sits above the list.
   void _focusFirstSourceRow() {
-    if (!FormFactorService.hasRemoteInput) return;
+    // The quick play overlay holds the remote until it goes away.
+    if (!FormFactorService.hasRemoteInput || _quickPlaySearching) return;
     final node = _firstSourceFocusNode;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -463,6 +494,131 @@ class _WatchScreenState extends State<WatchScreen>
         curve: ZplayMotion.standard,
       );
     });
+  }
+
+  // ── Quick play ────────────────────────────────────────────────────────────
+  //
+  // With [WatchScreen.quickPlay] the screen opens behind a quiet overlay and,
+  // once the list is in, walks the ranking the viewer would see with
+  // [BestSourceFinder] and opens the first source that answers. The list is
+  // underneath the whole time: Choose source or Back cancels the search and
+  // uncovers it, and a search that finds nothing simply goes away.
+  //
+  // One search per screen instance ([_quickPlayDone]), so coming back from the
+  // player lands on the list rather than on a search that would relaunch it.
+  // [_quickPlayRun] is bumped by every cancel, and an answer from an older run
+  // is dropped on the floor.
+
+  /// Whether the overlay is up: from the first frame until the search ends.
+  late bool _quickPlaySearching = widget.quickPlay;
+  bool _quickPlayDone = false;
+  int _quickPlayRun = 0;
+  String? _quickPlayProgress;
+  Timer? _quickPlayStartTimer;
+  final FocusNode _chooseSourceNode = FocusNode(
+    debugLabel: 'WatchQuickPlayChooseSource',
+  );
+
+  /// How long a slow addon may hold the search back once sources are listed.
+  ///
+  /// The scrape's own end can be half a minute away behind one dead provider,
+  /// and a viewer who pressed Play is watching the overlay meanwhile. Four
+  /// seconds after the first batch the ranking has the fast providers in it,
+  /// which is where a live source almost always is.
+  static const Duration _quickPlayGrace = Duration(seconds: 4);
+
+  /// A source quick play may open by itself: never a link out of the app.
+  static bool _isAutoOpenable(StreamSource s) {
+    final ext = s.externalUrl;
+    if (ext != null && ext.isNotEmpty) return false;
+    final url = s.url?.trim().toLowerCase() ?? '';
+    return !url.startsWith('stremio:');
+  }
+
+  void _armQuickPlay() {
+    if (_quickPlayDone || !_quickPlaySearching) return;
+    _quickPlayStartTimer ??= Timer(_quickPlayGrace, _startQuickPlay);
+  }
+
+  void _startQuickPlay() {
+    _quickPlayStartTimer?.cancel();
+    _quickPlayStartTimer = null;
+    if (!mounted || _quickPlayDone || !_quickPlaySearching) return;
+    _quickPlayDone = true;
+
+    // The list the viewer sees, in the order they see it.
+    final ranked = _filteredSources;
+    final candidates = BestSourceFinder.prepare(
+      ranked.where(_isAutoOpenable).toList(),
+    );
+    if (candidates.isEmpty) {
+      _endQuickPlay();
+      return;
+    }
+    unawaited(_runQuickPlay(ranked, candidates));
+  }
+
+  Future<void> _runQuickPlay(
+    List<StreamSource> ranked,
+    List<StreamSource> candidates,
+  ) async {
+    final int run = ++_quickPlayRun;
+    bool stale() => !mounted || run != _quickPlayRun;
+
+    final StreamSource? found = await BestSourceFinder.find(
+      candidates,
+      probe: WatchScreen.debugBestSourceProbeForTesting,
+      isCancelled: stale,
+      onProgress: (checked, total) {
+        if (stale()) return;
+        setState(() => _quickPlayProgress = 'Testing $checked of $total…');
+      },
+    );
+    if (!mounted || run != _quickPlayRun) return;
+
+    if (found == null) {
+      _endQuickPlay();
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text('No source answered. Choose one from the list.'),
+        ),
+      );
+      return;
+    }
+
+    final int index = ranked.indexWhere((s) => identical(s, found));
+    setState(() {
+      _quickPlaySearching = false;
+      _quickPlayProgress = null;
+    });
+    // One frame for the list to take focus again, so the route remembers a
+    // row and Back from the player lands the remote on it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (FormFactorService.hasRemoteInput &&
+          _firstSourceFocusNode.context != null) {
+        _firstSourceFocusNode.requestFocus();
+      }
+      _playSourceAt(ranked, index);
+    });
+  }
+
+  /// Choose source, or Back: stop looking and show the list.
+  void _cancelQuickPlay() {
+    _quickPlayRun++;
+    _quickPlayDone = true;
+    _quickPlayStartTimer?.cancel();
+    _quickPlayStartTimer = null;
+    _endQuickPlay();
+  }
+
+  void _endQuickPlay() {
+    if (!mounted) return;
+    setState(() {
+      _quickPlaySearching = false;
+      _quickPlayProgress = null;
+    });
+    if (_sources.isNotEmpty) _focusFirstSourceRow();
   }
 
   /// Starts the source at [index], carrying the ranked remainder behind it.
@@ -544,7 +700,7 @@ class _WatchScreenState extends State<WatchScreen>
     List<StreamSource> alternatives,
   ) {
     final override = WatchScreen.debugPlayerBuilderForTesting;
-    if (override != null) return override(source);
+    if (override != null) return override(source, alternatives);
     return PlayerScreen(
       source: source,
       title: title,
@@ -797,24 +953,107 @@ class _WatchScreenState extends State<WatchScreen>
       ],
     );
 
-    return Scaffold(
-      backgroundColor: context.tokens.bg,
-      body: ValueListenableBuilder<bool>(
-        valueListenable: GlassSettings.enabled,
-        builder: (context, enabled, _) {
-          if (enabled) {
-            return LiquidGlassView(
-              realTimeCapture: true,
-              useSync: true,
-              pixelRatio: 0.85,
-              refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
-              regionCapture: true,
-              backgroundWidget: background,
-              child: content,
-            );
-          }
-          return Stack(children: [background, content]);
-        },
+    final page = ValueListenableBuilder<bool>(
+      valueListenable: GlassSettings.enabled,
+      builder: (context, enabled, _) {
+        if (enabled) {
+          return LiquidGlassView(
+            realTimeCapture: true,
+            useSync: true,
+            pixelRatio: 0.85,
+            refreshRate: LiquidGlassRefreshRate.deviceRefreshRate,
+            regionCapture: true,
+            backgroundWidget: background,
+            child: content,
+          );
+        }
+        return Stack(children: [background, content]);
+      },
+    );
+
+    return PopScope(
+      // Back during a quick play search uncovers the list; it does not leave.
+      canPop: !_quickPlaySearching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _quickPlaySearching) _cancelQuickPlay();
+      },
+      child: Scaffold(
+        backgroundColor: context.tokens.bg,
+        body: Stack(
+          children: [
+            ExcludeFocus(
+              excluding: _quickPlaySearching,
+              child: AbsorbPointer(absorbing: _quickPlaySearching, child: page),
+            ),
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: ZplayMotion.of(context, ZplayMotion.base),
+                child: _quickPlaySearching
+                    ? _buildQuickPlayOverlay()
+                    : const SizedBox.shrink(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The quick play overlay: what is being looked for, how far it got, and
+  /// the way out to the list.
+  Widget _buildQuickPlayOverlay() {
+    final tokens = context.tokens;
+    final ep = widget.selectedEpisode;
+    final title = (_isCollection && ep != null && ep.title.isNotEmpty)
+        ? ep.title
+        : widget.detail.name;
+    return ColoredBox(
+      key: const ValueKey('quickPlayOverlay'),
+      color: tokens.bg.withValues(alpha: 0.88),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(ZplaySpacing.s24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: ZplayType.title.toStyle(color: tokens.textPrimary),
+              ),
+              const SizedBox(height: ZplaySpacing.s16),
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: tokens.accent,
+                ),
+              ),
+              const SizedBox(height: ZplaySpacing.s16),
+              Text(
+                'Finding the best source…',
+                style: ZplayType.body.toStyle(color: tokens.textSecondary),
+              ),
+              const SizedBox(height: ZplaySpacing.s8),
+              Text(
+                _quickPlayProgress ?? ' ',
+                style: ZplayType.bodySmall.toStyle(color: tokens.textMuted),
+              ),
+              const SizedBox(height: ZplaySpacing.s24),
+              PillButton(
+                label: 'Choose source',
+                variant: PillVariant.secondary,
+                icon: Icons.list_rounded,
+                focusNode: _chooseSourceNode,
+                autofocus: FormFactorService.hasRemoteInput,
+                onPressed: _cancelQuickPlay,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

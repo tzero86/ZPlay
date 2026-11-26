@@ -275,7 +275,7 @@ void main() {
     WidgetTester tester, {
     List<StreamSource>? sources,
   }) async {
-    WatchScreen.debugPlayerBuilderForTesting = (source) =>
+    WatchScreen.debugPlayerBuilderForTesting = (source, _) =>
         Scaffold(body: Center(child: Text('player:${source.title}')));
     await pumpTelevision(
       tester,
