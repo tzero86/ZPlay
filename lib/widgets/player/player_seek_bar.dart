@@ -262,6 +262,11 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
     // from the position listener.
     _setPending(target);
     widget.onSeek(target);
+    // A step is a scrub that begins and commits at once, as a tap is. The rail
+    // answers its own arrows, so the owner's key handler never sees them; the
+    // finished scrub is what restarts its hide countdown mid-seek.
+    widget.onScrubbingChanged?.call(true);
+    widget.onScrubbingChanged?.call(false);
   }
 
   /// [value] held inside the media's bounds.

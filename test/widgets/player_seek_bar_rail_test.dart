@@ -329,6 +329,22 @@ void main() {
     expect(bar.seeks.last, const Duration(minutes: 1, seconds: 20));
   });
 
+  testWidgets('an arrow step reports a scrub that begins and ends, like a tap', (
+    tester,
+  ) async {
+    // The rail answers its own arrows, so they never reach the screen's key
+    // handler that restarts the hide countdown; the finished scrub is what
+    // keeps the chrome up while a remote steps through the timeline.
+    final bar = await _pump(tester, _Bar(position: const Duration(minutes: 1)));
+    _node(tester).requestFocus();
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    expect(bar.scrubbing, [true, false]);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    expect(bar.scrubbing, [true, false, true, false]);
+  });
+
   testWidgets('a zero-duration rail is inert and paints without error', (tester) async {
     final bar = await _pump(
       tester,
