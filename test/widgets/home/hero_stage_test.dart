@@ -34,7 +34,7 @@ void main() {
     expect(find.text('b'), findsOneWidget);
   });
 
-  testWidgets('backdropFor is 500 ms when ambient motion is not allowed',
+  testWidgets('heroFadeFor is 500 ms when ambient motion is not allowed',
       (tester) async {
     late Duration d;
     await tester.pumpWidget(
