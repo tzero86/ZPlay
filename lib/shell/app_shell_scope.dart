@@ -33,8 +33,22 @@ class AppShellScope extends InheritedWidget {
   const AppShellScope({
     super.key,
     required this.controller,
+    this.railInset = 0,
     required super.child,
   });
+
+  /// How much of the page's start edge the shell's rail covers, for a page the shell lays out
+  /// *under* the rail instead of after it.
+  ///
+  /// Only Home is laid out that way, and only on a pointer tablet or desktop: its hero artwork runs
+  /// under the transparent rail to the window's edge, so Home keeps its own content (rows, the hero
+  /// text, the carousel arrow) this far in itself. Every other page is padded clear of the rail by
+  /// the shell and reads zero here, as does anything outside a shell, a phone and a television.
+  final double railInset;
+
+  /// [railInset] of the nearest shell, or zero outside one.
+  static double railInsetOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppShellScope>()?.railInset ?? 0;
 
   /// The live shell controller. The shell creates one for its whole lifetime and
   /// never swaps it, which is what lets [updateShouldNotify] be false.
@@ -55,8 +69,12 @@ class AppShellScope extends InheritedWidget {
   /// life and the fact a page can observe, the selected slot, is published as a
   /// [ValueListenable] instead, so notifying dependents here would rebuild every
   /// reader of the scope on each switch for a value that did not change.
+  ///
+  /// [railInset] is the exception: it changes only when the window crosses a form-factor
+  /// boundary, and the page laid out under the rail has to follow it.
   @override
-  bool updateShouldNotify(AppShellScope oldWidget) => false;
+  bool updateShouldNotify(AppShellScope oldWidget) =>
+      oldWidget.railInset != railInset;
 }
 
 /// What a page gets when it reaches the shell.

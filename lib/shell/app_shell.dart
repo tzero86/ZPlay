@@ -414,6 +414,13 @@ class _AppShellState extends State<AppShell> {
   /// focus and screen reader halves at the point where the slots are declared, so
   /// the three boundaries sit together and a change to the widget above cannot
   /// quietly drop one of them.
+  ///
+  /// Where the rail overlays the page ([_railOverlays]) each slot but Home is padded clear of it
+  /// here, so those pages lay out exactly as they did when the shell reserved the rail's column for
+  /// all of them. Home gets the full width and keeps its own content clear
+  /// (`AppShellScope.railInset`), because its hero artwork is meant to run under the rail. The
+  /// `Padding` is always present, at zero where nothing is reserved, so crossing a form-factor
+  /// boundary never changes the tree's depth.
   List<Widget> _slotChildren() {
     final int active = _slot.value.index;
     return <Widget>[
@@ -422,11 +429,27 @@ class _AppShellState extends State<AppShell> {
           excluding: i != active,
           child: ExcludeSemantics(
             excluding: i != active,
-            child: TickerMode(enabled: i == active, child: _pages[i]),
+            child: TickerMode(
+              enabled: i == active,
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: _railOverlays && i != ShellSlot.home.index
+                      ? SideRail.collapsedWidth
+                      : 0,
+                ),
+                child: _pages[i],
+              ),
+            ),
           ),
         ),
     ];
   }
+
+  /// Whether the rail is painted over a full-width page area rather than beside it: a pointer
+  /// tablet or desktop. A television keeps the reserved column (the Stage 1 ten-foot contract), and
+  /// a phone has no side rail at all.
+  bool get _railOverlays =>
+      _formFactor == FormFactor.medium || _formFactor == FormFactor.expanded;
 
   /// The two placements from the prototype. The nav chrome reserves its own
   /// space either way, so a slot page never pads to clear the shell.
@@ -531,17 +554,26 @@ class _AppShellState extends State<AppShell> {
     // width-guarded bar beside the shell's is exactly the duplication this
     // rewrite exists to delete.
     if (_formFactor != FormFactor.compact) {
-      // The collapsed rail's width is reserved at the start edge; the expanded rail floats over
-      // the page, so expanding it never reflows anything.
+      // On a television the collapsed rail's width is reserved at the start edge. On a pointer
+      // tablet or desktop the page area is the whole window and the transparent rail is painted
+      // over it, so Home's artwork runs under the rail; every other slot is padded clear of it in
+      // [_slotChildren], and so is the now-playing bar here. Either way the expanded rail floats
+      // over the page, so expanding it never reflows anything.
+      final double reserved = _railOverlays ? 0 : SideRail.collapsedWidth;
       return Stack(
         fit: StackFit.expand,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsetsDirectional.only(start: SideRail.collapsedWidth),
+            padding: EdgeInsetsDirectional.only(start: reserved),
             child: Column(
               children: <Widget>[
                 Expanded(child: DpadRegion(node: _pageRegion, child: content)),
-                bar,
+                Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: SideRail.collapsedWidth - reserved,
+                  ),
+                  child: bar,
+                ),
               ],
             ),
           ),
@@ -604,6 +636,7 @@ class _AppShellState extends State<AppShell> {
       consumeBackClaim: DpadBackScope.handle,
       child: AppShellScope(
         controller: _controller,
+        railInset: _railOverlays ? SideRail.collapsedWidth : 0,
         // Shortcuts and Actions stay in the tree on every form factor, with an
         // empty map on the ones without a keyboard. Swapping the widgets out
         // instead would change the tree's depth, and a desk window dragged

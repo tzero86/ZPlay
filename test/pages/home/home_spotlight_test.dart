@@ -109,6 +109,7 @@ Future<void> _mountHome(
   WidgetTester tester, {
   Size canvas = _desktop,
   FocusOnKeyEventCallback? outerKeys,
+  double railInset = 0,
 }) async {
   _setCanvas(tester, canvas);
   addTearDown(tester.view.resetPhysicalSize);
@@ -117,6 +118,7 @@ Future<void> _mountHome(
     MaterialApp(
       home: AppShellScope(
         controller: _shell(),
+        railInset: railInset,
         child: Scaffold(
           body: outerKeys == null
               ? const HomePage()
@@ -383,6 +385,31 @@ void main() {
     expect(_inSpotlight(tester), isFalse);
     expect(_rowsIgnored(tester), isFalse);
     expect(_rowsUnfocusable(tester), isFalse);
+  });
+
+  group('under the shell rail (railInset 64)', () {
+    testWidgets('the hero art runs to x = 0 and its text clears the rail', (
+      tester,
+    ) async {
+      await _mountHome(tester, railInset: 64);
+      expect(tester.getRect(find.byType(HeroSlideStage).first).left, 0);
+      expect(find.byKey(const Key('hero-rail-scrim')), findsWidgets);
+      expect(tester.getRect(_heroPlay.first).left, greaterThanOrEqualTo(64));
+      expect(tester.getRect(_firstRow).left, 64);
+    });
+
+    testWidgets('the spotlight block stays centred on the window', (
+      tester,
+    ) async {
+      await _mountHome(tester, railInset: 64);
+      await _enterByIdle(tester);
+      final play = tester.getRect(_heroPlay.first);
+      final row = find.ancestor(of: _heroPlay.first, matching: find.byType(Row));
+      // The action row is the block's widest line; its centre is the block's.
+      final block = tester.getRect(row.first);
+      expect(play.left, greaterThan(64));
+      expect((block.center.dx - _desktop.width / 2).abs(), lessThan(1.0));
+    });
   });
 
   testWidgets('resizing to phone width while in spotlight leaves it', (

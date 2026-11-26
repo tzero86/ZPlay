@@ -949,6 +949,12 @@ class _HomePageState extends State<HomePage> {
     // the window's top edge under the bar.
     final appBarInset = homeTopInsetFor(context);
 
+    // On a pointer tablet or desktop the shell paints its transparent rail over this page's start
+    // edge instead of laying the page out after it, so the hero's artwork and the backdrop band run
+    // to the window's edge. Everything that is content - the rows, the skeleton, the error view -
+    // is kept this far clear of the rail here; the hero keeps its own text clear itself.
+    final railInset = AppShellScope.railInsetOf(context);
+
     // Narrowed into the phone band (or the hero went away) while in
     // spotlight: drawn as the normal page now, and the flag follows.
     final spotlight = _spotlight && _spotlightAllowed;
@@ -1116,9 +1122,15 @@ class _HomePageState extends State<HomePage> {
             // The same inset the loaded page uses, so the skeleton's hero
             // placeholder sits exactly where the hero lands and nothing jumps
             // when the first section arrives.
-            _HomeSkeleton(topInset: appBarInset)
+            _ClearOfRail(
+              inset: railInset,
+              child: _HomeSkeleton(topInset: appBarInset),
+            )
           else if (_error != null && _sections.isEmpty)
-            ErrorView(error: _error, onRetry: _loadHome)
+            _ClearOfRail(
+              inset: railInset,
+              child: ErrorView(error: _error, onRetry: _loadHome),
+            )
           else
             Listener(
               onPointerHover: (_) => _armIdle(),
@@ -1160,7 +1172,10 @@ class _HomePageState extends State<HomePage> {
                           ? slots[0]
                           : _SpotlightRow(
                               hidden: spotlight,
-                              child: slots[index],
+                              child: _ClearOfRail(
+                                inset: railInset,
+                                child: slots[index],
+                              ),
                             ),
                     ),
                   ),
@@ -1690,6 +1705,48 @@ class _GlassAppBar extends StatelessWidget {
 /// past recognition, so decoding a full-width still would spend RAM and decode
 /// time on detail that is thrown away by the blur. This is the single largest
 /// cost this widget would otherwise add to a memory-constrained television.
+/// Keeps a row clear of the shell's rail: [inset] in from the start edge, and clipped there.
+///
+/// The clip is the one the shell's page clip used to make at the rail's edge when every page was
+/// laid out after the rail: a row's parked hover arrow and its card peeks hang past its start edge,
+/// and with the page now running under the rail they would otherwise paint beneath the icons. Only
+/// the start edge is clipped, so a focused card's growth above and below the row is untouched, and
+/// nothing is clipped at all where there is no rail over the page (phone, television).
+class _ClearOfRail extends StatelessWidget {
+  final double inset;
+  final Widget child;
+
+  const _ClearOfRail({required this.inset, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsetsDirectional.only(start: inset),
+    child: ClipRect(
+      clipBehavior: inset > 0 ? Clip.hardEdge : Clip.none,
+      clipper: _StartEdgeClipper(Directionality.of(context)),
+      child: child,
+    ),
+  );
+}
+
+class _StartEdgeClipper extends CustomClipper<Rect> {
+  final TextDirection direction;
+
+  const _StartEdgeClipper(this.direction);
+
+  /// Far enough to never clip anything a row draws past its other edges.
+  static const double _open = 100000;
+
+  @override
+  Rect getClip(Size size) => direction == TextDirection.rtl
+      ? Rect.fromLTRB(-_open, -_open, size.width, size.height + _open)
+      : Rect.fromLTRB(0, -_open, size.width + _open, size.height + _open);
+
+  @override
+  bool shouldReclip(_StartEdgeClipper oldClipper) =>
+      oldClipper.direction != direction;
+}
+
 /// A Home row in spotlight: faded out, unclickable and out of focus's reach.
 ///
 /// Faded with opacity rather than VyseTV's background-coloured overlay: the

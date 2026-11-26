@@ -11,6 +11,7 @@ All notable changes to ZPlay will be documented in this file.
 - With the system's reduced-motion setting on, the side rail snaps open and shut, and the first cards of a row appear in place instead of fading and sliding in.
 - Removed the per-screen focus scaffolding (shell hand-over, page focus boundaries, back claims, hand-rolled key handlers, the old ring widget).
 - Spotlight on tablet and desktop Home: after 10 seconds idle at the top, or on scrolling up at the top, the hero fills the window, its text moves to the centre and the rows below fade away. Scroll down, swipe up, or press Down or Escape to bring the rows back. Phones and the television keep the normal page.
+- On tablet and desktop the side rail no longer sits on a dark strip: the Home hero artwork runs underneath the transparent rail to the window's edge, with a soft shadow under the rail's icons and a faint edge wash to keep them legible. Other pages and the television layout are unchanged.
 - Quick play: with the setting on, Play on the Home hero and on a movie's details page goes straight to the best source instead of the source list. Series and collections, More Info and a hero whose details have not loaded yet still open the usual screens.
 
 ## [1.6.26] - 2026-11-17

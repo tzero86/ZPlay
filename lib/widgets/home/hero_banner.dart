@@ -1406,7 +1406,7 @@ class _HeroBannerState extends State<HeroBanner> {
             if (totalSlides > 1 && _isHovering && screenWidth > 600) ...[
               if (_index > 0)
                 Positioned(
-                  left: 24,
+                  left: 24 + AppShellScope.railInsetOf(context),
                   top: 0,
                   bottom: 0,
                   child: Center(
@@ -1418,7 +1418,7 @@ class _HeroBannerState extends State<HeroBanner> {
                 ),
               if (_index < totalSlides - 1)
                 Positioned(
-                  right: 24,
+                  right: 24 + AppShellScope.railInsetOf(context),
                   top: 0,
                   bottom: 0,
                   child: Center(
@@ -1741,6 +1741,12 @@ class _HeroSlideState extends State<HeroSlide>
     // for, and the shell's bar carries its own scrim above it.
     final bleedTop = homeTopInsetFor(context);
 
+    // The shell's rail is painted over this band's start edge on a pointer tablet or desktop
+    // (`AppShellScope.railInset`): the artwork and its scrims run under it to the window's edge,
+    // and the content column is kept clear of it. Added to both sides, so the centred spotlight
+    // block stays centred on the window rather than on the part of it beside the rail.
+    final railInset = AppShellScope.railInsetOf(context);
+
     // The poster card beside the title: tablets and up, and only on a band tall
     // enough to hold it (the 236 dp television band is not). It is dropped
     // from the tree when it can never show, and folded (not popped) while the
@@ -1788,7 +1794,7 @@ class _HeroSlideState extends State<HeroSlide>
     // room for. It never claims more than the band leaves beside the poster.
     final contentWidth = math.max(
       0.0,
-      widget.screenWidth - 2 * ZplaySpacing.s48 - posterOccupied,
+      widget.screenWidth - 2 * (ZplaySpacing.s48 + railInset) - posterOccupied,
     );
     final textMaxWidth = isCompact
         ? double.infinity
@@ -1986,6 +1992,32 @@ class _HeroSlideState extends State<HeroSlide>
           ),
         ),
 
+        // A faint wash at the rail's edge, so its glyphs stay legible over a bright frame once the
+        // left scrim has faded out for the centred spotlight block. Only where the rail is over
+        // the band at all.
+        if (railInset > 0)
+          PositionedDirectional(
+            key: const Key('hero-rail-scrim'),
+            top: -bleedTop,
+            bottom: 0,
+            start: 0,
+            width: railInset * 1.5,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: AlignmentDirectional.centerStart,
+                    end: AlignmentDirectional.centerEnd,
+                    colors: [
+                      tokens.bg.withValues(alpha: 0.25),
+                      tokens.bg.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
         // ── Content overlay ──
         //
         // The column steps back while the trailer is playing.
@@ -2002,8 +2034,8 @@ class _HeroSlideState extends State<HeroSlide>
         // them - a control that vanished while the user was looking at it
         // would be a control that disappeared from the traversal order.
         Positioned(
-          left: isCompact ? ZplaySpacing.s20 : ZplaySpacing.s48,
-          right: isCompact ? ZplaySpacing.s20 : ZplaySpacing.s48,
+          left: railInset + (isCompact ? ZplaySpacing.s20 : ZplaySpacing.s48),
+          right: railInset + (isCompact ? ZplaySpacing.s20 : ZplaySpacing.s48),
           bottom: isCompact
               ? (heroStyle == HeroStyle.minimalist
                     ? ZplaySpacing.s16

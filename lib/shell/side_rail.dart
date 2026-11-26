@@ -14,7 +14,8 @@ import 'app_shell_scope.dart';
 /// The shell's left icon rail (tablet, desktop, television).
 ///
 /// Collapsed (64 dp) it is a strip of icons that takes no vertical space, so a page's artwork runs
-/// full height. Expanded (232 dp) it shows labels; the shell expands it while focus or the pointer
+/// full height. It paints no panel: on a pointer tablet or desktop the shell lays Home out under it,
+/// so the hero artwork runs to the window's edge behind the icons. Expanded (232 dp) it shows labels; the shell expands it while focus or the pointer
 /// is in it and floats it over the page, so the page never reflows. It sits on the reading-start
 /// side (the right in right-to-left languages).
 ///
@@ -193,6 +194,12 @@ class _RailItem extends StatelessWidget {
 
   static const BorderRadius _radius = BorderRadius.all(Radius.circular(ZplaySpacing.s12));
 
+  /// The rail has no panel, so on a pointer desktop its glyphs and names sit straight on Home's
+  /// hero artwork. A soft shadow keeps them legible over a bright frame without drawing a strip.
+  static const List<Shadow> _overArt = <Shadow>[
+    Shadow(color: Color(0x59000000), blurRadius: 7, offset: Offset(0, 1)),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
@@ -226,7 +233,7 @@ class _RailItem extends StatelessWidget {
                 decoration: BoxDecoration(color: fill, borderRadius: _radius),
                 child: Row(
                   children: <Widget>[
-                    SizedBox(width: 48, child: Center(child: Icon(icon, size: 22, color: fg))),
+                    SizedBox(width: 48, child: Center(child: Icon(icon, size: 22, color: fg, shadows: _overArt))),
                     if (expanded)
                       Expanded(
                         child: Text(
@@ -235,6 +242,7 @@ class _RailItem extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: ZplayType.label.toStyle(color: fg).copyWith(
                                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                                shadows: _overArt,
                               ),
                         ),
                       ),

@@ -1,4 +1,5 @@
-/// The shell lays out the left rail: pages start after it, expanding it never reflows a page, and a
+/// The shell lays out the left rail: over a full-width page area on a pointer desktop, after it on
+/// a television; expanding it never reflows a page, and a
 /// phone keeps the bottom bar.
 library;
 
@@ -32,11 +33,19 @@ void main() {
   setUp(tvShellSetUp);
   tearDown(tvShellTearDown);
 
-  testWidgets('the rail is on the left and pages start after it', (t) async {
+  // The page area is the whole window on a pointer desktop now and the rail is painted over it
+  // (`rail_overlay_test.dart` covers which pages are padded clear of it); a television still
+  // reserves the column.
+  testWidgets('the rail is on the left over a full-width page area', (t) async {
     await _pump(t, logical: const Size(1440, 900));
     expect(find.byType(SideRail), findsOneWidget);
     expect(t.getRect(find.byType(SideRail)).left, 0);
     expect(t.getSize(find.byType(SideRail)).width, SideRail.collapsedWidth);
+    expect(_stack(t).left, 0);
+  });
+
+  testWidgets('on a television pages start after the rail', (t) async {
+    await _pump(t, logical: const Size(1920, 1080), tv: true);
     expect(_stack(t).left, greaterThanOrEqualTo(SideRail.collapsedWidth));
   });
 
