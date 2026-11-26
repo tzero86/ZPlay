@@ -75,6 +75,11 @@ class WatchScreen extends StatefulWidget {
   static Future<bool> Function(StreamSource source)?
   debugBestSourceProbeForTesting;
 
+  /// Stands in for the addon scrape, so a test decides what arrives and when.
+  /// Unset in the app.
+  @visibleForTesting
+  static Stream<StreamSource> Function()? debugStreamsForTesting;
+
   /// Open the best live source by itself once the list has loaded, with the
   /// list one press away ("Choose source", or Back) the whole time.
   final bool quickPlay;
@@ -410,7 +415,8 @@ class _WatchScreenState extends State<WatchScreen>
     final effectiveSeason = isColl ? null : widget.selectedEpisode?.season;
     final effectiveEpisode = isColl ? null : widget.selectedEpisode?.episode;
 
-    _streamSub =
+    final streams =
+        WatchScreen.debugStreamsForTesting?.call() ??
         StreamService.fetchStreams(
           type: effectiveType,
           id: streamId,
@@ -419,7 +425,8 @@ class _WatchScreenState extends State<WatchScreen>
           season: effectiveSeason,
           episode: effectiveEpisode,
           genres: widget.detail.genres,
-        ).listen(
+        );
+    _streamSub = streams.listen(
           (source) {
             if (!mounted) return;
             _recordSubtitles(source.subtitles);
@@ -461,6 +468,10 @@ class _WatchScreenState extends State<WatchScreen>
     if (firstBatch) {
       _focusFirstSourceRow();
       _armQuickPlay();
+    } else if (_quickPlayGraceSpent) {
+      // The grace ran out with only torrents listed; a new batch may hold the
+      // HTTP source the search was waiting for.
+      _startQuickPlay();
     }
   }
 
@@ -515,6 +526,7 @@ class _WatchScreenState extends State<WatchScreen>
   int _quickPlayRun = 0;
   String? _quickPlayProgress;
   Timer? _quickPlayStartTimer;
+  bool _quickPlayGraceSpent = false;
   final FocusNode _chooseSourceNode = FocusNode(
     debugLabel: 'WatchQuickPlayChooseSource',
   );
@@ -537,20 +549,35 @@ class _WatchScreenState extends State<WatchScreen>
 
   void _armQuickPlay() {
     if (_quickPlayDone || !_quickPlaySearching) return;
-    _quickPlayStartTimer ??= Timer(_quickPlayGrace, _startQuickPlay);
+    _quickPlayStartTimer ??= Timer(_quickPlayGrace, () {
+      _quickPlayGraceSpent = true;
+      _startQuickPlay();
+    });
   }
+
+  /// What [BestSourceFinder] treats as a torrent: never probed, opened only
+  /// when every HTTP candidate refused.
+  static bool _isTorrentCandidate(StreamSource s) =>
+      (s.infoHash?.trim().isNotEmpty ?? false) ||
+      (s.url?.trim().startsWith('magnet:') ?? false);
 
   void _startQuickPlay() {
     _quickPlayStartTimer?.cancel();
     _quickPlayStartTimer = null;
     if (!mounted || _quickPlayDone || !_quickPlaySearching) return;
-    _quickPlayDone = true;
 
     // The list the viewer sees, in the order they see it.
     final ranked = _filteredSources;
     final candidates = BestSourceFinder.prepare(
       ranked.where(_isAutoOpenable).toList(),
     );
+    // The finder opens a torrent unprobed when it has no HTTP candidate, which
+    // is only "torrent last" once the scrape is over: an HTTP source that has
+    // not arrived yet has not failed. Wait for one, or for the end.
+    if (_isLoadingSources && !candidates.any((s) => !_isTorrentCandidate(s))) {
+      return;
+    }
+    _quickPlayDone = true;
     if (candidates.isEmpty) {
       _endQuickPlay();
       return;
@@ -1828,14 +1855,19 @@ class _WatchScreenState extends State<WatchScreen>
                 ),
               ],
             ),
-            Text(
-              _isLoadingSources
-                  ? (filtered.isEmpty
-                        ? 'Searching sources...'
-                        : '${filtered.length} found · Searching...')
-                  : '${filtered.length} source${filtered.length == 1 ? '' : 's'} found',
-              style: ZplayType.bodySmall.toStyle(
-                color: context.tokens.textMuted,
+            Flexible(
+              child: Text(
+                _isLoadingSources
+                    ? (filtered.isEmpty
+                          ? 'Searching sources...'
+                          : '${filtered.length} found · Searching...')
+                    : '${filtered.length} source${filtered.length == 1 ? '' : 's'} found',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: ZplayType.bodySmall.toStyle(
+                  color: context.tokens.textMuted,
+                ),
               ),
             ),
           ],

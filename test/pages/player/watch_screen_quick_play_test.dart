@@ -30,6 +30,13 @@ StreamSource _http(String quality, String tag) => StreamSource(
 );
 
 /// Three direct links, best first: 2160p, 1080p, 720p.
+StreamSource _torrent(String quality, String tag) => StreamSource(
+  name: 'Torrent $tag',
+  title: 'A Film $quality $tag 4.2 Mb/s',
+  infoHash: tag * 40,
+  addonName: 'Torrentio',
+);
+
 List<StreamSource> _three() => <StreamSource>[
   _http('2160p', 'a'),
   _http('1080p', 'b'),
@@ -51,6 +58,8 @@ void main() {
     probed = <StreamSource>[];
     opened = null;
     openedAlternatives = null;
+    // No addon scrape: the episode's own streams are the whole list.
+    WatchScreen.debugStreamsForTesting = () => const Stream<StreamSource>.empty();
     WatchScreen.debugPlayerBuilderForTesting = (source, alternatives) {
       opened = source;
       openedAlternatives = alternatives;
@@ -62,6 +71,7 @@ void main() {
     GlassSettings.enabled.value = glassWasEnabled;
     WatchScreen.debugPlayerBuilderForTesting = null;
     WatchScreen.debugBestSourceProbeForTesting = null;
+    WatchScreen.debugStreamsForTesting = null;
   });
 
   /// Probes answer from [alive]; every call is recorded in [probed].
@@ -257,5 +267,71 @@ void main() {
     expect(opened, isNull);
     expect(find.text(_finding), findsNothing);
     expect(find.text('Source a'), findsOneWidget);
+  });
+
+  testWidgets('a stremio: url is never auto-opened', (tester) async {
+    final List<StreamSource> sources = <StreamSource>[
+      StreamSource(
+        name: 'Stremio url',
+        title: 'A Film 2160p stremiourl 4.2 Mb/s',
+        url: 'stremio:///detail/movie/tt0000002',
+        addonName: 'Torrentio',
+      ),
+      _http('720p', 'c'),
+    ];
+    probeWith((_) => true);
+    await pumpQuickPlay(tester, sources: sources);
+    await settle(tester);
+
+    expect(probed, everyElement(same(sources[1])));
+    expect(opened, same(sources[1]));
+  });
+
+  testWidgets('a scrape that ends with no sources closes the overlay on the '
+      'empty list', (tester) async {
+    probeWith((_) => true);
+    await pumpQuickPlay(tester, sources: const <StreamSource>[]);
+    await settle(tester);
+
+    expect(find.text(_finding), findsNothing, reason: 'no spinner forever');
+    expect(find.text('0 sources found'), findsOneWidget);
+    expect(probed, isEmpty);
+    expect(opened, isNull);
+  });
+
+  testWidgets('torrents first and HTTP after the grace: the HTTP source opens, '
+      'not the torrent', (tester) async {
+    final StreamSource torrent = _torrent('2160p', 'a');
+    final StreamSource http = _http('1080p', 'b');
+    final StreamController<StreamSource> scrape =
+        StreamController<StreamSource>();
+    WatchScreen.debugStreamsForTesting = () => scrape.stream;
+    probeWith((_) => true);
+    await pumpQuickPlay(tester, sources: <StreamSource>[torrent]);
+
+    // Well past the grace, and only the torrent is listed.
+    for (int i = 0; i < 11; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(opened, isNull, reason: 'an HTTP source may still be coming');
+    expect(find.text(_finding), findsOneWidget);
+
+    scrape.add(http);
+    await settle(tester);
+    expect(probed, <StreamSource>[http]);
+    expect(opened, same(http));
+    await scrape.close();
+  });
+
+  testWidgets('torrent-only once loading is done falls back to the torrent', (
+    tester,
+  ) async {
+    final StreamSource torrent = _torrent('2160p', 'a');
+    probeWith((_) => true);
+    await pumpQuickPlay(tester, sources: <StreamSource>[torrent]);
+    await settle(tester);
+
+    expect(probed, isEmpty, reason: 'torrents are never probed');
+    expect(opened, same(torrent));
   });
 }
