@@ -30,6 +30,7 @@ class SideRail extends StatelessWidget {
     required this.pageActions,
     required this.expanded,
     this.region,
+    this.nodeFor,
   });
 
   final ShellSlot current;
@@ -46,6 +47,10 @@ class SideRail extends StatelessWidget {
   /// When given, the rail is a focus region: arrows stay inside it, and the shell names its exits.
   final DpadRegionNode? region;
 
+  /// The focus node of an item by id (`home`, `browse`, `live`, `search`, `library`, `settings`, or an
+  /// action's tooltip), so the shell can put focus on the current section when the remote enters.
+  final FocusNode? Function(String id)? nodeFor;
+
   static const double collapsedWidth = 72;
   static const double expandedWidth = 280;
 
@@ -57,6 +62,7 @@ class SideRail extends StatelessWidget {
     final liveTvMarked = liveTvSelected && current == ShellSlot.browse;
 
     Widget slot(ShellSlot s, String label, IconData icon) => _RailItem(
+          focusNode: nodeFor?.call(s.name),
           label: label,
           icon: icon,
           selected: s == current && !(s == ShellSlot.browse && liveTvMarked),
@@ -79,6 +85,7 @@ class SideRail extends StatelessWidget {
         slot(ShellSlot.home, l10n.navHome, Icons.home_rounded),
         slot(ShellSlot.browse, l10n.navBrowse, Icons.grid_view_rounded),
         _RailItem(
+          focusNode: nodeFor?.call('live'),
           label: l10n.navLiveTv,
           icon: BrowseVertical.liveTv.icon,
           selected: liveTvMarked,
@@ -96,6 +103,7 @@ class SideRail extends StatelessWidget {
             children: <Widget>[
               for (final action in actions)
                 _RailItem(
+                  focusNode: nodeFor?.call(action.tooltip),
                   label: action.tooltip,
                   icon: action.icon,
                   selected: false,
@@ -110,6 +118,7 @@ class SideRail extends StatelessWidget {
           ValueListenableBuilder<bool>(
             valueListenable: window.isFullscreenNotifier,
             builder: (context, isFullscreen, _) => _RailItem(
+              focusNode: nodeFor?.call('fullscreen'),
               label: isFullscreen ? l10n.shellExitFullscreenTooltip : l10n.shellFullscreenTooltip,
               icon: isFullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
               selected: isFullscreen,
@@ -150,8 +159,10 @@ class _RailItem extends StatelessWidget {
     required this.expanded,
     required this.onTap,
     this.accent = false,
+    this.focusNode,
   });
 
+  final FocusNode? focusNode;
   final String label;
   final IconData icon;
   final bool selected;
@@ -176,6 +187,7 @@ class _RailItem extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsetsDirectional.symmetric(horizontal: ZplaySpacing.s12, vertical: 2),
           child: FocusableCard(
+            focusNode: focusNode,
             onTap: onTap,
             focusRadius: ZplaySpacing.s12,
             builder: (context, state) {

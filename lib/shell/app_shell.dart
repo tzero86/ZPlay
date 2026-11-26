@@ -25,6 +25,7 @@
 library;
 
 import '../dpad/dpad_root.dart';
+import '../dpad/dpad_traversal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -165,6 +166,37 @@ class _AppShellState extends State<AppShell> {
     _railExpanded.value = _railHover || _railFocus;
   }
 
+  // ── D-pad: the rail and the page are two regions; Left/Right cross between them ──
+  late final DpadRegionNode _navRegion = DpadRegionNode(debugLabel: 'rail', onExit: _leaveRail);
+  late final DpadRegionNode _pageRegion = DpadRegionNode(debugLabel: 'page', onExit: _leavePage);
+  final Map<String, FocusNode> _railNodes = <String, FocusNode>{};
+  FocusNode _railNode(String id) => _railNodes.putIfAbsent(id, () => FocusNode(debugLabel: 'rail: $id'));
+
+  /// The physical direction that leads from the page to the rail: towards the reading start.
+  TraversalDirection get _towardsRail =>
+      Directionality.of(context) == TextDirection.rtl ? TraversalDirection.right : TraversalDirection.left;
+
+  /// Off the page towards the rail: focus goes to the item of the section on screen.
+  bool _leavePage(TraversalDirection d) {
+    if (d != _towardsRail) return false;
+    final id = (_liveTvSelected && _slot.value == ShellSlot.browse) ? 'live' : _slot.value.name;
+    return Dpad.enter(_navRegion, prefer: _railNodes[id]);
+  }
+
+  /// Off the rail away from it: back to the page, where focus was.
+  bool _leaveRail(TraversalDirection d) {
+    if (d == _towardsRail) return false;
+    if (d == TraversalDirection.left || d == TraversalDirection.right) return Dpad.enter(_pageRegion);
+    return false;
+  }
+
+  void _railFocusChanged() {
+    final inRail = _navRegion.hasFocus;
+    if (inRail == _railFocus) return;
+    _railFocus = inRail;
+    _railExpanded.value = _railHover || _railFocus;
+  }
+
 
   /// One page per slot, built once for the shell's whole life.
   ///
@@ -294,6 +326,16 @@ class _AppShellState extends State<AppShell> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _navRegion.addListener(_railFocusChanged);
+    // A remote starts in the page; the rail is one Left away.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _formFactor == FormFactor.television) Dpad.enter(_pageRegion);
+    });
+  }
+
+  @override
   void dispose() {
     // The notifiers die with the shell. Their only readers sit below
     // [AppShellScope], which goes away with this state, so nothing can hold a
@@ -304,6 +346,12 @@ class _AppShellState extends State<AppShell> {
     // element. Pages do release their own, but the shell is the one object that
     // outlives them all.
     _controller.dispose();
+    _navRegion.removeListener(_railFocusChanged);
+    _navRegion.dispose();
+    _pageRegion.dispose();
+    for (final node in _railNodes.values) {
+      node.dispose();
+    }
     _railExpanded.dispose();
     super.dispose();
   }
@@ -492,7 +540,7 @@ class _AppShellState extends State<AppShell> {
             padding: const EdgeInsetsDirectional.only(start: SideRail.collapsedWidth),
             child: Column(
               children: <Widget>[
-                Expanded(child: content),
+                Expanded(child: DpadRegion(node: _pageRegion, child: content)),
                 bar,
               ],
             ),
@@ -513,6 +561,8 @@ class _AppShellState extends State<AppShell> {
                   onLiveTv: _openLiveTv,
                   pageActions: _controller.pageActions,
                   expanded: expanded,
+                  region: _navRegion,
+                  nodeFor: _railNode,
                 ),
               ),
             ),

@@ -1,115 +1,123 @@
-/// The shell's bar and page are two regions of the root D-pad layer; arrows cross between them.
+/// The left rail and the page are two regions of the root D-pad layer; Left/Right cross between them
+/// (the other way round in a right-to-left language), and the rail is expanded only while focus is in it.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zplay/dpad/dpad_host.dart';
+import 'package:zplay/dpad/input_mode_tracker.dart';
+import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/shell/app_shell.dart';
 import 'package:zplay/shell/app_shell_scope.dart';
-import 'package:zplay/shell/shell_rail.dart';
+import 'package:zplay/shell/side_rail.dart';
 
 import 'support/tv_shell_harness.dart';
 
-bool _inBar(FocusNode? n) =>
-    n?.context?.findAncestorWidgetOfExactType<ShellRail>() != null;
+bool _inRail(FocusNode? n) => n?.context?.findAncestorWidgetOfExactType<SideRail>() != null;
 
-AppShellController _shell(WidgetTester t) =>
-    t.widget<AppShellScope>(find.byType(AppShellScope)).controller;
+AppShellController _shell(WidgetTester t) => t.widget<AppShellScope>(find.byType(AppShellScope)).controller;
+
+Future<void> _pumpRtl(WidgetTester t) async {
+  DeviceProfile.debugSetTelevision(value: true);
+  t.view.devicePixelRatio = 2;
+  t.view.physicalSize = const Size(960, 540) * 2;
+  addTearDown(t.view.resetPhysicalSize);
+  addTearDown(t.view.resetDevicePixelRatio);
+  final key = GlobalKey<NavigatorState>();
+  await t.pumpWidget(InputModeTracker(
+    child: MaterialApp(
+      navigatorKey: key,
+      builder: (c, child) => Directionality(textDirection: TextDirection.rtl, child: dpadBuilder(key)(c, child)),
+      home: const AppShell(),
+    ),
+  ));
+  await t.pump(const Duration(seconds: 3));
+  await t.pump(const Duration(seconds: 3));
+  InputModeTracker.reportNonPointerInput();
+  await t.pump();
+}
+
+/// The left-most control that is on the page (not in the rail).
+FocusNode _leftmostOnPage() {
+  final stops = FocusManager.instance.rootScope.descendants.where((n) => n.canRequestFocus && !n.skipTraversal && n.context != null && !_inRail(n) && !n.rect.isEmpty && n is! FocusScopeNode).toList()
+    ..sort((a, b) => a.rect.left.compareTo(b.rect.left));
+  return stops.first;
+}
+
+double _railWidth(WidgetTester t) => t.getSize(find.byType(SideRail)).width;
 
 void main() {
   setUp(tvShellSetUp);
   tearDown(tvShellTearDown);
 
-  testWidgets(
-    'down from the bar enters the page and up from the page returns to the current tab',
-    (t) async {
-      await pumpTvShell(t);
-      // a remote starts on the bar (the shell autofocuses it on a television)
-      expect(
-        _inBar(FocusManager.instance.primaryFocus),
-        isTrue,
-        reason: 'start: ${describeFocus()}',
-      );
-
-      await press(t, LogicalKeyboardKey.arrowDown);
-      expect(
-        _inBar(FocusManager.instance.primaryFocus),
-        isFalse,
-        reason: 'down left the bar: ${describeFocus()}',
-      );
-
-      for (
-        var i = 0;
-        i < 12 && !_inBar(FocusManager.instance.primaryFocus);
-        i++
-      ) {
-        await press(t, LogicalKeyboardKey.arrowUp);
-      }
-      expect(
-        _inBar(FocusManager.instance.primaryFocus),
-        isTrue,
-        reason: 'up reached the bar again: ${describeFocus()}',
-      );
-      final row = FocusManager.instance.primaryFocus!.context!
-          .findAncestorWidgetOfExactType<ShellRail>();
-      expect(row!.current, ShellSlot.home);
-    },
-  );
-
-  testWidgets('moving across the bar does not change the page; select does', (
-    t,
-  ) async {
+  testWidgets('a television starts in the page, not in the rail, and the rail is collapsed', (t) async {
     await pumpTvShell(t);
-    final shell = _shell(t);
-    await press(t, LogicalKeyboardKey.arrowRight);
-    await press(t, LogicalKeyboardKey.arrowRight);
-    expect(
-      shell.current.value,
-      ShellSlot.home,
-      reason: 'passing over tabs must not switch: ${describeFocus()}',
-    );
-
-    await press(t, LogicalKeyboardKey.select);
-    expect(shell.current.value, isNot(ShellSlot.home));
+    await t.pump(const Duration(seconds: 1));
+    expect(_inRail(FocusManager.instance.primaryFocus), isFalse, reason: describeFocus());
+    expect(_railWidth(t), SideRail.collapsedWidth);
   });
 
-  testWidgets(
-    'the pages own top row sits under the bar: down reaches it, up returns to the same bar row',
-    (t) async {
-      await pumpTvShell(t);
-      // walk right along the bar to its last row (Fullscreen)
-      FocusNode? last;
-      for (var i = 0; i < 12; i++) {
-        await press(t, LogicalKeyboardKey.arrowRight);
-        final now = FocusManager.instance.primaryFocus;
-        if (identical(now, last)) break;
-        last = now;
-      }
-      final barRow = FocusManager.instance.primaryFocus;
-      expect(
-        _inBar(barRow),
-        isTrue,
-        reason: 'on the last bar row: ${describeFocus()}',
-      );
+  testWidgets('left from the page enters the rail on the current section, and the rail expands', (t) async {
+    await pumpTvShell(t);
+    _leftmostOnPage().requestFocus();
+    await t.pump(const Duration(milliseconds: 300));
+    await press(t, LogicalKeyboardKey.arrowLeft);
+    final f = FocusManager.instance.primaryFocus;
+    expect(_inRail(f), isTrue, reason: 'in the rail: ${describeFocus()}');
+    expect(find.descendant(of: find.byType(SideRail), matching: find.text('Home')), findsOneWidget, reason: 'expanded: labels show');
+    expect(_railWidth(t), SideRail.expandedWidth);
+    // on Home's item
+    final label = find.descendant(of: find.byType(SideRail), matching: find.text('Home'));
+    expect(f!.rect.overlaps(t.getRect(label)) || f.rect.contains(t.getRect(label).center), isTrue, reason: 'on the Home item: ${describeFocus()}');
+  });
 
-      await press(t, LogicalKeyboardKey.arrowDown);
-      final calendar = find.byTooltip('TV Airing Calendar');
-      expect(calendar, findsOneWidget);
-      final calRect = t.getRect(calendar);
-      final at = FocusManager.instance.primaryFocus!.rect;
-      expect(
-        at.overlaps(calRect.inflate(4)),
-        isTrue,
-        reason:
-            'down from the bar lands on the pages top row: ${describeFocus()} vs $calRect',
-      );
+  testWidgets('left from Browse enters the rail on Browse', (t) async {
+    await pumpTvShell(t);
+    _shell(t).go(ShellSlot.browse);
+    await t.pump(const Duration(seconds: 2));
+    _leftmostOnPage().requestFocus();
+    await t.pump(const Duration(milliseconds: 300));
+    await press(t, LogicalKeyboardKey.arrowLeft);
+    final label = find.descendant(of: find.byType(SideRail), matching: find.text('Browse'));
+    expect(_inRail(FocusManager.instance.primaryFocus), isTrue);
+    expect(FocusManager.instance.primaryFocus!.rect.contains(t.getRect(label).center), isTrue, reason: describeFocus());
+  });
 
-      await press(t, LogicalKeyboardKey.arrowUp);
-      expect(
-        identical(FocusManager.instance.primaryFocus, barRow),
-        isTrue,
-        reason: 'up goes back to the bar row it came from: ${describeFocus()}',
-      );
-    },
-  );
+  testWidgets('right from the rail returns to the page and the rail collapses', (t) async {
+    await pumpTvShell(t);
+    _leftmostOnPage().requestFocus();
+    await t.pump(const Duration(milliseconds: 300));
+    await press(t, LogicalKeyboardKey.arrowLeft);
+    expect(_inRail(FocusManager.instance.primaryFocus), isTrue);
+    await press(t, LogicalKeyboardKey.arrowRight);
+    expect(_inRail(FocusManager.instance.primaryFocus), isFalse, reason: describeFocus());
+    expect(_railWidth(t), SideRail.collapsedWidth);
+  });
+
+  testWidgets('moving over rail items does not switch the page; select does, and focus stays in the rail', (t) async {
+    await pumpTvShell(t);
+    final shell = _shell(t);
+    _leftmostOnPage().requestFocus();
+    await t.pump(const Duration(milliseconds: 300));
+    await press(t, LogicalKeyboardKey.arrowLeft);
+    await press(t, LogicalKeyboardKey.arrowDown);
+    await press(t, LogicalKeyboardKey.arrowDown);
+    expect(shell.current.value, ShellSlot.home, reason: 'passing over items must not switch');
+    await press(t, LogicalKeyboardKey.select);
+    expect(shell.current.value, isNot(ShellSlot.home));
+    expect(_inRail(FocusManager.instance.primaryFocus), isTrue, reason: describeFocus());
+  });
+
+  testWidgets('in a right-to-left language the rail is on the right and Right enters it', (t) async {
+    await _pumpRtl(t);
+    expect(t.getRect(find.byType(SideRail)).right, 960);
+    // in RTL the page's "first column" is its right-most control
+    final stops = FocusManager.instance.rootScope.descendants.where((n) => n.canRequestFocus && !n.skipTraversal && n.context != null && !_inRail(n) && !n.rect.isEmpty && n is! FocusScopeNode).toList()
+      ..sort((a, b) => b.rect.right.compareTo(a.rect.right));
+    stops.first.requestFocus();
+    await t.pump(const Duration(milliseconds: 300));
+    await press(t, LogicalKeyboardKey.arrowRight);
+    expect(_inRail(FocusManager.instance.primaryFocus), isTrue, reason: describeFocus());
+  });
 }
