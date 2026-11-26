@@ -29,6 +29,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
+import 'package:zplay/widgets/home/hero_stage.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -296,7 +297,7 @@ void main() {
     // Bounded to the hero band, so this can only be satisfied by the dots. Every
     // other card on Home - the rails, the Continue Watching shelf, the hero's
     // own "Play" - is either below the band or outside the guard.
-    final band = tester.getRect(find.byType(PageView));
+    final band = tester.getRect(find.byType(HeroSlideStage));
     final inBand = dotsInsideSkip.evaluate().where((element) {
       final box = element.findRenderObject() as RenderBox?;
       if (box == null || !box.hasSize) return false;
@@ -349,31 +350,22 @@ void main() {
 ///
 /// Read from where the title is drawn rather than from any index the carousel
 /// keeps, so the test cannot agree with itself about what is on screen. The
-/// leftmost title inside the band is the current slide's: a `PageView` builds
-/// its neighbours a viewport to either side, so the ones waiting off-screen
-/// are laid out past the band's own edges and never counted.
+/// stage cross-fades in place and the incoming slide is the last child of its
+/// stack, so the last title inside the stage is the current slide's.
 String _currentHeroTitle(WidgetTester tester) {
-  final bands = find.byType(PageView);
+  final bands = find.byType(HeroSlideStage);
   expect(
     bands,
     findsOneWidget,
     reason: 'precondition: a hero band is on screen',
   );
 
-  final band = tester.getRect(bands.first);
-  String? leftmost;
-  double leftmostX = double.infinity;
-  for (final element in find.byType(Text).evaluate()) {
+  String? last;
+  for (final element in find
+      .descendant(of: bands, matching: find.byType(Text))
+      .evaluate()) {
     final data = (element.widget as Text).data;
-    if (data == null || !data.startsWith('Probe ')) continue;
-    final box = element.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) continue;
-    final rect = box.localToGlobal(Offset.zero) & box.size;
-    if (!band.overlaps(rect)) continue;
-    if (rect.left < leftmostX) {
-      leftmostX = rect.left;
-      leftmost = data;
-    }
+    if (data != null && data.startsWith('Probe ')) last = data;
   }
-  return leftmost ?? '';
+  return last ?? '';
 }

@@ -37,6 +37,7 @@ import 'package:zplay/services/layout/form_factor.dart';
 import 'package:zplay/services/metadata/metadata_service.dart';
 import 'package:zplay/shell/app_shell_scope.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
+import 'package:zplay/widgets/home/hero_stage.dart';
 
 /// A television has no touch and no pointer, so a focus highlight must always
 /// be drawn or the user is told nothing about where they are.
@@ -223,12 +224,12 @@ Future<void> _settleAtHero(WidgetTester tester) async {
 /// The hero's slide indicator segments: the `FocusableCard`s the indicator row
 /// keeps out of the traversal order (its `Focus` carries `skipTraversal` on a
 /// television, so a remote never lands on these), that sit inside the hero
-/// band, and that sit *beside* the `PageView` rather than inside it - a slide's
+/// band, and that sit *beside* the slide stage rather than inside it - a slide's
 /// own buttons ride the same traversal guard but are not the carousel's
 /// controls. A pointer still taps the segments, and they are the intended
 /// control for moving between slides by hand.
 List<Element> _slideSegments(WidgetTester tester) {
-  final bands = find.byType(PageView);
+  final bands = find.byType(HeroSlideStage);
   expect(
     bands,
     findsOneWidget,
@@ -303,34 +304,26 @@ Future<void> _advanceToSlide(
 ///
 /// Read from where the title is drawn rather than from any index the carousel
 /// keeps, so the test cannot agree with itself about what is on screen. The
-/// leftmost slide title inside the band is the current slide's: a `PageView`
-/// builds its neighbours a viewport to either side, so the ones waiting
-/// off-screen are laid out past the band's own edges and never counted. Titles
-/// also appear in the rails below, which is why the band bounds the search.
+/// stage cross-fades in place and the incoming slide is the last child of its
+/// stack, so the last slide title inside the stage is the current slide's.
+/// Titles also appear in the rails below, which is why the stage bounds the
+/// search.
 String _currentHeroTitle(WidgetTester tester) {
-  final bands = find.byType(PageView);
+  final bands = find.byType(HeroSlideStage);
   expect(
     bands,
     findsOneWidget,
     reason: 'precondition: a hero band is on screen',
   );
 
-  final band = tester.getRect(bands.first);
-  String? leftmost;
-  double leftmostX = double.infinity;
-  for (final element in find.byType(Text).evaluate()) {
+  String? last;
+  for (final element in find
+      .descendant(of: bands, matching: find.byType(Text))
+      .evaluate()) {
     final data = (element.widget as Text).data;
-    if (data == null || !_slideTitles.contains(data)) continue;
-    final box = element.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) continue;
-    final rect = box.localToGlobal(Offset.zero) & box.size;
-    if (!band.overlaps(rect)) continue;
-    if (rect.left < leftmostX) {
-      leftmostX = rect.left;
-      leftmost = data;
-    }
+    if (data != null && _slideTitles.contains(data)) last = data;
   }
-  return leftmost ?? '';
+  return last ?? '';
 }
 
 void main() {

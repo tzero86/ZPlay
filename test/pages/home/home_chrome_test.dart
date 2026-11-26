@@ -34,6 +34,7 @@ import 'package:zplay/services/metadata/metadata_service.dart';
 import 'package:zplay/shell/app_shell_scope.dart';
 import 'package:zplay/widgets/common/zplay_logo.dart';
 import 'package:zplay/widgets/home/continue_watching_slider.dart';
+import 'package:zplay/widgets/home/hero_stage.dart';
 
 /// A catalog payload with [count] titles, in the shape Cinemeta returns.
 String _catalogJson(int count, String type) {
@@ -279,7 +280,7 @@ void main() {
     // under the chrome. It is the one that breaks silently, because a smaller
     // inset clips the hero under the row and a larger one leaves a gap nobody
     // asked for.
-    final heroTop = tester.getRect(find.byType(PageView)).top;
+    final heroTop = tester.getRect(find.byType(HeroSlideStage)).top;
     expect(
       heroTop,
       8,

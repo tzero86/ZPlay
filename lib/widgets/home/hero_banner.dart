@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -32,6 +33,7 @@ import '../common/trailer_modal.dart';
 import '../common/trailer_mute_button.dart';
 import '../movie/movie_card.dart';
 import '../movie/trailer_preview.dart';
+import 'hero_stage.dart';
 
 /// The hero's wide artwork as the ordered candidate list the slide works
 /// through, or an empty list when there is no usable image at all.
@@ -355,7 +357,7 @@ class HeroBanner extends StatefulWidget {
   /// `_HeroBackdropBand`), and it has to be the *current* slide's art or the
   /// band quietly disagrees with the title that was just on screen. The
   /// carousel is the only thing that knows which slide that is and when it
-  /// changes - the page cannot ask the `PageView`, and re-deriving it from
+  /// changes - the page cannot ask the stage, and re-deriving it from
   /// `widget.movies` would miss both the enrichment and the detail fetch.
   final ValueChanged<String?>? onBackdropChanged;
 
@@ -377,8 +379,17 @@ class HeroBanner extends StatefulWidget {
 }
 
 class _HeroBannerState extends State<HeroBanner> {
-  final PageController _pageController = PageController();
   final Map<String, MovieDetail?> _detailsCache = {};
+
+  /// The id of the slide the pointer is over, or null. A notifier rather than
+  /// a build argument because the slide fading out keeps the widget it was
+  /// built with: read from here, it stops being "hovered" the moment it stops
+  /// being current, so only the incoming slide can start a trailer.
+  final ValueNotifier<String?> _hoveredSlideId = ValueNotifier(null);
+
+  /// Bumped to cut the stage over with no fade: a slide dropped for soft art
+  /// while it is on screen must not linger through a cross-fade.
+  int _stageEpoch = 0;
 
   /// The artwork URL each slide is actually painting (null = every candidate
   /// failed), keyed by movie id. Written by the slides themselves through
@@ -436,13 +447,11 @@ class _HeroBannerState extends State<HeroBanner> {
       _index = kept >= 0
           ? kept
           : (_slides.isEmpty ? 0 : _index.clamp(0, _slides.length - 1));
+      if (kept < 0) _stageEpoch++;
     });
+    _syncHover();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (_pageController.hasClients &&
-          _pageController.page?.round() != _index) {
-        _pageController.jumpToPage(_index);
-      }
       if (_index < _slides.length) _fetchDetail(_slides[_index]);
       _reportBackdrop();
       _startTimer();
@@ -502,11 +511,6 @@ class _HeroBannerState extends State<HeroBanner> {
   Timer? _timer;
   int _index = 0;
   bool _isHovering = false;
-
-  /// Whether a pointer is dragging the hero between slides right now. Written
-  /// only by [_onHeroScroll], which is also where the rotation stands aside for
-  /// it; not painted, so it needs no `setState`.
-  bool _isDragging = false;
 
   /// Whether focus sits anywhere inside the carousel. Written by
   /// [_onFocusChanged] and read by [_rotationHeld]: while it does, the rotation
@@ -603,7 +607,15 @@ class _HeroBannerState extends State<HeroBanner> {
     _enrichedFrom = widget.movies;
     final resolved = await HeroMediaResolver.enrich(widget.movies);
     if (!mounted) return;
-    if (!identical(resolved, _resolved)) setState(() => _setSlides(resolved));
+    if (!identical(resolved, _resolved)) {
+      setState(() {
+        _setSlides(resolved);
+        if (_index >= _slides.length) {
+          _index = _slides.isEmpty ? 0 : _slides.length - 1;
+        }
+      });
+      _syncHover();
+    }
     unawaited(_qualify(resolved));
     // The resolver is what fills in a catalog's missing backdrop, so the
     // current slide's art may only exist from here.
@@ -725,15 +737,7 @@ class _HeroBannerState extends State<HeroBanner> {
       // callback.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        // The page jump is deferred alongside the report rather than run
-        // inline, for the reason spelled out above: `jumpToPage` dispatches
-        // `onPageChanged` synchronously, that path reports the backdrop upward,
-        // and the report is the parent's `setState`. `didUpdateWidget` runs
-        // while the parent is building, so jumping inline raised
-        // "setState() or markNeedsBuild() called during build" whenever the
-        // list genuinely changed while the hero was off its first slide -
-        // switching the Home filter tab on slide 2 is the everyday route there.
-        if (_pageController.hasClients) _pageController.jumpToPage(0);
+        _syncHover();
         _reportBackdrop();
       });
     }
@@ -745,7 +749,7 @@ class _HeroBannerState extends State<HeroBanner> {
     AppThemeService.currentPalette.removeListener(_onSettingsChanged);
     FocusManager.instance.removeListener(_onFocusChanged);
     _timer?.cancel();
-    _pageController.dispose();
+    _hoveredSlideId.dispose();
     super.dispose();
   }
 
@@ -763,66 +767,49 @@ class _HeroBannerState extends State<HeroBanner> {
       seconds: HomePageSettings.heroRotateSeconds.value,
     );
     _timer = Timer.periodic(interval, (_) {
-      if (!mounted || !_pageController.hasClients) return;
-      if (_rotationHeld) return;
-      final next = (_index + 1) % _totalSlideCount;
-      _pageController.animateToPage(
-        next,
-        // One slow crossfade. The 700 ms emphasized slide this replaces read
-        // as movement; `base` + easeOutCubic is a dissolve between stills.
-        duration: ZplayMotion.base,
-        curve: ZplayMotion.standard,
-      );
+      if (!mounted || _rotationHeld || _totalSlideCount < 2) return;
+      // The rotation wraps; a swipe clamps (see [_onDragEnd]).
+      _select((_index + 1) % _totalSlideCount);
     });
   }
 
   void _pauseTimer() => _timer?.cancel();
 
-  /// Holds the rotation off while a pointer drags the hero, and hands the
-  /// countdown back when the drag is over.
-  ///
-  /// The timer already waits for a hand or a remote on the hero - hover for a
-  /// pointer, traversal focus for a remote - but a finger on a touch screen is
-  /// neither, and a tick there is destructive rather than distracting:
-  /// `PageController.animateToPage` ends the drag activity, so the slide runs
-  /// off and the finger is left pulling at a carousel that has left without it.
-  /// A drag is therefore the third reason to wait, and the end of the hero's
-  /// own scroll is when the countdown comes back - which for a swipe is after
-  /// the page it landed on has reported itself through [_onPageChanged].
-  ///
-  /// `dragDetails` is what keeps those apart: the timer's own `animateToPage`
-  /// and a tap on a dash both start a scroll here, and neither is a hand on the
-  /// hero. Only a gesture that is dragging counts, and only that same gesture
-  /// restarts the countdown.
-  bool _onHeroScroll(ScrollNotification notification) {
-    if (notification is ScrollStartNotification) {
-      // No `!_isDragging` guard: a drag that starts while the flag is still set
-      // - a previous drag whose ending notification never arrived, because its
-      // page view was torn down mid-gesture - must still stop the rotation.
-      // `_pauseTimer` is a cancel, so repeating it costs nothing.
-      if (notification.dragDetails != null) {
-        _isDragging = true;
-        _pauseTimer();
-      }
-    } else if (notification is ScrollEndNotification && _isDragging) {
-      _isDragging = false;
-      _startTimer();
+  /// A finger on the hero holds the rotation off until it lifts: a tick under
+  /// a dragging finger changes the slide out from under the gesture. Neither
+  /// hover nor focus covers a touch, so the drag is its own reason to wait.
+  void _onDragStart(DragStartDetails _) => _pauseTimer();
+
+  /// VyseTV's swipe: a fling past 200 dp/s moves one slide - left is next,
+  /// right is previous - clamped at the ends rather than wrapped.
+  void _onDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (velocity.abs() > 200) {
+      final target = velocity < 0 ? _index + 1 : _index - 1;
+      if (target >= 0 && target < _totalSlideCount) _select(target);
     }
-    return false;
+    _startTimer();
   }
 
-  void _goTo(int index) {
-    if (!_pageController.hasClients) return;
-    if (_reducedMotion) {
-      _pageController.jumpToPage(index);
-      _reportBackdrop();
-      return;
-    }
-    _pageController.animateToPage(
-      index,
-      duration: ZplayMotion.base,
-      curve: ZplayMotion.standard,
-    );
+  /// Makes [index] the slide on stage: prefetches its detail and the next
+  /// one's, and reports its backdrop. The stage cross-fades on the key change,
+  /// or cuts under reduced motion (see [HeroStaging.backdropFor]).
+  void _select(int index) {
+    if (_slides.isEmpty) return;
+    final next = index.clamp(0, _slides.length - 1);
+    setState(() => _index = next);
+    _syncHover();
+    _fetchDetail(_slides[next]);
+    _fetchDetail(_slides[(next + 1) % _slides.length]);
+    // After the `setState` above, so it reports the slide that is now showing.
+    _reportBackdrop();
+  }
+
+  /// Hands the hover to the slide on stage and to no other.
+  void _syncHover() {
+    _hoveredSlideId.value = _isHovering && _index < _slides.length
+        ? _slides[_index].id
+        : null;
   }
 
   Future<void> _fetchDetail(Movie movie) async {
@@ -847,19 +834,6 @@ class _HeroBannerState extends State<HeroBanner> {
     } catch (_) {
       // Not critical — falls back to basic Movie data / title text.
     }
-  }
-
-  void _onPageChanged(int index) {
-    setState(() => _index = index);
-    if (index < _slides.length) {
-      _fetchDetail(_slides[index]);
-    }
-    final nextSlide = (index + 1) % _totalSlideCount;
-    if (nextSlide < _slides.length) {
-      _fetchDetail(_slides[nextSlide]);
-    }
-    // After the `setState` above, so it reports the slide that is now showing.
-    _reportBackdrop();
   }
 
   /// Vertical space below the hero that the first content rail needs in order to
@@ -1021,6 +995,61 @@ class _HeroBannerState extends State<HeroBanner> {
     return pick(0.70, 620.0).clamp(0.0, desktopCap);
   }
 
+  /// The slide on screen, cross-fading in place when it changes.
+  ///
+  /// Only the current slide is built - plus the outgoing one for the length of
+  /// the fade - so there is one [HeroArtwork] and one trailer gate at a time.
+  Widget _buildStage(double screenWidth, double heroHeight) {
+    final movie = _slides[_index];
+    final stage = HeroSlideStage(
+      key: ValueKey(_stageEpoch),
+      slideKey: movie.id,
+      child: ValueListenableBuilder<String?>(
+        valueListenable: _hoveredSlideId,
+        builder: (context, hoveredId, _) => HeroSlide(
+          movie: movie,
+          detail: _detailsCache[movie.id],
+          screenWidth: screenWidth,
+          bandHeight: heroHeight,
+          // A television has no pointer, so focus is the whole of "where the
+          // user is": while it is outside the hero the action row yields to
+          // whatever has it. Off a television the row always stays - a mouse
+          // user never focuses the rail, and a hero with no actions reads as
+          // broken.
+          actionsYielded: FormFactorService.hasRemoteInput && !_isFocused,
+          hovered: hoveredId == movie.id,
+          // Keyed by id, so the outgoing slide's late report lands on its own
+          // entry and only repaints the band if it is current again.
+          onArtworkChanged: (url) => _onArtworkChanged(movie.id, url),
+          onArtworkRejected: () => _reject(movie.id),
+        ),
+      ),
+    );
+    // No drag handler at all where there is a remote: with no pointer, a drag
+    // over the band is how a user tries to scroll the page, and reading it as
+    // a slide change left them unable to scroll back up. The dashes and the
+    // timer are the route between slides there.
+    //
+    // Everywhere else a horizontal swipe changes slide. Only the horizontal
+    // axis is claimed, so the page's `ListView` still gets the vertical drag;
+    // a mouse is not handed the drag either (the `PageView` this replaces
+    // excluded it too), so a desktop keeps its wheel.
+    if (FormFactorService.hasRemoteInput) return stage;
+    return GestureDetector(
+      supportedDevices: const {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.invertedStylus,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.unknown,
+      },
+      onHorizontalDragStart: _onDragStart,
+      onHorizontalDragEnd: _onDragEnd,
+      onHorizontalDragCancel: _startTimer,
+      child: stage,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -1066,10 +1095,12 @@ class _HeroBannerState extends State<HeroBanner> {
     return MouseRegion(
       onEnter: (_) {
         setState(() => _isHovering = true);
+        _syncHover();
         _pauseTimer();
       },
       onExit: (_) {
         setState(() => _isHovering = false);
+        _syncHover();
         _startTimer();
       },
       child: SizedBox(
@@ -1085,72 +1116,7 @@ class _HeroBannerState extends State<HeroBanner> {
           // Nothing else paints outside the band.
           clipBehavior: Clip.none,
           children: [
-            NotificationListener<ScrollNotification>(
-              onNotification: _onHeroScroll,
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: totalSlides,
-                onPageChanged: _onPageChanged,
-                // Same reason as the stack above: the slides' art bleeds up
-                // under the chrome, out of the viewport's own box.
-                clipBehavior: Clip.none,
-                // A `PageView` claims the horizontal drag. On a television that
-                // is fatal rather than awkward: there is no pointer, so a drag
-                // over the band is the only way a user can try to scroll the
-                // page, and it was read here as a page change - the user scrolls
-                // down, the page moves, and the hero can never be scrolled back
-                // to. A remote-driven form factor therefore keeps the carousel
-                // pinned exactly as it was: the dashes are the way between
-                // slides, the rotation timer is the motion, and a drag there was
-                // a trap rather than a route.
-                //
-                // That reasoning is television-only, and applying it to every
-                // device removed the one gesture a phone user expects of the
-                // biggest slider on its first screen: a finger swipe across the
-                // band moved nothing at all. So the pin follows the input
-                // device, not the app.
-                //
-                // Everywhere without remote input this is the `PageView`
-                // default - null, which the widget itself resolves to its own
-                // `PageScrollPhysics` - so a swipe is an ordinary carousel
-                // swipe that lands on the next slide, with the slide change and
-                // the dashes to show for it.
-                //
-                // Neither of the neighbouring gestures changes: these physics
-                // only ever accept the horizontal axis, so the page's own
-                // `ListView` still gets the vertical drag, and a mouse is not
-                // handed a drag either, because the default `dragDevices`
-                // exclude it and a desktop keeps its wheel.
-                physics: FormFactorService.hasRemoteInput
-                    ? const NeverScrollableScrollPhysics()
-                    : null,
-                itemBuilder: (context, i) {
-                  final movie = _slides[i];
-                  final detail = _detailsCache[movie.id];
-                  return HeroSlide(
-                    movie: movie,
-                    detail: detail,
-                    screenWidth: screenWidth,
-                    bandHeight: heroHeight,
-                    // A television has no pointer, so focus is the whole of
-                    // "where the user is": while it is outside the hero the
-                    // action row yields to whatever has it. Off a television the
-                    // row always stays - a mouse user never focuses the rail,
-                    // and a hero with no actions reads as broken.
-                    actionsYielded:
-                        FormFactorService.hasRemoteInput && !_isFocused,
-                    // Only the slide on screen gets the hover. A pointer over
-                    // the neighbouring slide's off-screen half must not start
-                    // a video nobody is looking at, and the band is a
-                    // `PageView`, so the slides beside this one are built
-                    // and laid out right here.
-                    hovered: _isHovering && i == _index,
-                    onArtworkChanged: (url) => _onArtworkChanged(movie.id, url),
-                    onArtworkRejected: () => _reject(movie.id),
-                  );
-                },
-              ),
-            ),
+            _buildStage(screenWidth, heroHeight),
 
             // Slide indicator: thin horizontal segments, bottom-right.
             //
@@ -1209,7 +1175,7 @@ class _HeroBannerState extends State<HeroBanner> {
                     children: List.generate(totalSlides, (i) {
                       final active = i == _index;
                       return FocusableCard(
-                        onTap: () => _goTo(i),
+                        onTap: () => _select(i),
                         builder: (_, state) => AnimatedContainer(
                           duration: ZplayMotion.base,
                           curve: ZplayMotion.standard,
@@ -1241,7 +1207,7 @@ class _HeroBannerState extends State<HeroBanner> {
                   child: Center(
                     child: _CarouselArrow(
                       icon: Icons.arrow_back_ios_new_rounded,
-                      onTap: () => _goTo(_index - 1),
+                      onTap: () => _select(_index - 1),
                     ),
                   ),
                 ),
@@ -1253,7 +1219,7 @@ class _HeroBannerState extends State<HeroBanner> {
                   child: Center(
                     child: _CarouselArrow(
                       icon: Icons.arrow_forward_ios_rounded,
-                      onTap: () => _goTo(_index + 1),
+                      onTap: () => _select(_index + 1),
                     ),
                   ),
                 ),

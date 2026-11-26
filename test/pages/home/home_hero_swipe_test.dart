@@ -16,16 +16,15 @@
 /// television and wrong on every device with a finger.
 ///
 /// So the rule under test is that the pin follows the *input device*: a
-/// remote-driven form factor keeps `NeverScrollableScrollPhysics` and its
-/// dashes-and-timer route, and everywhere else the `PageView` default stands and
-/// a drag is an ordinary carousel swipe. The swipe is asserted by dragging - a
+/// remote-driven form factor gets no swipe handler and keeps its
+/// dashes-and-timer route, and everywhere else a horizontal fling is an
+/// ordinary carousel swipe. (The hero now cross-fades rather than pages.) The swipe is asserted by dragging - a
 /// hero whose physics permit a drag but whose page never changes is the same bug
 /// wearing a different hat, and only a drag can see it.
 ///
 /// The fourth test covers what re-enabling the swipe exposes: the rotation timer
-/// ticking while a finger is down. `PageController.animateToPage` ends the drag
-/// activity, so the hero leaves without the finger and the user is left pulling
-/// at a carousel that has gone.
+/// ticking while a finger is down: the slide changes out from under the
+/// gesture, and the user is left pulling at a carousel that has gone.
 ///
 /// The last two tests pin the other half of the same report - "tapping or
 /// swiping into the slider does nothing" - because a phone hero was frozen
@@ -53,6 +52,7 @@ import 'package:zplay/services/layout/form_factor.dart';
 import 'package:zplay/services/metadata/metadata_service.dart';
 import 'package:zplay/shell/app_shell_scope.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
+import 'package:zplay/widgets/home/hero_stage.dart';
 
 /// A phone: 1080x2400 physical at DPR 3, i.e. 360x800 dp.
 ///
@@ -234,7 +234,7 @@ Future<void> _settleGesture(WidgetTester tester) async {
 }
 
 Rect _heroBand(WidgetTester tester) {
-  final bands = find.byType(PageView);
+  final bands = find.byType(HeroSlideStage);
   expect(
     bands,
     findsOneWidget,
@@ -247,28 +247,20 @@ Rect _heroBand(WidgetTester tester) {
 ///
 /// Read from where the title is drawn rather than from any index the carousel
 /// keeps, so the test cannot agree with itself about what is on screen. The
-/// leftmost slide title inside the band is the current slide's: a `PageView`
-/// builds its neighbours a viewport to either side, so the ones waiting
-/// off-screen are laid out past the band's own edges and never counted. Titles
-/// also appear in the rails below, which is why the band bounds the search.
+/// stage cross-fades in place, so during a change both slides are drawn in the
+/// same spot; the incoming one is the last child of the stage's stack, so the
+/// last slide title inside the stage is the current slide's. Titles also
+/// appear in the rails below, which is why the stage bounds the search.
 String _currentHeroTitle(WidgetTester tester) {
-  final band = _heroBand(tester);
-
-  String? leftmost;
-  double leftmostX = double.infinity;
-  for (final element in find.byType(Text).evaluate()) {
+  _heroBand(tester);
+  String? last;
+  for (final element in find
+      .descendant(of: find.byType(HeroSlideStage), matching: find.byType(Text))
+      .evaluate()) {
     final data = (element.widget as Text).data;
-    if (data == null || !_slideTitles.contains(data)) continue;
-    final box = element.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) continue;
-    final rect = box.localToGlobal(Offset.zero) & box.size;
-    if (!band.overlaps(rect)) continue;
-    if (rect.left < leftmostX) {
-      leftmostX = rect.left;
-      leftmost = data;
-    }
+    if (data != null && _slideTitles.contains(data)) last = data;
   }
-  return leftmost ?? '';
+  return last ?? '';
 }
 
 /// The page's own vertical scroll offset - the `ListView` the hero sits in, not
@@ -276,7 +268,7 @@ String _currentHeroTitle(WidgetTester tester) {
 /// horizontal scrollables below cannot be mistaken for it.
 double _pageScrollOffset(WidgetTester tester) {
   final pageScroll = find.ancestor(
-    of: find.byType(PageView),
+    of: find.byType(HeroSlideStage),
     matching: find.byWidgetPredicate(
       (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
     ),
@@ -289,8 +281,16 @@ double _pageScrollOffset(WidgetTester tester) {
   return tester.state<ScrollableState>(pageScroll.first).position.pixels;
 }
 
-PageView _heroView(WidgetTester tester) =>
-    tester.widget<PageView>(find.byType(PageView));
+/// Whether the hero carries a horizontal swipe handler at all.
+bool _heroTakesSwipe(WidgetTester tester) => find
+    .ancestor(
+      of: find.byType(HeroSlideStage),
+      matching: find.byWidgetPredicate(
+        (w) => w is GestureDetector && w.onHorizontalDragEnd != null,
+      ),
+    )
+    .evaluate()
+    .isNotEmpty;
 
 /// Whether focus sits inside the hero band right now.
 ///
@@ -307,7 +307,7 @@ bool _heroHasFocus(WidgetTester tester) {
   final node = FocusManager.instance.primaryFocus;
   final context = node?.context;
   if (context == null) return false;
-  final band = find.byType(PageView).evaluate().first;
+  final band = find.byType(HeroSlideStage).evaluate().first;
   var inside = false;
   context.visitAncestorElements((ancestor) {
     if (identical(ancestor, band)) {
@@ -426,19 +426,18 @@ void main() {
       reason: 'precondition: the hero leads with the first slide',
     );
     expect(
-      _heroView(tester).physics,
-      isNot(isA<NeverScrollableScrollPhysics>()),
+      _heroTakesSwipe(tester),
+      isTrue,
       reason:
-          'A pointer form factor must not pin the hero. '
-          'NeverScrollableScrollPhysics here is the phone bug itself: the band '
-          'must take a finger drag.',
+          'A pointer form factor must not pin the hero. A band with no swipe '
+          'handler is the phone bug itself: the band must take a finger drag.',
     );
 
-    // Four fifths of the band, the way a thumb crosses it: past the page's own
-    // half-way snap, so the swipe lands on the next slide instead of springing
-    // back to this one.
+    // Four fifths of the band, the way a thumb crosses it, at a thumb's speed:
+    // the swipe moves on velocity (past 200 dp/s), so it lands on the next
+    // slide instead of staying on this one.
     final band = _heroBand(tester);
-    await tester.dragFrom(band.center, Offset(-band.width * 0.8, 0));
+    await tester.flingFrom(band.center, Offset(-band.width * 0.8, 0), 1000);
     await _settleGesture(tester);
 
     expect(
@@ -461,8 +460,8 @@ void main() {
     await _settleAtHero(tester);
 
     expect(
-      _heroView(tester).physics,
-      isA<NeverScrollableScrollPhysics>(),
+      _heroTakesSwipe(tester),
+      isFalse,
       reason:
           'A remote-driven form factor must keep the hero pinned: with no '
           'pointer, a drag over the band that becomes a page change is the way '
@@ -477,7 +476,7 @@ void main() {
     );
 
     final band = _heroBand(tester);
-    await tester.dragFrom(band.center, Offset(-band.width * 0.8, 0));
+    await tester.flingFrom(band.center, Offset(-band.width * 0.8, 0), 1000);
     await _settleGesture(tester);
 
     expect(
@@ -562,8 +561,8 @@ void main() {
 
     // A finger on the hero is not hovering, and on a phone it is not focus
     // either, so both of the timer's existing reasons to wait are false here.
-    // Two intervals pass with the finger still down; a tick in that window ends
-    // the drag activity and animates the hero off to the next slide.
+    // Two intervals pass with the finger still down; a tick in that window
+    // changes the slide out from under the gesture.
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
@@ -572,9 +571,9 @@ void main() {
       _currentHeroTitle(tester),
       start,
       reason:
-          'The rotation advanced the hero while a finger was dragging it. '
-          '`animateToPage` ends the drag activity, so the user is left pulling '
-          'at a carousel that has left without them.',
+          'The rotation advanced the hero while a finger was dragging it, '
+          'so the user is left pulling at a carousel that has left without '
+          'them.',
     );
 
     // The hand leaves - and the carousel is allowed to rotate again, which is
@@ -582,8 +581,8 @@ void main() {
     // back would end the hero's rotation for the rest of the session.
     await gesture.up();
 
-    // First the pull springs back to the slide it started on: 60 dp of a 360 dp
-    // band is under the page's half-way snap, so it must not change slides.
+    // First the pull stays on the slide it started on: a slow 60 dp pull is
+    // not a swipe, so it must not change slides.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
@@ -591,12 +590,12 @@ void main() {
       _currentHeroTitle(tester),
       start,
       reason:
-          'Sixty dp of a 360 dp band is a pull, not a swipe: the carousel '
-          'must spring back to the slide it was on.',
+          'A slow sixty dp pull is not a swipe: the carousel must stay on '
+          'the slide it was on.',
     );
 
-    // Then the countdown comes back. The hero's scroll ends when the pull has
-    // settled and the timer is armed again from there, so the interval after
+    // Then the countdown comes back. The drag ends when the finger lifts and
+    // the timer is armed again from there, so the interval after
     // that moves the hero - and it is the *drawn slide* that says so, not the
     // timer being re-armed: a drag that leaves the carousel paused forever looks
     // exactly like this from inside the widget.
