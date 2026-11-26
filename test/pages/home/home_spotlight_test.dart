@@ -105,7 +105,11 @@ void _setCanvas(WidgetTester tester, Size size) {
   tester.view.devicePixelRatio = 1.0;
 }
 
-Future<void> _mountHome(WidgetTester tester, {Size canvas = _desktop}) async {
+Future<void> _mountHome(
+  WidgetTester tester, {
+  Size canvas = _desktop,
+  FocusOnKeyEventCallback? outerKeys,
+}) async {
   _setCanvas(tester, canvas);
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -113,7 +117,16 @@ Future<void> _mountHome(WidgetTester tester, {Size canvas = _desktop}) async {
     MaterialApp(
       home: AppShellScope(
         controller: _shell(),
-        child: const Scaffold(body: HomePage()),
+        child: Scaffold(
+          body: outerKeys == null
+              ? const HomePage()
+              : Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  onKeyEvent: outerKeys,
+                  child: const HomePage(),
+                ),
+        ),
       ),
     ),
   );
@@ -412,5 +425,99 @@ void main() {
     await _settle(tester);
     expect(_inSpotlight(tester), isFalse);
     expect(_pageOffset(tester), 0);
+  });
+
+  testWidgets(
+    'a touch pull-down at the top refreshes and does not enter spotlight',
+    (tester) async {
+      await _mountHome(tester);
+      final gesture = await tester.startGesture(
+        _heroPoint,
+        kind: PointerDeviceKind.touch,
+      );
+      var entered = false;
+      var refreshed = false;
+      for (var i = 0; i < 20; i++) {
+        await gesture.moveBy(const Offset(0, 15));
+        await tester.pump(const Duration(milliseconds: 16));
+        if (find.byType(HeroBanner).evaluate().isNotEmpty) {
+          entered |= _inSpotlight(tester);
+        }
+      }
+      await gesture.up();
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        refreshed |=
+            find.byType(RefreshProgressIndicator).evaluate().isNotEmpty;
+        if (find.byType(HeroBanner).evaluate().isNotEmpty) {
+          entered |= _inSpotlight(tester);
+        }
+      }
+      expect(entered, isFalse, reason: 'a pull-down belongs to refresh');
+      expect(refreshed, isTrue, reason: 'the RefreshIndicator fired');
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
+
+  testWidgets(
+    'Left/Right browse slides in spotlight but fall through at the ends',
+    (tester) async {
+      final reachedOuter = <LogicalKeyboardKey>[];
+      await _mountHome(
+        tester,
+        outerKeys: (node, event) {
+          if (event is KeyDownEvent) reachedOuter.add(event.logicalKey);
+          return KeyEventResult.ignored;
+        },
+      );
+      _nodeOf(tester, _heroPlay).requestFocus();
+      await tester.pump();
+      await _enterByIdle(tester);
+
+      // First slide: Left cannot move, so it reaches traversal.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await _settle(tester);
+      expect(reachedOuter, [LogicalKeyboardKey.arrowLeft]);
+
+      // Right moves a slide and is spent there.
+      reachedOuter.clear();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await _settle(tester);
+      expect(reachedOuter, isEmpty);
+      expect(_inSpotlight(tester), isTrue);
+    },
+  );
+
+  testWidgets('a slow touch swipe up leaves spotlight; a short one does not', (
+    tester,
+  ) async {
+    await _mountHome(tester);
+    await _enterByIdle(tester);
+
+    // About 35 dp in 5 dp steps, most of it eaten by the touch slop.
+    var gesture = await tester.startGesture(
+      _heroPoint,
+      kind: PointerDeviceKind.touch,
+    );
+    for (var i = 0; i < 7; i++) {
+      await gesture.moveBy(const Offset(0, -5));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await _settle(tester);
+    expect(_inSpotlight(tester), isTrue, reason: 'too short to count');
+
+    // 5 dp per update never passes a per-update threshold; the total does.
+    gesture = await tester.startGesture(
+      _heroPoint,
+      kind: PointerDeviceKind.touch,
+    );
+    for (var i = 0; i < 14; i++) {
+      await gesture.moveBy(const Offset(0, -5));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.up();
+    await _settle(tester);
+    expect(_inSpotlight(tester), isFalse);
   });
 }

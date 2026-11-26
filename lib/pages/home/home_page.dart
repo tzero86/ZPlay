@@ -7,7 +7,6 @@ import 'dart:ui';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollDirection;
 import '../../dpad/dpad_navigator.dart' show DpadKeyExtension;
 import '../../widgets/common/zplay_logo.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
@@ -232,16 +231,15 @@ class _HomePageState extends State<HomePage> {
         focused.findAncestorWidgetOfExactType<HeroBanner>() != null;
   }
 
-  /// Scrolling back up to the top (wheel momentum, scrollbar drag, touch
-  /// overscroll) opens the spotlight.
-  void _onPageScroll() {
-    _armIdle();
-    if (_spotlight || !_atTop || !_cooledDown) return;
-    if (_scrollController.position.userScrollDirection ==
-        ScrollDirection.forward) {
-      _setSpotlight(true);
-    }
-  }
+  /// Any scroll is someone being here. Deliberately not an entry: a touch
+  /// pull-down at the top is a forward overscroll too, and it belongs to the
+  /// RefreshIndicator.
+  void _onPageScroll() => _armIdle();
+
+  /// No scroll in flight (a drag, a fling or a bounce back to the top).
+  bool get _pageAtRest =>
+      !_scrollController.hasClients ||
+      !_scrollController.position.isScrollingNotifier.value;
 
   void _onPointerSignal(PointerSignalEvent e) {
     _armIdle();
@@ -249,22 +247,28 @@ class _HomePageState extends State<HomePage> {
     final dy = e.scrollDelta.dy;
     if (_spotlight && dy > 0) {
       _leaveSpotlight();
-    } else if (!_spotlight && dy < 0 && _atTop && _cooledDown) {
-      // Wheel up at the top: the list cannot move, so _onPageScroll is silent.
+    } else if (!_spotlight &&
+        dy < 0 &&
+        _atTop &&
+        _pageAtRest &&
+        _cooledDown) {
+      // Wheel up at the top: the list cannot move, and this is the one scroll
+      // gesture that enters (see _onPageScroll).
       _setSpotlight(true);
     }
   }
 
-  /// Desktop trackpads send pan gestures rather than wheel ticks.
+  /// Desktop trackpads send pan gestures rather than wheel ticks. They only
+  /// leave: a two-finger pull at the top is also how a trackpad reaches the
+  /// RefreshIndicator, so entry is left to the wheel, idle and Up.
   void _onPanZoom(PointerPanZoomUpdateEvent e) {
     _armIdle();
-    final dy = e.panDelta.dy;
-    if (_spotlight && dy < -4) {
-      _leaveSpotlight();
-    } else if (!_spotlight && dy > 4 && _atTop && _cooledDown) {
-      _setSpotlight(true);
-    }
+    if (_spotlight && e.panDelta.dy < -4) _leaveSpotlight();
   }
+
+  /// Touch swipe up in spotlight, measured from the drag's start so a slow
+  /// swipe counts as much as a quick one.
+  double _spotlightDragDy = 0;
 
   /// In spotlight Left/Right browse the slides and Down or Escape/Back leave;
   /// Up from the hero at the top enters. Anything else passes through.
@@ -285,10 +289,12 @@ class _HomePageState extends State<HomePage> {
       }
       return KeyEventResult.ignored;
     }
-    if (key == LogicalKeyboardKey.arrowRight) {
-      HeroBanner.step(_heroKey, 1);
-    } else if (key == LogicalKeyboardKey.arrowLeft) {
-      HeroBanner.step(_heroKey, -1);
+    if (key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.arrowLeft) {
+      // At the first or last slide the key falls through, so traversal can
+      // still take focus out to the rail.
+      final delta = key == LogicalKeyboardKey.arrowRight ? 1 : -1;
+      if (!HeroBanner.step(_heroKey, delta)) return KeyEventResult.ignored;
     } else if (key == LogicalKeyboardKey.arrowDown || key.isBackKey) {
       if (e is KeyDownEvent) _leaveSpotlight();
     } else if (key != LogicalKeyboardKey.arrowUp) {
@@ -1128,9 +1134,13 @@ class _HomePageState extends State<HomePage> {
                   // Touch: the list is locked in spotlight, so a swipe up is
                   // what brings the rows back.
                   child: GestureDetector(
+                    onVerticalDragStart: spotlight
+                        ? (_) => _spotlightDragDy = 0
+                        : null,
                     onVerticalDragUpdate: spotlight
                         ? (d) {
-                            if (d.delta.dy < -6) _leaveSpotlight();
+                            _spotlightDragDy += d.delta.dy;
+                            if (_spotlightDragDy < -24) _leaveSpotlight();
                           }
                         : null,
                     child: ListView.builder(

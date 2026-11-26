@@ -391,12 +391,15 @@ class HeroBanner extends StatefulWidget {
   });
 
   /// Moves the hero mounted under [key] [delta] slides, clamped at the ends
-  /// like the swipe. For the page's spotlight keys; no-op without a hero.
-  static void step(GlobalKey key, int delta) {
+  /// like the swipe. For the page's spotlight keys. False when it could not
+  /// move (an end slide, or no hero), so the key can fall through.
+  static bool step(GlobalKey key, int delta) {
     final state = key.currentState;
-    if (state is! _HeroBannerState) return;
+    if (state is! _HeroBannerState) return false;
     final target = state._index + delta;
-    if (target >= 0 && target < state._totalSlideCount) state._select(target);
+    if (target < 0 || target >= state._totalSlideCount) return false;
+    state._select(target);
+    return true;
   }
 
   /// Puts focus on the staged slide's Play of the hero under [key].
