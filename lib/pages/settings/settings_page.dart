@@ -36,6 +36,7 @@ import 'language_settings_page.dart';
 import 'about_settings_page.dart';
 import '../../services/player/player_settings.dart';
 import '../../services/p2p/p2p_settings_service.dart';
+import '../../services/playback/quick_play_settings.dart';
 import '../../services/scraper/builtin_providers_settings_service.dart';
 import '../../widgets/p2p/p2p_warning_dialog.dart';
 import '../../services/discord/discord_rpc_service.dart';
@@ -881,6 +882,22 @@ class _SettingsPageState extends State<SettingsPage> {
                                           .trim(),
                                 onTap: () =>
                                     _navigateTo(const VideoSettingsPage()),
+                              );
+                            },
+                          ),
+                          ValueListenableBuilder<bool>(
+                            valueListenable: QuickPlaySettings.enabled,
+                            builder: (context, quickPlay, _) {
+                              return _SettingsSwitchRow(
+                                icon: Icons.play_circle_rounded,
+                                iconColor: quickPlay
+                                    ? tokens.accent
+                                    : tokens.textSecondary,
+                                title: 'Quick play',
+                                subtitle:
+                                    'Play starts the best source right away. You can still choose a source.',
+                                value: quickPlay,
+                                onChanged: QuickPlaySettings.setEnabled,
                               );
                             },
                           ),

@@ -23,6 +23,7 @@ import './services/theme/custom_background_service.dart';
 import './services/theme/glass_settings.dart';
 import './services/audiobook/audiobook_settings.dart';
 import './services/home/home_page_settings.dart';
+import './services/playback/quick_play_settings.dart';
 import './services/layout/device_profile.dart';
 import './services/layout/focus_debug.dart';
 import './services/iptv/iptv_controller.dart';
@@ -97,6 +98,7 @@ void main() async {
     // The first frame mounts the shell, which mounts HomePage, and HomePage
     // listens to these.
     HomePageSettings.initialize(),
+    QuickPlaySettings.load(),
     MyListService.initialize(),
     ContinueWatchingService.initialize(),
     CustomBackgroundService.initialize(),
