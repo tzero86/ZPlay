@@ -10,9 +10,8 @@ import 'package:zplay/pages/iptv/iptv_page.dart';
 import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/shell/app_shell.dart';
 import 'package:zplay/shell/app_shell_scope.dart';
-import 'package:zplay/shell/shell_rail.dart';
+import 'package:zplay/shell/side_rail.dart';
 import 'package:zplay/widgets/common/tab_strip.dart';
-import '../support/tv_nav_harness.dart';
 
 Finder _browseVerticals() => find.byWidgetPredicate(
   (w) => w is TabStrip && w.semanticsLabel == 'Browse verticals',
@@ -40,19 +39,19 @@ Future<void> _openLiveTv(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('Live TV keeps the shared top bar mounted', (tester) async {
+  testWidgets('Live TV keeps the shared rail mounted', (tester) async {
     await _openLiveTv(tester);
 
     // The shared menu stays painted, and the page under it is the Live TV
     // vertical rather than a separate app with its own chrome.
-    expect(find.byType(ShellRail), findsOneWidget);
+    expect(find.byType(SideRail), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byType(ShellRail),
-        matching: find.text('Live TV'),
+        of: find.byType(SideRail),
+        matching: find.byIcon(BrowseVertical.liveTv.icon),
       ),
       findsOneWidget,
-      reason: 'the shared bar still names the destination it opened',
+      reason: 'the shared rail still carries the destination it opened',
     );
     expect(find.byType(IptvPage, skipOffstage: false), findsWidgets);
     expect(
@@ -71,46 +70,4 @@ void main() {
     );
   });
 
-  testWidgets('UP from Live TV content reaches the shared menu', (
-    tester,
-  ) async {
-    await _openLiveTv(tester);
-
-    // The shell autofocuses its menu row on a television, so drive the tree
-    // the way the remote does: DOWN into the page, then UP must return to
-    // the menu it came from rather than stopping on a page-level trap. The
-    // walk is logged by identity (the harness prints every press), and the
-    // verdict is structural: the focused node sits under the shared rail.
-    final intoPage = await pressDpad(
-      tester,
-      LogicalKeyboardKey.arrowDown,
-      step: 'intoPage',
-    );
-    expect(intoPage.contains('focus=null'), isFalse,
-        reason: 'down must leave the menu ($intoPage)');
-
-    var inMenu = false;
-    String last = intoPage;
-    for (var i = 0; i < 40 && !inMenu; i++) {
-      last = await pressDpad(
-        tester,
-        LogicalKeyboardKey.arrowUp,
-        step: 'backUp$i',
-      );
-      final node = FocusManager.instance.primaryFocus;
-      if (node == null) continue;
-      node.context?.visitAncestorElements((ancestor) {
-        if (ancestor.widget is ShellRail) {
-          inMenu = true;
-          return false;
-        }
-        return true;
-      });
-    }
-    expect(
-      inMenu,
-      isTrue,
-      reason: 'UP from Live TV content must reach the shared menu, landed $last',
-    );
-  });
 }

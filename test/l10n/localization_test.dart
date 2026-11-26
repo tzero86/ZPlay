@@ -21,7 +21,8 @@ import 'package:zplay/services/diagnostics/diagnostics_export.dart';
 import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/services/settings/locale_settings.dart';
 import 'package:zplay/shell/app_shell.dart';
-import 'package:zplay/shell/shell_rail.dart';
+import 'package:zplay/shell/app_shell_scope.dart' show ShellPageAction;
+import 'package:zplay/shell/side_rail.dart';
 
 const _ar = Locale('ar');
 
@@ -33,7 +34,14 @@ Widget _app(Locale locale, Widget home) => MaterialApp(
 );
 
 Widget _rail() => Scaffold(
-  body: ShellRail(current: ShellSlot.home, onSelect: (_) {}, onLiveTv: () {}),
+  body: SideRail(
+    current: ShellSlot.home,
+    liveTvSelected: false,
+    onSelect: (_) {},
+    onLiveTv: () {},
+    pageActions: ValueNotifier(const <ShellPageAction>[]),
+    expanded: true,
+  ),
 );
 
 /// A page that reports the bundle it sees, for asserting the delegate wiring
@@ -73,7 +81,7 @@ void main() {
     await tester.pumpWidget(_app(_ar, _rail()));
     await tester.pump();
 
-    final context = tester.element(find.byType(ShellRail));
+    final context = tester.element(find.byType(SideRail));
     expect(
       Directionality.of(context),
       TextDirection.rtl,
@@ -108,11 +116,11 @@ void main() {
     await tester.pumpWidget(_app(const Locale('en'), _rail()));
     await tester.pump();
 
-    final context = tester.element(find.byType(ShellRail));
+    final context = tester.element(find.byType(SideRail));
     expect(Directionality.of(context), TextDirection.ltr);
     expect(find.text('Home'), findsOneWidget);
-    // An icon in the desktop capsule: named by its tooltip.
-    expect(find.byTooltip('Settings'), findsOneWidget);
+    // expanded, the rail names every destination in text
+    expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Live TV'), findsOneWidget);
   });
 

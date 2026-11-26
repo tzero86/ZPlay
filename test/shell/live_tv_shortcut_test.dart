@@ -16,7 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zplay/pages/browse/browse_page.dart';
 import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/shell/app_shell.dart';
-import 'package:zplay/shell/shell_rail.dart';
+import 'package:zplay/shell/side_rail.dart';
 import 'package:zplay/widgets/common/tab_strip.dart';
 
 /// Browse's own vertical switcher, which is offstage while another slot is on
@@ -54,10 +54,10 @@ void main() {
     );
 
     final liveTv = find.descendant(
-      of: find.byType(ShellRail),
-      matching: find.text('Live TV'),
+      of: find.byType(SideRail),
+      matching: find.byIcon(BrowseVertical.liveTv.icon),
     );
-    expect(liveTv, findsOneWidget, reason: 'the bar carries the shortcut');
+    expect(liveTv, findsOneWidget, reason: 'the rail carries the shortcut');
     await tester.tap(liveTv);
     await tester.pump();
     await tester.pump();

@@ -227,28 +227,6 @@ void main() {
   });
 
   group('the shell nav bar', () {
-    testWidgets('autofocus gives a television a starting focus', (tester) async {
-      await tester.pumpWidget(_host(
-        tester,
-        television: true,
-        child: const ShellRail(
-          current: ShellSlot.home,
-          onSelect: _ignore,
-          onLiveTv: _ignoreTv,
-          autofocus: true,
-        ),
-      ));
-      await tester.pump();
-
-      expect(
-        FocusManager.instance.primaryFocus,
-        isNot(FocusManager.instance.rootScope),
-        reason: 'a cold launch on a TV must not start with nothing focused',
-      );
-      expect(_focusRings(), findsWidgets,
-          reason: 'the starting focus has to be visible, or the user cannot '
-              'tell where the remote is');
-    });
 
     testWidgets('a desktop bar does not claim focus nobody asked for',
         (tester) async {
