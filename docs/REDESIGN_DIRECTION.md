@@ -17,6 +17,8 @@ at the bottom.
 
 **Update (Stage 2f, feat/zplay-2.0):** Home has VyseTV's spotlight on tablet and desktop (`_HomePageState` in `lib/pages/home/home_page.dart`): 10 s idle at the top, a scroll up at the top, or Up from the hero enters; the hero takes the window and the rows below fade (opacity, so the blurred backdrop band shows no seam) behind `IgnorePointer`/`ExcludeFocus` while the list is locked at offset 0. A downward wheel/trackpad scroll, a touch swipe up, Down, Escape/Back, or a resize into the phone band leaves, and a 600 ms cooldown stops momentum bouncing back in. Never on a phone or a television.
 
+**Update (Stage 3a, feat/zplay-2.0):** the player chrome has VyseTV's look, restyled in place so the public widgets and the D-pad contract are unchanged. `PlayerSeekBar` is a painted rail (`_RailPainter`) with a caption line (chapter, time, total or remaining, "ends" clock) and a hover/drag bubble; it holds a committed target until the engine arrives, keeps left-to-right in RTL, is inert with no duration, and repaints nothing while the chrome is hidden. `PlayerTransport` is a minimal dock (solid white play key, tools capsule), `PlayerTopBar` a lighter now-playing strip whose tools fold into a Material "More" menu on narrow views, and both fade through `PlayerChromeFade` on `ZplayMotion` (120 ms in, 320 ms out, instant under reduced motion). A drag, a tap or a remote step on the rail keeps the chrome up. Chapters are wired as an empty list until 3d feeds them; the side panel is 3b.
+
 Phases 1 to 4 of the plan below have landed. Phase 5 has not.
 
 **Phase 4, the token migration, landed across `lib/`.** Every page and shared widget now reads
