@@ -58,6 +58,35 @@ abstract final class ArtQuality {
     r'^(https?://image\.tmdb\.org/t/p/)(w\d+|original)/',
   );
 
+  static final RegExp _metahubLargeBackground = RegExp(
+    r'^(https?://images\.metahub\.space/background/)large/',
+  );
+
+  static final RegExp _tmdbOriginal = RegExp(
+    r'^(https?://image\.tmdb\.org/t/p/)original/',
+  );
+
+  /// The fast mid-size twin of a full-size hero still, or null when [url] has
+  /// none. The hero paints this first (when it passes the sharpness gate) and
+  /// swaps in [url] once it arrives.
+  ///
+  /// Measured 2026-11-26 on "The End of Oak Street" (tt27165187): metahub
+  /// `background/large` is 3840x2160 and 1.58 MB against `medium` 1280x720
+  /// and 281 KB; TMDb `original` is 2.6 MB against `w1280` and 180 KB.
+  static String? heroPreview(String url) {
+    for (final (pattern, size) in [
+      (_metahubLargeBackground, 'medium'),
+      (_tmdbOriginal, 'w1280'),
+    ]) {
+      final preview = url.replaceFirstMapped(
+        pattern,
+        (match) => '${match[1]}$size/',
+      );
+      if (preview != url) return preview;
+    }
+    return null;
+  }
+
   /// The largest still worth the bytes for [kind]; [url] itself for anything
   /// else.
   ///

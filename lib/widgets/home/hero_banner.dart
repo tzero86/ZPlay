@@ -261,6 +261,40 @@ class _HeroArtworkState extends State<HeroArtwork> {
     _report();
   }
 
+  /// Mid-size stand-ins ([ArtQuality.heroPreview]) measured sharp, and the
+  /// ones whose probe is still in flight. A stand-in never fails the chain:
+  /// it only lets the band paint before the full-size still has downloaded.
+  final Set<String> _previewSharp = {};
+  final Set<String> _previewProbing = {};
+
+  void _probePreview(String url) {
+    if (_previewSharp.contains(url) || !_previewProbing.add(url)) return;
+    widget.probe(url).then(
+      (size) {
+        if (!mounted || !HeroArtQuality.isSharp(size)) return;
+        setState(() => _previewSharp.add(url));
+      },
+      onError: (Object _) {},
+    );
+  }
+
+  Widget _paint(String url, {Widget? placeholder}) => CachedNetworkImage(
+    imageUrl: url,
+    cacheManager: widget.cacheManager,
+    memCacheWidth: HeroArtwork.cacheWidthFor(context),
+    fit: BoxFit.cover,
+    alignment: Alignment.topCenter,
+    filterQuality: FilterQuality.medium,
+    fadeInDuration: const Duration(milliseconds: 300),
+    // Nothing behind the scrim but the page background, so a failed decode
+    // leaves a clean band rather than a grey rectangle.
+    placeholder: (_, __) => placeholder ?? const SizedBox.shrink(),
+    errorWidget: (_, __, ___) {
+      _onLoadFailed(url);
+      return placeholder ?? const SizedBox.shrink();
+    },
+  );
+
   /// Reads [url]'s real size and either clears it to paint or fails it.
   void _probe(String url) {
     if (!_probing.add(url)) return;
@@ -315,31 +349,23 @@ class _HeroArtworkState extends State<HeroArtwork> {
       // background, so the band stays clean rather than a grey rectangle.
       return const SizedBox.shrink();
     }
+    // A full-size still is 1.5-2.6 MB and queues behind every rail poster, so
+    // its sharp mid-size twin (a fifth of the bytes) paints while it loads.
+    final preview = ArtQuality.heroPreview(active);
+    final stand = preview != null && _previewSharp.contains(preview)
+        ? _paint(preview)
+        : null;
     if (!_sharp.contains(active)) {
-      // Not measured yet. Nothing paints until the source is known to be big
-      // enough for the band - a soft still flashing in and being replaced is
-      // the defect this gate exists to stop.
+      // Not measured yet. Nothing unmeasured paints - a soft still flashing in
+      // and being replaced is the defect this gate exists to stop - but a
+      // stand-in that itself passed the gate may.
       _probe(active);
-      return const SizedBox.shrink();
+      if (preview != null) _probePreview(preview);
+      return stand ?? const SizedBox.shrink();
     }
     // Top-anchored, so a 16:9 still cropped to the band keeps faces (upper
     // third) rather than cutting them.
-    return CachedNetworkImage(
-      imageUrl: active,
-      cacheManager: widget.cacheManager,
-      memCacheWidth: HeroArtwork.cacheWidthFor(context),
-      fit: BoxFit.cover,
-      alignment: Alignment.topCenter,
-      filterQuality: FilterQuality.medium,
-      fadeInDuration: const Duration(milliseconds: 300),
-      // Nothing behind the scrim but the page background, so a failed decode
-      // leaves a clean band rather than a grey rectangle.
-      placeholder: (_, __) => const SizedBox.shrink(),
-      errorWidget: (_, __, ___) {
-        _onLoadFailed(active);
-        return const SizedBox.shrink();
-      },
-    );
+    return _paint(active, placeholder: stand);
   }
 }
 
@@ -548,6 +574,18 @@ class _HeroBannerState extends State<HeroBanner> {
     );
     var tooSmall = false;
     for (final url in candidates) {
+      // The mid-size twin is enough to qualify: it is what the slide paints
+      // first, and measuring it costs a fifth of the bytes. The full still is
+      // fetched when the slide is next up (see [_warmNext]), not for all six
+      // slides at start-up, where it queued ahead of the rails' posters.
+      final preview = ArtQuality.heroPreview(url);
+      if (preview != null) {
+        try {
+          if (HeroArtQuality.isSharp(await HeroArtQuality.probe(preview))) {
+            return true;
+          }
+        } catch (_) {}
+      }
       try {
         final size = await HeroArtQuality.probe(url);
         if (HeroArtQuality.isSharp(size)) return true;
@@ -706,6 +744,10 @@ class _HeroBannerState extends State<HeroBanner> {
     );
     for (final url in candidates) {
       if (HeroArtQuality.known(url) == true) return url;
+      final preview = ArtQuality.heroPreview(url);
+      if (preview != null && HeroArtQuality.known(preview) == true) {
+        return preview;
+      }
     }
     return null;
   }
@@ -910,6 +952,16 @@ class _HeroBannerState extends State<HeroBanner> {
     for (final candidate in candidates) {
       if (HeroArtQuality.known(candidate) == true) {
         url = candidate;
+        break;
+      }
+      final preview = ArtQuality.heroPreview(candidate);
+      if (preview != null && HeroArtQuality.known(preview) == true) {
+        // Qualified on its stand-in: warm that, and start the full still's
+        // download now so the slide upgrades as soon as it is on screen.
+        url = preview;
+        unawaited(
+          HeroArtQuality.probe(candidate).catchError((Object _) => null),
+        );
         break;
       }
     }

@@ -89,4 +89,41 @@ void main() {
       },
     );
   });
+
+  group('ArtQuality.heroPreview', () {
+    test('steps a full-size hero still down to its fast mid size', () {
+      expect(
+        ArtQuality.heroPreview(
+          'https://images.metahub.space/background/large/tt27165187/img',
+        ),
+        'https://images.metahub.space/background/medium/tt27165187/img',
+      );
+      expect(
+        ArtQuality.heroPreview(
+          'https://image.tmdb.org/t/p/original/w9AiymbmQGt3jdtsm78HdfKkChy.jpg',
+        ),
+        'https://image.tmdb.org/t/p/w1280/w9AiymbmQGt3jdtsm78HdfKkChy.jpg',
+      );
+    });
+
+    test('has nothing to offer for any other still', () {
+      expect(
+        ArtQuality.heroPreview(
+          'https://images.metahub.space/background/medium/tt27165187/img',
+        ),
+        isNull,
+      );
+      expect(
+        ArtQuality.heroPreview('https://image.tmdb.org/t/p/w1280/a.jpg'),
+        isNull,
+      );
+      expect(
+        ArtQuality.heroPreview(
+          'https://images.metahub.space/poster/large/tt27165187/img',
+        ),
+        isNull,
+      );
+      expect(ArtQuality.heroPreview('https://cdn.example/large/a.jpg'), isNull);
+    });
+  });
 }

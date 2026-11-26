@@ -203,6 +203,68 @@ void main() {
       expect(rejected, 1);
     });
 
+    group('progressive art', () {
+      const full = 'https://images.metahub.space/background/large/tt27165187/img';
+      const preview =
+          'https://images.metahub.space/background/medium/tt27165187/img';
+
+      String painted(WidgetTester tester) => tester
+          .widget<CachedNetworkImage>(find.byType(CachedNetworkImage).first)
+          .imageUrl;
+
+      testWidgets('a sharp mid-size still paints while the full one loads', (
+        tester,
+      ) async {
+        final pendingFull = Completer<Size?>();
+        final reported = <String?>[];
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: HeroArtwork(
+                candidates: const [full],
+                cacheManager: _SilentCacheManager(),
+                probe: (url) => url == preview
+                    ? Future.value(const Size(1280, 720))
+                    : pendingFull.future,
+                onActiveUrlChanged: reported.add,
+              ),
+            ),
+          ),
+        );
+        await _settle(tester);
+        expect(painted(tester), preview, reason: 'no wait on the 1.6 MB still');
+        expect(reported, isEmpty, reason: 'only the full still is reported');
+
+        pendingFull.complete(const Size(3840, 2160));
+        await _settle(tester);
+        expect(painted(tester), full);
+        expect(reported, [full]);
+      });
+
+      testWidgets('a soft mid-size still is never painted', (tester) async {
+        final pendingFull = Completer<Size?>();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: HeroArtwork(
+                candidates: const [full],
+                cacheManager: _SilentCacheManager(),
+                probe: (url) => url == preview
+                    ? Future.value(const Size(960, 540))
+                    : pendingFull.future,
+              ),
+            ),
+          ),
+        );
+        await _settle(tester);
+        expect(find.byType(CachedNetworkImage), findsNothing);
+
+        pendingFull.complete(const Size(3840, 2160));
+        await _settle(tester);
+        expect(painted(tester), full);
+      });
+    });
+
     testWidgets('art that could not be fetched does not reject the slide', (
       tester,
     ) async {
@@ -284,6 +346,55 @@ void main() {
       expect(backdrops.last, 'https://cdn.example/banner/sharp-2.jpg');
 
       // Let image loads and the slide's artwork drift wind down.
+      await tester.pumpWidget(const SizedBox());
+      await _settle(tester);
+    });
+
+    testWidgets('slides qualify on the mid-size still, so start-up does not '
+        'download every full-size one', (tester) async {
+      String still(String size, String id) =>
+          'https://images.metahub.space/background/$size/$id/img';
+      final probed = <String>[];
+      HeroArtQuality.debugProbe = (url) async {
+        probed.add(url);
+        return url.contains('/medium/')
+            ? const Size(1280, 720)
+            : const Size(3840, 2160);
+      };
+      Movie metahubMovie(String id, String name) => Movie(
+        id: id,
+        name: name,
+        type: 'movie',
+        addonBaseUrl: 'https://addon.invalid',
+        year: '2026',
+        backdrop: still('medium', id),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: HeroBanner(
+                movies: [
+                  metahubMovie('tt1000001', 'First'),
+                  metahubMovie('tt1000002', 'Second'),
+                  metahubMovie('tt1000003', 'Third'),
+                  metahubMovie('tt1000004', 'Fourth'),
+                ],
+                precacheOverride: (_, __) async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await _settle(tester);
+      await _settle(tester);
+
+      expect(probed, contains(still('medium', 'tt1000004')));
+      expect(probed, contains(still('large', 'tt1000001')),
+          reason: 'the slide on screen still upgrades to full size');
+      expect(probed, isNot(contains(still('large', 'tt1000003'))));
+      expect(probed, isNot(contains(still('large', 'tt1000004'))));
+
       await tester.pumpWidget(const SizedBox());
       await _settle(tester);
     });

@@ -13,6 +13,7 @@ All notable changes to ZPlay will be documented in this file.
 - Spotlight on tablet and desktop Home: after 10 seconds idle at the top, or on scrolling up at the top, the hero fills the window, its text moves to the centre and the rows below fade away. Scroll down, swipe up, or press Down or Escape to bring the rows back. Phones and the television keep the normal page.
 - On tablet and desktop the side rail no longer sits on a dark strip: the Home hero artwork runs underneath the transparent rail to the window's edge, with a soft shadow under the rail's icons and a faint edge wash to keep them legible. Other pages and the television layout are unchanged.
 - Quick play: with the setting on, Play on the Home hero and on a movie's details page goes straight to the best source instead of the source list. Series and collections, More Info and a hero whose details have not loaded yet still open the usual screens.
+- Hero artwork shows up faster: a sharp mid-size image (about a fifth of the download) paints at once and is swapped for the full-size one when it arrives, and the slider no longer downloads every slide's full-size image at start-up, ahead of the rails' posters. The image cache keeps 2000 images instead of 800, so art you have seen is no longer evicted within a week, and an image host that never answers gives up after 10 seconds instead of holding up the images behind it.
 
 ## [1.6.26] - 2026-11-17
 
