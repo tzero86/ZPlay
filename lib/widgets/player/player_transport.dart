@@ -1,12 +1,14 @@
+// Adapted from VyseTV (GPL-3.0, Ayman): lib/screens/player/player_chrome.dart
+// (PlayerDock, PlayKey, _Skip, _Capsule, _Tool). ZPlay keeps its own control
+// order, focus nodes, tooltips and gating; the look is VyseTV's.
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import '../../l10n/l10n.dart';
+import '../../models/player/player_chapter.dart';
 import '../../models/player/skip_segment_model.dart';
 import '../../services/layout/form_factor.dart';
 import '../../services/theme/design_tokens.dart';
-import '../../services/theme/glass_settings.dart';
 import 'player_glass.dart';
 import 'player_seek_bar.dart';
 import 'player_volume_control.dart';
@@ -55,6 +57,12 @@ class PlayerTransport extends StatelessWidget {
   final VoidCallback? onNextEpisode;
   final ValueChanged<bool>? onScrubbingChanged;
 
+  /// Chapter marks for the rail; none until a source provides them.
+  final List<PlayerChapter> chapters;
+
+  /// False while the chrome is hidden, so a position tick paints nothing.
+  final bool ticking;
+
   const PlayerTransport({
     super.key,
     required this.isPlaying,
@@ -89,7 +97,28 @@ class PlayerTransport extends StatelessWidget {
     this.onPrevEpisode,
     this.onNextEpisode,
     this.onScrubbingChanged,
+    this.chapters = const <PlayerChapter>[],
+    this.ticking = true,
   });
+
+  // The dock's vertical layout, shared by [build] and [reservedHeight].
+  static const double _padTop = ZplaySpacing.s32;
+  static const double _padTopCompact = ZplaySpacing.s24;
+  static const double _padBottom = ZplaySpacing.s24;
+  static const double _padBottomCompact = 14;
+  static const double _railGap = ZplaySpacing.s8;
+  static const double _railGapCompact = ZplaySpacing.s4;
+  static const double _playKeySize = 54;
+  static const double _playKeySizeCompact = 46;
+
+  /// The height the dock occupies above the bottom safe inset: padding,
+  /// the rail's caption and hit box, the gap and the control row, rounded up
+  /// to the next 4 dp. Anything that floats over the video above the dock
+  /// (the skip button) sits on top of it.
+  ///
+  /// Measured at 1x text: wide is 32 + 16 caption + 4 + 36 rail + 8 + 54 row
+  /// + 24 = 174; compact is 24 + 16 + 4 + 36 + 4 + 48 + 14 = 146.
+  static double reservedHeight({required bool compact}) => compact ? 148 : 176;
 
   @override
   Widget build(BuildContext context) {
@@ -104,25 +133,49 @@ class PlayerTransport extends StatelessWidget {
     // Reading it from the shell's classifier rather than the platform keeps the
     // decision in the one place that answers "what is this running on".
     final isTelevision = FormFactorService.of(context) == FormFactor.television;
-    final btnSize = isCompact ? 36.0 : 42.0;
-    final btnIconSize = isCompact ? 20.0 : 22.0;
-    final playBtnSize = isCompact ? 46.0 : 54.0;
+    // VyseTV's skip key is 46/29 and its tool 40/22; a phone keeps today's
+    // smaller targets so the row still fits a narrow screen.
+    final skipSize = isCompact ? 40.0 : 46.0;
+    final skipIconSize = isCompact ? 26.0 : 29.0;
+    final toolSize = isCompact ? 36.0 : 40.0;
+    final toolIconSize = isCompact ? 20.0 : 22.0;
     final gap = isCompact ? 2.0 : 4.0;
+
+    Widget tool({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback? onPressed,
+      bool active = false,
+      Color? activeColor,
+      bool showActiveBadge = false,
+      Color? badgeColor,
+    }) => PlayerIconButton(
+      size: toolSize,
+      iconSize: toolIconSize,
+      icon: Icon(icon),
+      tooltip: tooltip,
+      active: active,
+      activeColor: activeColor,
+      showActiveBadge: showActiveBadge,
+      badgeColor: badgeColor,
+      borderRadius: 11,
+      onPressed: onPressed,
+    );
 
     return Container(
       padding: EdgeInsets.fromLTRB(
         isCompact ? 14 : 28,
-        isCompact ? ZplaySpacing.s32 : ZplaySpacing.s48,
+        isCompact ? _padTopCompact : _padTop,
         isCompact ? 14 : 28,
-        isCompact ? 14 : ZplaySpacing.s24,
+        isCompact ? _padBottomCompact : _padBottom,
       ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: [
-            tokens.bg.withValues(alpha: 0.85),
-            tokens.bg.withValues(alpha: 0.40),
+            tokens.bg.withValues(alpha: 0.70),
+            tokens.bg.withValues(alpha: 0.30),
             Colors.transparent,
           ],
         ),
@@ -130,7 +183,7 @@ class PlayerTransport extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Seek Bar & Timers
+          // The caption line over the painted rail.
           PlayerSeekBar(
             positionListenable: positionListenable,
             duration: duration,
@@ -138,201 +191,149 @@ class PlayerTransport extends StatelessWidget {
             skipSegments: skipSegments,
             onSeek: onSeek,
             onScrubbingChanged: onScrubbingChanged,
+            chapters: chapters,
+            ticking: ticking,
+            playbackRate: playbackRate,
           ),
 
-          SizedBox(height: isCompact ? ZplaySpacing.s8 : 14),
+          SizedBox(height: isCompact ? _railGapCompact : _railGap),
 
-          // Bottom Controls Row
+          // The control row. Its left-to-right order is the D-pad's: the HUD
+          // opens on the play key and every other control is reached with Right.
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Left Group: Play/Pause, Rewind 10, FastForward 10, Volume Control
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Frosted/Liquid Glass Play/Pause Button
-                  _PlayerPlayPauseButton(
-                    isPlaying: isPlaying,
-                    size: playBtnSize,
-                    iconSize: isCompact ? 28 : 34,
-                    onTap: onPlayPause,
-                    focusNode: entryFocusNode,
-                  ),
-
-                  SizedBox(width: isCompact ? ZplaySpacing.s8 : 14),
-
-                  // Seek Back 10s
-                  PlayerIconButton(
-                    size: btnSize,
-                    iconSize: btnIconSize + 2,
-                    icon: const Icon(Icons.replay_10_rounded),
-                    tooltip: l10n.playerSeekBack,
-                    onPressed: onSeekBack10,
-                  ),
-
-                  SizedBox(width: gap),
-
-                  // Seek Forward 10s
-                  PlayerIconButton(
-                    size: btnSize,
-                    iconSize: btnIconSize + 2,
-                    icon: const Icon(Icons.forward_10_rounded),
-                    tooltip: l10n.playerSeekForward,
-                    onPressed: onSeekForward10,
-                  ),
-
-                  // Volume Control (Full slider on wide screens, Mute button on compact)
-                  if (!isCompact) ...[
-                    const SizedBox(width: 10),
-                    PlayerVolumeControl(
-                      volume: volume,
-                      isMuted: isMuted,
-                      onVolumeChanged: onVolumeChanged,
-                      onToggleMute: onToggleMute,
-                    ),
-                  ] else ...[
-                    SizedBox(width: gap),
-                    PlayerIconButton(
-                      size: btnSize,
-                      iconSize: btnIconSize,
-                      icon: Icon(
-                        isMuted || volume == 0
-                            ? Icons.volume_off_rounded
-                            : (volume > 1.0
-                                  ? Icons.volume_up_rounded
-                                  : Icons.volume_down_rounded),
-                      ),
-                      tooltip: isMuted ? l10n.playerUnmute : l10n.playerMute,
-                      onPressed: onToggleMute,
-                    ),
-                  ],
-                ],
+              _PlayKey(
+                isPlaying: isPlaying,
+                size: isCompact ? _playKeySizeCompact : _playKeySize,
+                iconSize: isCompact ? 28 : 32,
+                onTap: onPlayPause,
+                focusNode: entryFocusNode,
               ),
 
-              // Center Group: Episode Navigation (if available and enough width)
-              if (!isCompact && (hasPrevEpisode || hasNextEpisode))
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (hasPrevEpisode && onPrevEpisode != null)
-                      PlayerIconButton(
-                        size: 40,
-                        iconSize: 22,
-                        icon: const Icon(Icons.skip_previous_rounded),
-                        tooltip: l10n.playerPreviousEpisode,
-                        onPressed: onPrevEpisode,
-                      ),
-                    if (hasNextEpisode && onNextEpisode != null) ...[
-                      const SizedBox(width: 6),
-                      PlayerIconButton(
-                        size: 40,
-                        iconSize: 22,
-                        icon: const Icon(Icons.skip_next_rounded),
-                        tooltip: l10n.playerNextEpisode,
-                        onPressed: onNextEpisode,
-                      ),
-                    ],
-                  ],
-                ),
+              SizedBox(width: isCompact ? ZplaySpacing.s8 : 10),
 
-              // Right Group: Aspect, Speed, Audio, Subtitles, SubSync, Fullscreen
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              PlayerIconButton(
+                size: skipSize,
+                iconSize: skipIconSize,
+                icon: const Icon(Icons.replay_10_rounded),
+                tooltip: l10n.playerSeekBack,
+                onPressed: onSeekBack10,
+              ),
+
+              SizedBox(width: gap),
+
+              PlayerIconButton(
+                size: skipSize,
+                iconSize: skipIconSize,
+                icon: const Icon(Icons.forward_10_rounded),
+                tooltip: l10n.playerSeekForward,
+                onPressed: onSeekForward10,
+              ),
+
+              // The full slider on wide screens, the mute button on compact.
+              if (!isCompact) ...[
+                const SizedBox(width: 10),
+                PlayerVolumeControl(
+                  volume: volume,
+                  isMuted: isMuted,
+                  onVolumeChanged: onVolumeChanged,
+                  onToggleMute: onToggleMute,
+                ),
+              ] else ...[
+                SizedBox(width: gap),
+                PlayerIconButton(
+                  size: skipSize,
+                  iconSize: toolIconSize,
+                  icon: Icon(
+                    isMuted || volume == 0
+                        ? Icons.volume_off_rounded
+                        : (volume > 1.0
+                              ? Icons.volume_up_rounded
+                              : Icons.volume_down_rounded),
+                  ),
+                  tooltip: isMuted ? l10n.playerUnmute : l10n.playerMute,
+                  onPressed: onToggleMute,
+                ),
+              ],
+
+              // Episode navigation, when there is room for it.
+              if (!isCompact && (hasPrevEpisode || hasNextEpisode)) ...[
+                const SizedBox(width: ZplaySpacing.s16),
+                if (hasPrevEpisode && onPrevEpisode != null)
+                  PlayerIconButton(
+                    size: 40,
+                    iconSize: 22,
+                    icon: const Icon(Icons.skip_previous_rounded),
+                    tooltip: l10n.playerPreviousEpisode,
+                    onPressed: onPrevEpisode,
+                  ),
+                if (hasNextEpisode && onNextEpisode != null) ...[
+                  const SizedBox(width: 6),
+                  PlayerIconButton(
+                    size: 40,
+                    iconSize: 22,
+                    icon: const Icon(Icons.skip_next_rounded),
+                    tooltip: l10n.playerNextEpisode,
+                    onPressed: onNextEpisode,
+                  ),
+                ],
+              ],
+
+              const Spacer(),
+
+              _ToolCapsule(
                 children: [
-                  // Episodes Menu Trigger (for TV Shows)
-                  if (onToggleEpisodes != null) ...[
-                    PlayerIconButton(
-                      size: btnSize,
-                      iconSize: btnIconSize,
-                      icon: const Icon(Icons.video_library_rounded),
+                  if (onToggleEpisodes != null)
+                    tool(
+                      icon: Icons.video_library_rounded,
                       tooltip: l10n.playerEpisodes,
                       active: isEpisodesActive,
                       activeColor: PlayerTheme.accent,
                       onPressed: onToggleEpisodes,
                     ),
-                    SizedBox(width: gap),
-                  ],
-
-                  // Aspect Ratio Menu Trigger
-                  PlayerIconButton(
-                    size: btnSize,
-                    iconSize: btnIconSize,
-                    icon: const Icon(Icons.aspect_ratio_rounded),
+                  tool(
+                    icon: Icons.aspect_ratio_rounded,
                     tooltip: l10n.playerAspectRatio,
                     onPressed: onToggleAspectMenu,
                   ),
-
-                  SizedBox(width: gap),
-
-                  // Playback Speed Menu Trigger
-                  PlayerIconButton(
-                    size: btnSize,
-                    iconSize: btnIconSize,
-                    icon: const Icon(Icons.speed_rounded),
+                  tool(
+                    icon: Icons.speed_rounded,
                     tooltip: l10n.playerPlaybackSpeed,
                     showActiveBadge: playbackRate != 1.0,
                     onPressed: onToggleSpeedMenu,
                   ),
-
-                  SizedBox(width: gap),
-
-                  // Audio Menu Trigger
-                  PlayerIconButton(
-                    size: btnSize,
-                    iconSize: btnIconSize,
-                    icon: const Icon(Icons.audiotrack_rounded),
+                  tool(
+                    icon: Icons.audiotrack_rounded,
                     tooltip: l10n.playerAudioTracks,
                     onPressed: onToggleAudioMenu,
                   ),
-
-                  SizedBox(width: gap),
-
-                  // Subtitles Menu Trigger
-                  PlayerIconButton(
-                    size: btnSize,
-                    iconSize: btnIconSize,
-                    icon: const Icon(Icons.subtitles_rounded),
+                  tool(
+                    icon: Icons.subtitles_rounded,
                     tooltip: l10n.playerSubtitles,
                     showActiveBadge: isSubtitlesActive,
                     badgeColor: tokens.success,
                     onPressed: onToggleSubtitleMenu,
                   ),
-
-                  SizedBox(width: gap),
-
-                  // Subtitle Sync Trigger
-                  PlayerIconButton(
-                    size: btnSize,
-                    iconSize: btnIconSize,
-                    icon: const Icon(Icons.tune_rounded),
+                  tool(
+                    icon: Icons.tune_rounded,
                     tooltip: l10n.playerSubtitleSync,
                     active: isSubSyncActive,
                     activeColor: PlayerTheme.accent,
                     onPressed: onToggleSubSync,
                   ),
-
-                  // Fullscreen Button (Desktop and television)
-                  //
                   // A television has no window manager, but the button is not
                   // window chrome here: it drives the immersive system UI mode,
-                  // and without it a remote had no fullscreen control at all -
-                  // the row ended at the subtitle-sync button.
-                  if (isDesktop || isTelevision) ...[
-                    SizedBox(width: gap),
-                    PlayerIconButton(
-                      size: btnSize,
-                      iconSize: btnIconSize,
-                      icon: Icon(
-                        isFullscreen
-                            ? Icons.fullscreen_exit_rounded
-                            : Icons.fullscreen_rounded,
-                      ),
+                  // and without it a remote had no fullscreen control at all.
+                  if (isDesktop || isTelevision)
+                    tool(
+                      icon: isFullscreen
+                          ? Icons.fullscreen_exit_rounded
+                          : Icons.fullscreen_rounded,
                       tooltip: isFullscreen
                           ? l10n.playerExitFullscreen
                           : l10n.playerFullscreen,
                       onPressed: onToggleFullscreen,
                     ),
-                  ],
                 ],
               ),
             ],
@@ -343,7 +344,9 @@ class PlayerTransport extends StatelessWidget {
   }
 }
 
-class _PlayerPlayPauseButton extends StatelessWidget {
+/// Play / pause: a solid, soft-cornered key (VyseTV `PlayKey`). It is the
+/// HUD's entry control, and draws no glass lens whatever the Glass setting.
+class _PlayKey extends StatelessWidget {
   final bool isPlaying;
   final double size;
   final double iconSize;
@@ -352,13 +355,15 @@ class _PlayerPlayPauseButton extends StatelessWidget {
   /// Supplied when the player owns where the HUD opens its focus.
   final FocusNode? focusNode;
 
-  const _PlayerPlayPauseButton({
+  const _PlayKey({
     required this.isPlaying,
     required this.size,
     required this.iconSize,
     required this.onTap,
     this.focusNode,
   });
+
+  static const double _radius = 17;
 
   @override
   Widget build(BuildContext context) {
@@ -369,104 +374,66 @@ class _PlayerPlayPauseButton extends StatelessWidget {
       // The HUD opens on this control when a remote is driving: the transport takes the entry
       // itself, so it does not depend on a request made before the transport was built.
       autofocus: focusNode != null && FormFactorService.hasRemoteInput,
-      focusRadius: size / 2,
+      focusRadius: _radius,
       builder: (context, state) {
-        // Focus is highlighted like hover: a remote has no pointer, so this is
-        // the only thing telling the viewer which control is live.
-        final highlighted = state.highlighted;
-
-        return ValueListenableBuilder<bool>(
-          valueListenable: GlassSettings.enabled,
-          builder: (context, glassEnabled, _) {
-            return ValueListenableBuilder<int>(
-              valueListenable: GlassSettings.styleRevision,
-              builder: (context, _, __) {
-                final hoverScaleVal = glassEnabled
-                    ? GlassSettings.hoverScale.value
-                    : 1.0;
-                final effectiveScale = highlighted ? hoverScaleVal : 1.0;
-
-                final iconWidget = Icon(
-                  isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                  color: tokens.textPrimary,
-                  size: iconSize,
-                );
-
-                Widget body;
-                if (glassEnabled) {
-                  final style = GlassSettings.createButtonGlassStyle(
-                    cornerRadius: size / 2,
-                    customColor: highlighted
-                        ? tokens.textPrimary.withValues(alpha: 0.27)
-                        : tokens.textPrimary.withValues(alpha: 0.16),
-                  );
-
-                  body = RepaintBoundary(
-                    child: LiquidGlassLens(
-                      style: style,
-                      useImpellerBackdrop: true,
-                      child: Container(
-                        width: size,
-                        height: size,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: tokens.bg.withValues(alpha: 0.40),
-                              offset: const Offset(0, 4),
-                              blurRadius: 16,
-                            ),
-                          ],
-                        ),
-                        alignment: Alignment.center,
-                        child: iconWidget,
-                      ),
-                    ),
-                  );
-                } else {
-                  body = AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    width: size,
-                    height: size,
-                    decoration: BoxDecoration(
-                      color: highlighted
-                          ? tokens.textPrimary.withValues(alpha: 0.28)
-                          : tokens.textPrimary.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: tokens.textPrimary.withValues(alpha: 0.25),
-                        width: 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: tokens.bg.withValues(alpha: 0.40),
-                          offset: const Offset(0, 4),
-                          blurRadius: 16,
-                        ),
-                      ],
-                    ),
-                    alignment: Alignment.center,
-                    child: iconWidget,
-                  );
-                }
-
-                // The app's one focus indicator, over the disc rather than
-                // around it, so arriving focus moves nothing. The brighten and
-                // the scale stay - on a television they are what the disc
-                // already says - and the ring is what every other control in the
-                // app says, so this button no longer reads differently from the
-                // rest of the transport.
-                return AnimatedScale(
-                  scale: effectiveScale,
-                  duration: const Duration(milliseconds: 140),
-                  curve: ZplayMotion.standard,
-                  child: body,
-                );
-              },
-            );
-          },
+        // Focus is highlighted like hover: a remote has no pointer, so the
+        // scale and the app's ring are what say this control is live.
+        return AnimatedScale(
+          scale: state.highlighted ? 1.05 : 1.0,
+          duration: ZplayMotion.of(context, ZplayMotion.fast),
+          curve: ZplayMotion.standard,
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: tokens.textPrimary,
+              borderRadius: BorderRadius.circular(_radius),
+              boxShadow: [
+                BoxShadow(
+                  color: tokens.bg.withValues(alpha: 0.40),
+                  offset: const Offset(0, 6),
+                  blurRadius: 18,
+                ),
+              ],
+            ),
+            alignment: Alignment.center,
+            child: AnimatedSwitcher(
+              duration: ZplayMotion.of(
+                context,
+                const Duration(milliseconds: 130),
+              ),
+              child: Icon(
+                isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                key: ValueKey<bool>(isPlaying),
+                color: tokens.bg,
+                size: iconSize,
+              ),
+            ),
+          ),
         );
       },
     );
   }
 }
+
+/// The tools, grouped in one translucent capsule (VyseTV `_Capsule`).
+class _ToolCapsule extends StatelessWidget {
+  final List<Widget> children;
+
+  const _ToolCapsule({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: tokens.textPrimary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: tokens.textPrimary.withValues(alpha: 0.08)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: children),
+    );
+  }
+}
+
