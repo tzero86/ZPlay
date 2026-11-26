@@ -684,6 +684,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String playerEndsAt(String time) {
+    return 'ينتهي $time';
+  }
+
+  @override
   String get a11yOpenDetails => 'فتح التفاصيل';
 
   @override

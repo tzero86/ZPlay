@@ -1310,6 +1310,12 @@ abstract class AppLocalizations {
   /// **'{position} of {duration}'**
   String playerSeekPosition(String position, String duration);
 
+  /// Caption over the player timeline: the clock time playback will finish.
+  ///
+  /// In en, this message translates to:
+  /// **'ends {time}'**
+  String playerEndsAt(String time);
+
   /// No description provided for @a11yOpenDetails.
   ///
   /// In en, this message translates to:

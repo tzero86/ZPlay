@@ -202,6 +202,7 @@
   "playerExitFullscreen": "الخروج من ملء الشاشة (F)",
   "playerVolume": "مستوى الصوت {percent}%",
   "playerSeekPosition": "{position} من {duration}",
+  "playerEndsAt": "ينتهي {time}",
   "a11yOpenDetails": "فتح التفاصيل",
   "a11yResume": "متابعة {title}، شوهد {percent}%",
   "emptyMyList": "قائمتك فارغة",

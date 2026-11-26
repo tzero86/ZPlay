@@ -329,6 +329,15 @@
       }
     }
   },
+  "playerEndsAt": "ends {time}",
+  "@playerEndsAt": {
+    "description": "Caption over the player timeline: the clock time playback will finish.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "a11yOpenDetails": "Open details",
   "a11yResume": "Resume {title}, {percent}% watched",
   "@a11yResume": {
