@@ -22,6 +22,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../layout/surface_budget.dart';
+
 // ══════════════════════════════════════════════════════════════════════════════
 // 1. OPACITY SCALE
 // ══════════════════════════════════════════════════════════════════════════════
@@ -317,6 +319,32 @@ abstract final class ZplayType {
 /// branch yet; a caller that has one should collapse every duration to
 /// [Duration.zero] and keep the curve.
 abstract final class ZplayMotion {
+  /// [d], or zero when the platform asks for reduced motion.
+  static Duration of(BuildContext c, Duration d) =>
+      MediaQuery.disableAnimationsOf(c) ? Duration.zero : d;
+
+  /// Home hero layers that morph together on a slide change.
+  static const Duration heroMorph = Duration(milliseconds: 720);
+
+  /// Hero backdrop cross-fade.
+  static const Duration heroFade = Duration(milliseconds: 1000);
+
+  /// Hero backdrop cross-fade on surfaces too large for ambient motion.
+  static const Duration heroFadeStill = Duration(milliseconds: 500);
+
+  /// Hero poster card expand/collapse.
+  static const Duration poster = Duration(milliseconds: 600);
+
+  /// Hero text block transitions.
+  static const Duration text = Duration(milliseconds: 520);
+
+  /// Hero backdrop fade for this surface: zero when reduced, shorter on large
+  /// surfaces.
+  static Duration heroFadeFor(BuildContext c) {
+    if (MediaQuery.disableAnimationsOf(c)) return Duration.zero;
+    return SurfaceBudget.allowsAmbientMotion(c) ? heroFade : heroFadeStill;
+  }
+
   /// Tap feedback: ripple, chip select, icon toggle.
   static const Duration fast = Duration(milliseconds: 120);
 

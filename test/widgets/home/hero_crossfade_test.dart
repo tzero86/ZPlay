@@ -13,6 +13,7 @@ import 'package:zplay/services/hero/hero_art_quality.dart';
 import 'package:zplay/services/home/home_page_settings.dart';
 import 'package:zplay/services/layout/form_factor.dart';
 import 'package:zplay/services/metadata/metadata_service.dart';
+import 'package:zplay/services/theme/design_tokens.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/home/hero_banner.dart';
 import 'package:zplay/widgets/home/hero_stage.dart';
@@ -142,7 +143,7 @@ void main() {
     // Stop the next tick so the end of this fade is all that is left.
     HomePageSettings.heroAutoRotate.value = false;
     HomePageSettings.changeNotifier.value++;
-    await tester.pump(HeroStaging.backdropFade);
+    await tester.pump(ZplayMotion.heroFade);
     expect(_heroTitles(tester), [_titles[1]]);
     await _dispose(tester);
   });

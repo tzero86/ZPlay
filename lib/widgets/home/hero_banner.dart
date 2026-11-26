@@ -847,7 +847,7 @@ class _HeroBannerState extends State<HeroBanner> {
 
   /// Makes [index] the slide on stage: prefetches its detail and the next
   /// one's, and reports its backdrop. The stage cross-fades on the key change,
-  /// or cuts under reduced motion (see [HeroStaging.backdropFor]).
+  /// or cuts under reduced motion (see [ZplayMotion.heroFadeFor]).
   void _select(int index) {
     if (_slides.isEmpty) return;
     final next = index.clamp(0, _slides.length - 1);
@@ -2152,7 +2152,7 @@ String? _posterUrlFor(String? poster) {
 ///
 /// Not focusable: it is decoration, and the remote's path (Play, then Down to
 /// the first rail) must not gain a stop. It folds to zero width over
-/// [HeroStaging.poster] when [visible] is false, and collapses the same way if
+/// [ZplayMotion.poster] when [visible] is false, and collapses the same way if
 /// the image cannot load, so a dead URL leaves no hole.
 class _HeroPosterCard extends StatefulWidget {
   const _HeroPosterCard({
@@ -2195,15 +2195,13 @@ class _HeroPosterCardState extends State<_HeroPosterCard> {
     final show = widget.visible && !_failed && (widget.url ?? '').isNotEmpty;
     final width = widget.width;
     final height = width * 1.5;
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : HeroStaging.poster;
+    final duration = ZplayMotion.of(context, ZplayMotion.poster);
     final dpr = MediaQuery.devicePixelRatioOf(context);
     return ExcludeFocus(
       child: AnimatedContainer(
         key: const Key('hero-poster-card'),
         duration: duration,
-        curve: HeroStaging.curve,
+        curve: ZplayMotion.emphasized,
         width: show ? width + _posterGap : 0,
         height: show ? height : 0,
         child: ClipRect(
@@ -2218,7 +2216,7 @@ class _HeroPosterCardState extends State<_HeroPosterCard> {
               child: AnimatedOpacity(
                 opacity: show ? 1 : 0,
                 duration: duration,
-                curve: HeroStaging.curve,
+                curve: ZplayMotion.emphasized,
                 child: SizedBox(
                   width: width,
                   height: height,

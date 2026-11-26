@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zplay/services/theme/design_tokens.dart';
 import 'package:zplay/widgets/home/hero_stage.dart';
 
 Widget _host(String key, {bool disableAnimations = false}) => MaterialApp(
@@ -40,12 +41,12 @@ void main() {
       MediaQuery(
         data: const MediaQueryData(size: Size(3840, 2160)),
         child: Builder(builder: (c) {
-          d = HeroStaging.backdropFor(c);
+          d = ZplayMotion.heroFadeFor(c);
           return const SizedBox();
         }),
       ),
     );
-    expect(d, HeroStaging.backdropFadeStill);
+    expect(d, ZplayMotion.heroFadeStill);
     expect(d, const Duration(milliseconds: 500));
   });
 }
