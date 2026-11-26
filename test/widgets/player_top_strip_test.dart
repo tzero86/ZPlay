@@ -137,6 +137,86 @@ void main() {
     expect(calls.last, 'sources');
   });
 
+  testWidgets('a remote opens More, walks it, and Back closes only the menu',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final calls = <String>[];
+    await tester.pumpWidget(
+      dpadHost(
+        Scaffold(
+          body: Align(
+            alignment: Alignment.topCenter,
+            child: PlayerTopBar(
+              title: 'A title',
+              onBack: () => calls.add('back'),
+              onShowSources: () => calls.add('sources'),
+              onCopyStreamUrl: () => calls.add('copy'),
+              onScreenshot: () => calls.add('screenshot'),
+              onDownload: () => calls.add('download'),
+              onLock: () => calls.add('lock'),
+              onCast: () => calls.add('cast'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await enterRemoteMode(tester);
+    expect(find.byTooltip('More'), findsOneWidget);
+
+    String? focusedItem() {
+      final node = FocusManager.instance.primaryFocus;
+      if (node?.context == null) return null;
+      final of = find.byElementPredicate((e) => e == node!.context);
+      for (final label in const ['Copy Stream URL', 'Screenshot', 'Download Media', 'Lock Screen', 'Cast']) {
+        if (tester.any(find.ancestor(of: of, matching: find.widgetWithText(PopupMenuItem<Object?>, label))) ||
+            tester.any(find.descendant(of: of, matching: find.text(label)))) {
+          return label;
+        }
+      }
+      return null;
+    }
+
+    final more = focusNodeOf(tester, find.byTooltip('More'));
+    more.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(find.text('Copy Stream URL'), findsOneWidget, reason: 'the menu opened');
+
+    // The ring is inside the menu, on an item, and Down moves it to the next.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    final first = focusedItem();
+    expect(first, isNotNull, reason: 'an arrow puts the ring on a menu item');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(focusedItem(), isNot(first));
+
+    // Back closes the menu and nothing else; the ring returns to More.
+    // A remote's Back, the way Android sends it.
+    await tester.sendKeyEvent(
+      LogicalKeyboardKey.goBack,
+      physicalKey: PhysicalKeyboardKey.digit3,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Copy Stream URL'), findsNothing);
+    expect(calls, isEmpty, reason: 'Back picked nothing and did not leave');
+    expect(more.hasPrimaryFocus, isTrue);
+
+    // And Select on an item runs it.
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    final picked = focusedItem();
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(find.text('Copy Stream URL'), findsNothing);
+    expect(calls, hasLength(1), reason: '$picked ran');
+  });
+
   testWidgets('a wide strip keeps every tool on the bar', (tester) async {
     await _pump(tester, _bar(), size: const Size(960, 540));
     expect(find.byTooltip('More'), findsNothing);
