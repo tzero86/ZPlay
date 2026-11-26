@@ -16,10 +16,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:zplay/models/movie/movie.dart';
 import 'package:zplay/models/movie/movie_detail.dart';
 import 'package:zplay/services/home/home_page_settings.dart';
+import 'package:zplay/services/my_list/my_list_service.dart';
 import 'package:zplay/widgets/home/hero_banner.dart';
 import 'package:zplay/widgets/movie/trailer_preview.dart';
 
@@ -64,6 +66,7 @@ Future<void> _pumpSlide(
   MovieDetail? detail,
   double width = 800,
   double height = 400,
+  bool actionsYielded = false,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -80,7 +83,7 @@ Future<void> _pumpSlide(
                   detail: detail,
                   screenWidth: width,
                   bandHeight: height,
-                  actionsYielded: false,
+                  actionsYielded: actionsYielded,
                 ),
               ),
             ),
@@ -155,6 +158,8 @@ Future<void> _pumpWide(
 
 void main() {
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    MyListService.items.value = [];
     HomePageSettings.heroStyle.value = HeroStyle.immersive;
     imageCache.clear();
     imageCache.clearLiveImages();
@@ -342,5 +347,55 @@ void main() {
     );
     expect(find.text('The Odyssey'), findsOneWidget);
     expect(find.text('Film'), findsOneWidget);
+  });
+
+  group('add to My List', () {
+    tearDown(() => MyListService.items.value = []);
+
+    testWidgets(
+      'the add button toggles the title in My List and flips its icon',
+      (tester) async {
+        await _pumpSlide(tester, movie: _movie());
+
+        expect(find.byTooltip('Add to My List'), findsOneWidget);
+        expect(find.byIcon(Icons.add_rounded), findsOneWidget);
+        expect(MyListService.items.value, isEmpty);
+
+        await tester.tap(find.byTooltip('Add to My List'));
+        await tester.pump();
+
+        expect(MyListService.items.value.single.title, 'The Odyssey');
+        expect(find.byTooltip('Remove from My List'), findsOneWidget);
+        expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.add_rounded), findsNothing);
+
+        await tester.tap(find.byTooltip('Remove from My List'));
+        await tester.pump();
+
+        expect(MyListService.items.value, isEmpty);
+        expect(find.byIcon(Icons.add_rounded), findsOneWidget);
+      },
+    );
+
+    testWidgets('it is hidden with the rest of the row while actionsYielded', (
+      tester,
+    ) async {
+      await _pumpSlide(tester, movie: _movie(), actionsYielded: true);
+
+      final fades = tester
+          .widgetList<AnimatedOpacity>(
+            find.ancestor(
+              of: find.byTooltip('Add to My List'),
+              matching: find.byType(AnimatedOpacity),
+            ),
+          )
+          .where((f) => f.child is Wrap);
+      expect(fades.single.opacity, 0.0);
+      expect(
+        find.byTooltip('Add to My List'),
+        findsOneWidget,
+        reason: 'faded, not removed: it stays in the traversal graph',
+      );
+    });
   });
 }

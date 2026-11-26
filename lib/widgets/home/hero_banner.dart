@@ -9,6 +9,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 import '../../models/movie/movie.dart';
 import '../../models/movie/movie_detail.dart';
+import '../../models/my_list/my_list_item.dart';
 import '../../pages/details/details_page.dart';
 import '../../pages/home/home_chrome_metrics.dart';
 import '../../services/hero/hero_art_quality.dart';
@@ -20,6 +21,7 @@ import '../../services/metadata/art_quality.dart';
 import '../../services/metadata/metadata_service.dart';
 import '../../services/metadata/metahub_art.dart';
 import '../../services/metadata/trailer_resolver.dart';
+import '../../services/my_list/my_list_service.dart';
 import '../../services/storage/app_image_cache.dart';
 import '../../services/theme/app_theme_service.dart';
 import '../../services/theme/design_tokens.dart';
@@ -1951,6 +1953,9 @@ class _HeroSlideState extends State<HeroSlide>
                                 ),
                               ),
                             ),
+                          // Last of the actions, before the sound control: Right
+                          // from More Info (or Trailer) reaches it.
+                          _HeroPressable(child: _AddToListButton(movie: movie)),
                           // The sound control, in the row with the actions it
                           // belongs to.
                           //
@@ -2150,6 +2155,40 @@ class _TrailerButton extends StatelessWidget {
       variant: PillVariant.secondary,
       onPressed: () =>
           TrailerModal.show(context, trailerKey: trailerKey, title: title),
+    );
+  }
+}
+
+/// Icon-only add/remove toggle for the title on My List.
+///
+/// Rebuilt from [MyListService.items], so the glyph follows the list however
+/// it changed (this button, the details page, a sync).
+class _AddToListButton extends StatelessWidget {
+  final Movie movie;
+
+  const _AddToListButton({required this.movie});
+
+  @override
+  Widget build(BuildContext context) {
+    final item = MyListItem.fromMovie(
+      id: movie.id,
+      name: movie.name,
+      poster: movie.poster,
+      year: movie.year,
+      type: movie.type,
+    );
+    return ValueListenableBuilder<List<MyListItem>>(
+      valueListenable: MyListService.items,
+      builder: (context, items, _) {
+        final inList = MyListService.isInList(item);
+        return PillButton(
+          label: inList ? 'Remove from My List' : 'Add to My List',
+          icon: inList ? Icons.check_rounded : Icons.add_rounded,
+          variant: PillVariant.secondary,
+          iconOnly: true,
+          onPressed: () => MyListService.toggle(item),
+        );
+      },
     );
   }
 }

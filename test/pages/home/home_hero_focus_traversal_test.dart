@@ -344,6 +344,53 @@ void main() {
           'job.',
     );
   });
+
+  testWidgets(
+    'the add button is reached by RIGHT from More Info, and DOWN from it '
+    'still reaches the first rail',
+    (tester) async {
+      await _mountHome(tester);
+      await _settleAtHeroCta(tester);
+
+      final moreInfo = find.ancestor(
+        of: find.text('More Info'),
+        matching: find.byType(FocusableCard),
+      );
+      final add = find.ancestor(
+        of: find.byTooltip('Add to My List'),
+        matching: find.byType(FocusableCard),
+      );
+      FocusScope.of(tester.element(moreInfo)).requestFocus(
+        tester
+            .widget<Focus>(
+              find
+                  .descendant(of: moreInfo, matching: find.byType(Focus))
+                  .first,
+            )
+            .focusNode!,
+      );
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump(const Duration(milliseconds: 400));
+
+      final addFocus = tester
+          .widget<Focus>(
+            find.descendant(of: add, matching: find.byType(Focus)).first,
+          )
+          .focusNode!;
+      expect(
+        addFocus.hasPrimaryFocus,
+        isTrue,
+        reason: 'RIGHT from More Info must land on the add-to-list button',
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(_focusIsInARail(), isTrue);
+    },
+  );
+
 }
 
 /// The title the hero is currently showing, asked of the layout.

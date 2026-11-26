@@ -52,7 +52,8 @@ class PillButton extends StatelessWidget {
     this.autofocus = false,
     this.expand = false,
     this.focusNode,
-  });
+    this.iconOnly = false,
+  }) : assert(!iconOnly || icon != null, 'an icon-only pill needs an icon');
 
   /// The control's text. Kept as a plain string rather than a [Widget] so every
   /// pill in the app is one label type and cannot drift into its own font.
@@ -88,6 +89,10 @@ class PillButton extends StatelessWidget {
   /// arbitrated. The details page owns the node for exactly that reason - the
   /// sweep found it opening with nothing ringed at all.
   final FocusNode? focusNode;
+
+  /// Draws only [icon], in a square the pill's own height. [label] is then the
+  /// tooltip and the screen-reader name rather than visible text.
+  final bool iconOnly;
 
   /// The height a pill presents.
   ///
@@ -224,7 +229,9 @@ class PillButton extends StatelessWidget {
           // [heightFor] outright rather than a minimum: see its doc for why the
           // height is a property of the control rather than of its label.
           height: heightFor(context),
-          width: expand ? double.infinity : null,
+          width: iconOnly
+              ? heightFor(context)
+              : (expand ? double.infinity : null),
           child: DecoratedBox(
             decoration: BoxDecoration(
               // A crisp rounded rectangle (see [_radius]). The secondary is a
@@ -239,10 +246,12 @@ class PillButton extends StatelessWidget {
             ),
             // The label is inset by the padding, so the pill is as wide as its
             // content plus 48 dp and exactly as tall as [heightFor].
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: _hPad),
-              child: content,
-            ),
+            child: iconOnly
+                ? Center(child: Icon(icon, size: _iconSize, color: foreground))
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: _hPad),
+                    child: content,
+                  ),
           ),
         );
 
@@ -250,7 +259,11 @@ class PillButton extends StatelessWidget {
         // it, so the ring costs the pill zero size. This is the same
         // the focus ring the rails use - a focused control that invented its
         // own ring would be the second indicator in the app.
-        return pill;
+        if (!iconOnly) return pill;
+        return Tooltip(
+          message: label,
+          child: Semantics(label: label, button: true, child: pill),
+        );
       },
     );
   }
