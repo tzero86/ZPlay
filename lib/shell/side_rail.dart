@@ -13,8 +13,8 @@ import 'app_shell_scope.dart';
 
 /// The shell's left icon rail (tablet, desktop, television).
 ///
-/// Collapsed (72 dp) it is a strip of icons that takes no vertical space, so a page's artwork runs
-/// full height. Expanded (280 dp) it shows labels; the shell expands it while focus or the pointer
+/// Collapsed (64 dp) it is a strip of icons that takes no vertical space, so a page's artwork runs
+/// full height. Expanded (232 dp) it shows labels; the shell expands it while focus or the pointer
 /// is in it and floats it over the page, so the page never reflows. It sits on the reading-start
 /// side (the right in right-to-left languages).
 ///
@@ -41,7 +41,7 @@ class SideRail extends StatelessWidget {
   final VoidCallback onLiveTv;
   final ValueListenable<List<ShellPageAction>> pageActions;
 
-  /// Labels shown, 280 dp wide; otherwise icons only, 72 dp.
+  /// Labels shown, 232 dp wide; otherwise icons only, 64 dp.
   final bool expanded;
 
   /// When given, the rail is a focus region: arrows stay inside it, and the shell names its exits.
@@ -51,8 +51,8 @@ class SideRail extends StatelessWidget {
   /// action's tooltip), so the shell can put focus on the current section when the remote enters.
   final FocusNode? Function(String id)? nodeFor;
 
-  static const double collapsedWidth = 72;
-  static const double expandedWidth = 280;
+  static const double collapsedWidth = 64;
+  static const double expandedWidth = 232;
 
   @override
   Widget build(BuildContext context) {
@@ -131,18 +131,39 @@ class SideRail extends StatelessWidget {
       ],
     );
 
+    // No panel: while open, a gradient scrim darkens what is behind the labels instead.
     Widget rail = AnimatedContainer(
       duration: ZplayMotion.of(context, ZplayMotion.base),
       curve: ZplayMotion.standard,
       width: expanded ? expandedWidth : collapsedWidth,
-      decoration: BoxDecoration(color: expanded ? tokens.bg : Colors.transparent),
-      // the edge line is painted over the rail, so it takes no width from the items
-      foregroundDecoration: BoxDecoration(
-        border: BorderDirectional(
-          end: BorderSide(color: expanded ? Colors.white.withValues(alpha: 0.08) : Colors.transparent),
-        ),
+      child: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                duration: ZplayMotion.of(context, ZplayMotion.slow),
+                curve: ZplayMotion.standard,
+                opacity: expanded ? 1 : 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: AlignmentDirectional.centerStart,
+                      end: AlignmentDirectional.centerEnd,
+                      colors: <Color>[
+                        tokens.bg.withValues(alpha: 0.95),
+                        tokens.bg.withValues(alpha: 0.7),
+                        tokens.bg.withValues(alpha: 0),
+                      ],
+                      stops: const <double>[0, 0.45, 1],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          ClipRect(child: column),
+        ],
       ),
-      child: ClipRect(child: column),
     );
     final node = region;
     if (node != null) rail = DpadRegion(node: node, child: rail);
@@ -150,7 +171,7 @@ class SideRail extends StatelessWidget {
   }
 }
 
-/// One rail entry: a 72 dp icon cell, plus the label when the rail is expanded.
+/// One rail entry: a 48 dp icon cell, plus the label when the rail is expanded.
 class _RailItem extends StatelessWidget {
   const _RailItem({
     required this.label,
@@ -185,7 +206,7 @@ class _RailItem extends StatelessWidget {
         message: expanded ? '' : label,
         waitDuration: const Duration(milliseconds: 500),
         child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: ZplaySpacing.s12, vertical: 1),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: ZplaySpacing.s8, vertical: 1),
           child: FocusableCard(
             focusNode: focusNode,
             onTap: onTap,

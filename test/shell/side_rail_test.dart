@@ -52,22 +52,70 @@ void main() {
     addTearDown(t.view.resetDevicePixelRatio);
   }
 
-  testWidgets('collapsed rail is 72 wide and shows icons only', (t) async {
+  testWidgets('collapsed rail is 64 wide and shows icons only', (t) async {
     size(t);
     await t.pumpWidget(_rail());
     await t.pumpAndSettle();
+    expect(SideRail.collapsedWidth, 64);
     expect(t.getSize(find.byType(SideRail)).width, SideRail.collapsedWidth);
     expect(find.text('Home'), findsNothing);
     expect(find.byIcon(Icons.home_rounded), findsOneWidget);
   });
 
-  testWidgets('expanded rail is 280 wide and shows labels', (t) async {
+  testWidgets('expanded rail is 232 wide and shows labels', (t) async {
     size(t);
     await t.pumpWidget(_rail(expanded: true));
     await t.pumpAndSettle();
+    expect(SideRail.expandedWidth, 232);
     expect(t.getSize(find.byType(SideRail)).width, SideRail.expandedWidth);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Browse'), findsOneWidget);
+  });
+
+  Iterable<BoxDecoration> decorationsOf(WidgetTester t) => t
+      .widgetList<DecoratedBox>(find.descendant(of: find.byType(SideRail), matching: find.byType(DecoratedBox)))
+      .map((d) => d.decoration)
+      .whereType<BoxDecoration>();
+
+  Finder scrimFinder() => find.descendant(
+        of: find.byType(SideRail),
+        matching: find.byWidgetPredicate(
+          (w) => w is DecoratedBox && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).gradient is LinearGradient,
+        ),
+      );
+
+  testWidgets('rail has no opaque background or border, collapsed or expanded', (t) async {
+    size(t);
+    for (final open in [false, true]) {
+      await t.pumpWidget(_rail(expanded: open));
+      await t.pumpAndSettle();
+      final rail = t.widget<AnimatedContainer>(
+        find.descendant(of: find.byType(SideRail), matching: find.byType(AnimatedContainer)).first,
+      );
+      final deco = rail.decoration as BoxDecoration?;
+      expect(deco?.color == null || deco!.color!.a == 0, isTrue, reason: 'open=$open');
+      expect(rail.foregroundDecoration, isNull, reason: 'open=$open');
+      for (final d in decorationsOf(t).where((d) => d.gradient == null && d.borderRadius == null)) {
+        expect(d.color == null || d.color!.a == 0, isTrue);
+        expect(d.border, isNull);
+      }
+    }
+  });
+
+  testWidgets('expanded rail shows a gradient scrim, hidden when collapsed', (t) async {
+    size(t);
+    await t.pumpWidget(_rail(expanded: true));
+    await t.pumpAndSettle();
+    final scrim = t.widget<DecoratedBox>(scrimFinder());
+    final g = (scrim.decoration as BoxDecoration).gradient! as LinearGradient;
+    expect(g.colors.first.a, greaterThan(0.9));
+    expect(g.colors.last.a, 0);
+    expect(find.ancestor(of: scrimFinder(), matching: find.byType(IgnorePointer)), findsWidgets);
+    expect(t.widget<AnimatedOpacity>(find.ancestor(of: scrimFinder(), matching: find.byType(AnimatedOpacity)).first).opacity, 1);
+
+    await t.pumpWidget(_rail());
+    await t.pumpAndSettle();
+    expect(t.widget<AnimatedOpacity>(find.ancestor(of: scrimFinder(), matching: find.byType(AnimatedOpacity)).first).opacity, 0);
   });
 
   testWidgets('the selected slot is marked, and Live TV takes the mark from Browse', (t) async {
