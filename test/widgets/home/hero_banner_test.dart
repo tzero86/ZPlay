@@ -11,20 +11,29 @@
 /// id metahub cannot address - so no image request leaves the test.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:zplay/models/movie/movie.dart';
 import 'package:zplay/models/movie/movie_detail.dart';
 import 'package:zplay/services/home/home_page_settings.dart';
 import 'package:zplay/widgets/home/hero_banner.dart';
+import 'package:zplay/widgets/movie/trailer_preview.dart';
 
 /// A catalog row the slide can paint nothing from: `film-1` is not `tt` plus
 /// digits, so the metahub still is skipped rather than requested.
-Movie _movie({String name = 'The Odyssey', String? year = '2024'}) => Movie(
+Movie _movie({
+  String name = 'The Odyssey',
+  String? year = '2024',
+  String? poster,
+}) => Movie(
   id: 'film-1',
   name: name,
   year: year,
+  poster: poster,
   type: 'movie',
   addonBaseUrl: 'https://catalog.example',
 );
@@ -83,8 +92,141 @@ Future<void> _pumpSlide(
   await tester.pump();
 }
 
+/// Answers every poster request with a pending stream, or with an error.
+class _PosterCache extends BaseCacheManager with ImageCacheManager {
+  _PosterCache({this.fail = false});
+  final bool fail;
+
+  Stream<FileResponse> _stream() => fail
+      ? Stream<FileResponse>.error(Exception('404'))
+      : StreamController<FileResponse>.broadcast().stream;
+
+  @override
+  Stream<FileResponse> getFileStream(
+    String url, {
+    String? key,
+    Map<String, String>? headers,
+    bool withProgress = false,
+  }) => _stream();
+
+  @override
+  Stream<FileResponse> getImageFile(
+    String url, {
+    String? key,
+    Map<String, String>? headers,
+    bool withProgress = false,
+    int? maxHeight,
+    int? maxWidth,
+  }) => _stream();
+
+  @override
+  Future<FileInfo?> getFileFromCache(
+    String key, {
+    bool ignoreMemCache = false,
+  }) async => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+const _posterUrl = 'https://images.metahub.space/poster/medium/tt1/img';
+const _card = Key('hero-poster-card');
+
+Future<void> _pumpWide(
+  WidgetTester tester, {
+  required Movie movie,
+  double width = 1280,
+  double bandHeight = 400,
+  bool fail = false,
+}) async {
+  tester.view.physicalSize = Size(width, 1100);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  HeroSlide.posterCacheManagerForTesting = _PosterCache(fail: fail);
+  addTearDown(() => HeroSlide.posterCacheManagerForTesting = null);
+  await _pumpSlide(
+    tester,
+    movie: movie,
+    detail: _detail(),
+    width: width,
+    height: bandHeight,
+  );
+}
+
 void main() {
-  setUp(() => HomePageSettings.heroStyle.value = HeroStyle.immersive);
+  setUp(() {
+    HomePageSettings.heroStyle.value = HeroStyle.immersive;
+    imageCache.clear();
+    imageCache.clearLiveImages();
+  });
+
+  testWidgets('expanded form factor draws the poster card beside the title', (
+    tester,
+  ) async {
+    await _pumpWide(tester, movie: _movie(poster: _posterUrl));
+
+    // The key sits on the box that carries the 32 dp gap.
+    final card = tester.getRect(find.byKey(_card));
+    expect(card.width - 32, closeTo(1280 * .148, 0.5));
+    expect(card.height, closeTo((card.width - 32) * 1.5, 0.5));
+    final title = tester.getTopLeft(find.text('The Odyssey'));
+    expect(title.dx, closeTo(card.right, 0.5));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('phone and compact bands draw no poster card', (tester) async {
+    await _pumpWide(tester, movie: _movie(poster: _posterUrl), width: 390);
+    expect(find.byKey(_card), findsNothing);
+
+    await _pumpWide(tester, movie: _movie(poster: _posterUrl), bandHeight: 280);
+    expect(find.byKey(_card), findsNothing);
+  });
+
+  testWidgets('a title with no poster draws no card and no gap', (
+    tester,
+  ) async {
+    await _pumpWide(tester, movie: _movie());
+    expect(find.byKey(_card), findsNothing);
+    expect(tester.getTopLeft(find.text('The Odyssey')).dx, 48);
+
+    await _pumpWide(tester, movie: _movie(poster: '  '));
+    expect(find.byKey(_card), findsNothing);
+    expect(tester.getTopLeft(find.text('The Odyssey')).dx, 48);
+  });
+
+  testWidgets('poster card folds away while the trailer preview is up', (
+    tester,
+  ) async {
+    await _pumpWide(tester, movie: _movie(poster: _posterUrl));
+    final before = tester.getSize(find.byKey(_card)).width;
+    expect(before, greaterThan(0));
+
+    tester
+        .widget<TrailerPreviewGate>(find.byType(TrailerPreviewGate))
+        .onPreviewUp!(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    // MediaQuery here disables animations, so the fold lands at once.
+    expect(tester.getSize(find.byKey(_card)).width, 0);
+    expect(tester.getTopLeft(find.text('The Odyssey')).dx, 48);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('poster 404 collapses the card without overflow', (
+    tester,
+  ) async {
+    await _pumpWide(tester, movie: _movie(poster: _posterUrl), fail: true);
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(tester.getSize(find.byKey(_card)).width, 0);
+    expect(tester.getTopLeft(find.text('The Odyssey')).dx, 48);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('the metadata renders as one line', (tester) async {
     await _pumpSlide(tester, movie: _movie(), detail: _detail());

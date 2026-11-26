@@ -1307,6 +1307,11 @@ class HeroSlide extends StatefulWidget {
   /// it is showing and to no other.
   final bool hovered;
 
+  /// Test seam for the poster card's image cache; production leaves it null and
+  /// the card uses [AppImageCache.manager].
+  @visibleForTesting
+  static BaseCacheManager? posterCacheManagerForTesting;
+
   const HeroSlide({
     super.key,
     required this.movie,
@@ -1495,6 +1500,32 @@ class _HeroSlideState extends State<HeroSlide>
     // for, and the shell's bar carries its own scrim above it.
     final bleedTop = homeTopInsetFor(context);
 
+    // The poster card beside the title: tablets and up, and only on a band tall
+    // enough to hold it (the 236 dp television band is not). It is dropped
+    // from the tree when it can never show, and folded (not popped) while the
+    // trailer preview is up. The text column gives up the card's width so the
+    // metadata line stays one line.
+    final formFactor = FormFactorService.of(context);
+    final posterUrl = _posterUrlFor(movie.poster);
+    final hasPoster =
+        posterUrl != null &&
+        !isCompact &&
+        formFactor != FormFactor.compact &&
+        bandHeight >= 300;
+    final posterWidth = !hasPoster
+        ? 0.0
+        : math.min(
+            formFactor == FormFactor.medium
+                ? 150.0
+                : (widget.screenWidth * .148).clamp(170.0, 250.0).toDouble(),
+            // A 2:3 card never stands taller than the band can hold.
+            bandHeight * 0.8 / 1.5,
+          );
+    final posterOccupied = hasPoster ? posterWidth + _posterGap : 0.0;
+    final textMaxWidth = isCompact
+        ? double.infinity
+        : (hasPoster ? math.max(360.0, 560.0 - posterOccupied) : 560.0);
+
     return Stack(
       fit: StackFit.expand,
       // Unclipped, for the same reason the carousel's own stack is: the art
@@ -1673,7 +1704,9 @@ class _HeroSlideState extends State<HeroSlide>
             alignment: Alignment.bottomLeft,
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: isCompact ? double.infinity : 560.0,
+                maxWidth: isCompact
+                    ? double.infinity
+                    : textMaxWidth + posterOccupied,
               ),
               // The column dims while the trailer plays, so the picture is
               // the thing the user is looking at. The controls stay in the
@@ -1682,7 +1715,20 @@ class _HeroSlideState extends State<HeroSlide>
                 opacity: _previewUp ? 0.45 : 1.0,
                 duration: ZplayMotion.base,
                 curve: ZplayMotion.standard,
-                child: Column(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (hasPoster)
+                      _HeroPosterCard(
+                        url: posterUrl,
+                        width: posterWidth,
+                        visible: !_previewUp,
+                      ),
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: textMaxWidth),
+                        child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1883,6 +1929,10 @@ class _HeroSlideState extends State<HeroSlide>
                     ),
                   ],
                 ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1914,6 +1964,107 @@ class _HeroSlideState extends State<HeroSlide>
             ),
           ),
       ],
+    );
+  }
+}
+
+const double _posterGap = 32.0;
+
+String? _posterUrlFor(String? poster) {
+  if (poster == null || poster.trim().isEmpty) return null;
+  return ArtQuality.upgrade(poster.trim(), kind: ArtKind.poster);
+}
+
+/// The 2:3 poster beside the hero's title.
+///
+/// Not focusable: it is decoration, and the remote's path (Play, then Down to
+/// the first rail) must not gain a stop. It folds to zero width over
+/// [HeroStaging.poster] when [visible] is false, and collapses the same way if
+/// the image cannot load, so a dead URL leaves no hole.
+class _HeroPosterCard extends StatefulWidget {
+  const _HeroPosterCard({
+    required this.url,
+    required this.width,
+    required this.visible,
+  });
+
+  final String? url;
+  final double width;
+  final bool visible;
+
+  @override
+  State<_HeroPosterCard> createState() => _HeroPosterCardState();
+}
+
+class _HeroPosterCardState extends State<_HeroPosterCard> {
+  bool _failed = false;
+
+  @override
+  void didUpdateWidget(_HeroPosterCard old) {
+    super.didUpdateWidget(old);
+    if (old.url != widget.url) _failed = false;
+  }
+
+  void _markFailed() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_failed) setState(() => _failed = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final show = widget.visible && !_failed && (widget.url ?? '').isNotEmpty;
+    final width = widget.width;
+    final height = width * 1.5;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : HeroStaging.poster;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return ExcludeFocus(
+      child: AnimatedContainer(
+        key: const Key('hero-poster-card'),
+        duration: duration,
+        curve: HeroStaging.curve,
+        width: show ? width + _posterGap : 0,
+        height: show ? height : 0,
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.centerLeft,
+            minWidth: 0,
+            maxWidth: width + _posterGap,
+            minHeight: 0,
+            maxHeight: height,
+            child: Padding(
+              padding: const EdgeInsets.only(right: _posterGap),
+              child: AnimatedOpacity(
+                opacity: show ? 1 : 0,
+                duration: duration,
+                curve: HeroStaging.curve,
+                child: SizedBox(
+                  width: width,
+                  height: height,
+                  child: ClipRRect(
+                    borderRadius: ZplayRadius.mdAll,
+                    child: CachedNetworkImage(
+                      imageUrl: widget.url ?? '',
+                      cacheManager:
+                          HeroSlide.posterCacheManagerForTesting ??
+                          AppImageCache.manager,
+                      fit: BoxFit.cover,
+                      memCacheWidth: (width * dpr).round(),
+                      placeholder: (_, _) => const SizedBox.shrink(),
+                      errorWidget: (_, _, _) {
+                        _markFailed();
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
