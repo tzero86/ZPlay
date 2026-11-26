@@ -76,7 +76,9 @@ class SideRail extends StatelessWidget {
       children: <Widget>[
         const SizedBox(height: ZplaySpacing.s12),
         Padding(
-          padding: const EdgeInsetsDirectional.only(start: ZplaySpacing.s20),
+          // The icon cells are 8 + 48 + 8 = 64 wide, so their centre is 32 dp in; a 32 dp logo
+          // starting 16 dp in shares that centre.
+          padding: const EdgeInsetsDirectional.only(start: ZplaySpacing.s16),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: const ZplayLogo(size: 32),

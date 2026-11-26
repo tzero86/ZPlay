@@ -117,6 +117,13 @@ void main() {
     expect(icon.shadows, isNotEmpty);
   });
 
+  testWidgets('the brand mark shares its centre with the rail icons', (t) async {
+    await _pump(t);
+    final logo = t.getCenter(find.descendant(of: find.byType(SideRail), matching: find.byType(ZplayLogo)));
+    final home = t.getCenter(_railIcon(Icons.home_rounded));
+    expect(logo.dx, closeTo(home.dx, 0.5));
+  });
+
   testWidgets('a television keeps the reserved rail column', (t) async {
     await _pump(t, logical: const Size(1920, 1080), tv: true);
     expect(t.getRect(find.byType(HomePage)).left, greaterThanOrEqualTo(SideRail.collapsedWidth));
