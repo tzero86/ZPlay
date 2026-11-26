@@ -366,12 +366,17 @@ class HeroBanner extends StatefulWidget {
   /// is 43% of it and a usable row of posters at the same time.
   final bool compact;
 
+  /// Replaces the image precache in tests, which have no image host.
+  @visibleForTesting
+  final Future<void> Function(String url, int width)? precacheOverride;
+
   const HeroBanner({
     super.key,
     required this.movies,
     this.onHeightChanged,
     this.onBackdropChanged,
     this.compact = false,
+    this.precacheOverride,
   });
 
   @override
@@ -616,7 +621,12 @@ class _HeroBannerState extends State<HeroBanner> {
       });
       _syncHover();
     }
-    unawaited(_qualify(resolved));
+    unawaited(
+      _qualify(resolved).then((_) {
+        if (mounted) _warmNext();
+      }),
+    );
+    _warmNext();
     // The resolver is what fills in a catalog's missing backdrop, so the
     // current slide's art may only exist from here.
     _reportBackdrop();
@@ -801,8 +811,49 @@ class _HeroBannerState extends State<HeroBanner> {
     _syncHover();
     _fetchDetail(_slides[next]);
     _fetchDetail(_slides[(next + 1) % _slides.length]);
+    _warmNext();
     // After the `setState` above, so it reports the slide that is now showing.
     _reportBackdrop();
+  }
+
+  /// URLs already handed to the precache, so a slide is warmed once.
+  final Set<String> _warmed = {};
+
+  /// Decodes the next slide's art ahead of its turn, so the cross-fade lands
+  /// on a painted image rather than a bare band. Only a still already measured
+  /// sharp is warmed (the slide would skip any other), at the width the slide
+  /// itself decodes. Best-effort: failures are swallowed.
+  Future<void> _warmNext() async {
+    if (_slides.length < 2 || !mounted) return;
+    final next = _slides[(_index + 1) % _slides.length];
+    final candidates = heroWideArtworkCandidates(
+      _detailsCache[next.id]?.background,
+      next.backdrop,
+      next.id,
+    );
+    String? url;
+    for (final candidate in candidates) {
+      if (HeroArtQuality.known(candidate) == true) {
+        url = candidate;
+        break;
+      }
+    }
+    if (url == null || !_warmed.add(url)) return;
+    final width = HeroArtwork.cacheWidthFor(context);
+    try {
+      final override = widget.precacheOverride;
+      if (override != null) {
+        await override(url, width);
+      } else {
+        await precacheImage(
+          ResizeImage(
+            CachedNetworkImageProvider(url, cacheManager: AppImageCache.manager),
+            width: width,
+          ),
+          context,
+        );
+      }
+    } catch (_) {}
   }
 
   /// Hands the hover to the slide on stage and to no other.

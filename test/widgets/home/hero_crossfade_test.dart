@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:zplay/models/movie/movie.dart';
+import 'package:zplay/services/hero/hero_art_quality.dart';
 import 'package:zplay/services/home/home_page_settings.dart';
 import 'package:zplay/services/layout/form_factor.dart';
 import 'package:zplay/services/metadata/metadata_service.dart';
@@ -36,6 +37,8 @@ Future<void> _pumpBanner(
   WidgetTester tester, {
   int count = 2,
   bool reducedMotion = false,
+  Future<void> Function(String url, int width)? precache,
+  Movie Function(int i)? movie,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -47,7 +50,12 @@ Future<void> _pumpBanner(
           child: Scaffold(
             body: ListView(
               children: [
-                HeroBanner(movies: [for (var i = 0; i < count; i++) _movie(i)]),
+                HeroBanner(
+                  movies: [
+                    for (var i = 0; i < count; i++) (movie ?? _movie)(i),
+                  ],
+                  precacheOverride: precache,
+                ),
               ],
             ),
           ),
@@ -232,5 +240,66 @@ void main() {
     await tester.pump();
     expect(_heroTitles(tester), [_titles[1]], reason: 'a jump, not a fade');
     await _dispose(tester);
+  });
+
+  group('warming the next slide', () {
+    const sharp = 'https://img.invalid/next.jpg';
+    Movie withArt(int i) => i == 1
+        ? Movie(
+            id: 'film-1',
+            name: _titles[1],
+            type: 'movie',
+            addonBaseUrl: 'https://addon.invalid',
+            year: '2026',
+            backdrop: sharp,
+          )
+        : _movie(i);
+
+    tearDown(HeroArtQuality.clear);
+
+    Future<List<(String, int)>> run(
+      WidgetTester tester, {
+      required bool isSharp,
+      int count = 2,
+    }) async {
+      final calls = <(String, int)>[];
+      HeroArtQuality.debugProbe = (url) async =>
+          isSharp ? const Size(1920, 1080) : const Size(300, 450);
+      await HeroArtQuality.probe(sharp);
+      await _pumpBanner(
+        tester,
+        count: count,
+        movie: withArt,
+        precache: (url, width) async => calls.add((url, width)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      return calls;
+    }
+
+    testWidgets('requests the next slide sharp art once', (tester) async {
+      final calls = await run(tester, isSharp: true);
+      final width = HeroArtwork.cacheWidthFor(
+        tester.element(find.byType(HeroBanner)),
+      );
+      expect(calls, [(sharp, width)]);
+
+      // Selecting the slide before it, then back, does not warm it again.
+      await _tapDash(tester, 0);
+      await tester.pump();
+      expect(calls.length, 1);
+      await _dispose(tester);
+    });
+
+    testWidgets('skips a still not known sharp', (tester) async {
+      final calls = await run(tester, isSharp: false);
+      expect(calls, isEmpty);
+      await _dispose(tester);
+    });
+
+    testWidgets('does nothing with a single slide', (tester) async {
+      final calls = await run(tester, isSharp: true, count: 1);
+      expect(calls, isEmpty);
+      await _dispose(tester);
+    });
   });
 }
