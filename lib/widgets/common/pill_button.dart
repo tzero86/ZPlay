@@ -260,8 +260,11 @@ class PillButton extends StatelessWidget {
         // the focus ring the rails use - a focused control that invented its
         // own ring would be the second indicator in the app.
         if (!iconOnly) return pill;
+        // The Semantics label is the one announcement; the tooltip is for
+        // the eye only, or a screen reader reads the name twice.
         return Tooltip(
           message: label,
+          excludeFromSemantics: true,
           child: Semantics(label: label, button: true, child: pill),
         );
       },
