@@ -11,6 +11,8 @@ at the bottom.
 
 ## Status
 
+**Update (Stage 2a, feat/zplay-2.0):** the top capsule/bar described below has been replaced by a left icon rail (`lib/shell/side_rail.dart`, collapsed 72 dp, expands over the page). The phone's bottom bar is unchanged. Treat the top-bar sections of this document as history.
+
 Phases 1 to 4 of the plan below have landed. Phase 5 has not.
 
 **Phase 4, the token migration, landed across `lib/`.** Every page and shared widget now reads

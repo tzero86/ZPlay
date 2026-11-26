@@ -6,6 +6,7 @@ All notable changes to ZPlay will be documented in this file.
 
 - Television navigation rebuilt on one root layer (ported from VyseTV): arrows, Back, the focus ring, per-row memory and menus are handled once for the whole app instead of screen by screen. Search no longer loses focus while results arrive, the streams list keeps its ring and navigation, and Back steps out one level at a time.
 - Long lists no longer swallow a Down/Right press at the fold: the layer scrolls and retries once the next rows exist.
+- A left icon rail replaces the floating top bar on tablet, desktop and TV: collapsed to 72 dp icons, it expands over the page (never reflowing it) while the pointer or the remote is in it. Left from a page enters the rail on the current section, Right returns; it flips to the right in right-to-left languages. Page actions (AI quiz, calendar) and fullscreen live in the rail; phones keep the bottom bar.
 - Removed the per-screen focus scaffolding (shell hand-over, page focus boundaries, back claims, hand-rolled key handlers, the old ring widget).
 
 ## [1.6.26] - 2026-11-17

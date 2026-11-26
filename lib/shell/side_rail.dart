@@ -135,7 +135,7 @@ class SideRail extends StatelessWidget {
       duration: ZplayMotion.base,
       curve: ZplayMotion.standard,
       width: expanded ? expandedWidth : collapsedWidth,
-      decoration: BoxDecoration(color: tokens.bg.withValues(alpha: expanded ? 0.97 : 0.0)),
+      decoration: BoxDecoration(color: expanded ? tokens.bg : Colors.transparent),
       // the edge line is painted over the rail, so it takes no width from the items
       foregroundDecoration: BoxDecoration(
         border: BorderDirectional(
