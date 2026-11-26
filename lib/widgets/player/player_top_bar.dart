@@ -1,4 +1,6 @@
 // Adapted from VyseTV (GPL-3.0, Ayman): lib/screens/player/player_chrome.dart
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../models/stream/stream_model.dart';
 import '../../services/theme/design_tokens.dart';
@@ -67,6 +69,18 @@ class PlayerTopBar extends StatelessWidget {
     this.onLock,
   });
 
+  /// Narrowest the actions may be scaled before tools fold into "More".
+  static const double _minActionScale = 0.8;
+
+  /// Width of one round tool, and of the "More" button.
+  static const double _toolSize = 36;
+
+  /// The title's floor before the actions fold.
+  static const double _titleFloor = 96;
+
+  /// The title's floor once nothing else can fold.
+  static const double _titleMin = 48;
+
   static Widget _tool(IconData icon, String tooltip, VoidCallback? onPressed) {
     return PlayerIconButton(
       size: 36,
@@ -83,6 +97,19 @@ class PlayerTopBar extends StatelessWidget {
     final hasSourceLabel = sourceLabel != null && sourceLabel!.isNotEmpty;
     final hasBadges = hasSourceLabel || source != null;
     final hasPills = onToggleEpisodes != null || onShowSources != null;
+    final downloadLabel = isDownloading ? 'Downloading...' : 'Download Media';
+    // The tools, in the order a "More" menu lists them when they fold.
+    final menuTools = <_MenuTool>[
+      if (onCopyStreamUrl != null)
+        _MenuTool(Icons.link_rounded, 'Copy Stream URL', onCopyStreamUrl!),
+      if (onScreenshot != null)
+        _MenuTool(Icons.camera_alt_outlined, 'Screenshot', onScreenshot!),
+      if (onDownload != null)
+        _MenuTool(Icons.file_download_outlined, downloadLabel, onDownload!),
+      if (onLock != null)
+        _MenuTool(Icons.lock_outline_rounded, 'Lock Screen', onLock!),
+      if (onCast != null) _MenuTool(Icons.cast_rounded, 'Cast', onCast!),
+    ];
     final iconActions = <Widget>[
       if (onCopyStreamUrl != null)
         _tool(Icons.link_rounded, 'Copy Stream URL', onCopyStreamUrl),
@@ -102,7 +129,7 @@ class PlayerTopBar extends StatelessWidget {
                   ),
                 )
               : const Icon(Icons.file_download_outlined),
-          tooltip: isDownloading ? 'Downloading...' : 'Download Media',
+          tooltip: downloadLabel,
           backgroundColor: isDownloading
               ? tokens.success.withValues(alpha: 0.2)
               : null,
@@ -112,6 +139,93 @@ class PlayerTopBar extends StatelessWidget {
         _tool(Icons.lock_outline_rounded, 'Lock Screen', onLock),
       if (onCast != null) _tool(Icons.cast_rounded, 'Cast', onCast),
     ];
+
+    final episodesPill = onToggleEpisodes == null
+        ? null
+        : _TopBarBadge(
+            icon: Icons.video_library_rounded,
+            label: 'Episodes',
+            active: isEpisodesActive,
+            onTap: onToggleEpisodes!,
+          );
+    final sourcesPill = onShowSources == null
+        ? null
+        : _TopBarBadge(
+            icon: Icons.playlist_play_rounded,
+            label: 'Sources',
+            active: isSourcesActive,
+            onTap: onShowSources!,
+          );
+
+    Widget toolsCapsule(List<Widget> children) => Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: tokens.textPrimary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(ZplayRadius.full),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: children),
+    );
+
+    /// The actions at a fold level: 0 shows everything, 1 folds the tools
+    /// into "More", 2 folds Episodes in as well.
+    Widget actionsAt(int fold) {
+      final folded = <_MenuTool>[
+        if (fold >= 2 && onToggleEpisodes != null)
+          _MenuTool(Icons.video_library_rounded, 'Episodes', onToggleEpisodes!),
+        if (fold >= 1) ...menuTools,
+      ];
+      final pills = <Widget>[
+        if (episodesPill != null && fold < 2) episodesPill,
+        ?sourcesPill,
+      ];
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < pills.length; i++) ...[
+            if (i > 0) const SizedBox(width: ZplaySpacing.s8),
+            pills[i],
+          ],
+          if (fold == 0 && iconActions.isNotEmpty) ...[
+            if (pills.isNotEmpty) const SizedBox(width: ZplaySpacing.s8),
+            toolsCapsule(iconActions),
+          ],
+          if (folded.isNotEmpty) ...[
+            if (pills.isNotEmpty) const SizedBox(width: ZplaySpacing.s8),
+            toolsCapsule([_MoreButton(tools: folded)]),
+          ],
+        ],
+      );
+    }
+
+    // Natural widths, measured once, to pick how much folds.
+    final textScaler = MediaQuery.textScalerOf(context);
+    final pillText = DefaultTextStyle.of(context).style.merge(_TopBarBadge.labelStyle(tokens));
+    double pillWidth(String label) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: pillText),
+        textDirection: TextDirection.ltr,
+        textScaler: textScaler,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return _TopBarBadge.chromeWidth + w;
+    }
+
+    double widthAt(int fold) {
+      final parts = <double>[
+        if (onToggleEpisodes != null && fold < 2) pillWidth('Episodes'),
+        if (onShowSources != null) pillWidth('Sources'),
+        if (fold == 0 && iconActions.isNotEmpty)
+          iconActions.length * _toolSize + 4,
+        if (fold > 0 &&
+            (menuTools.isNotEmpty || (fold >= 2 && onToggleEpisodes != null)))
+          _toolSize + 4,
+      ];
+      if (parts.isEmpty) return 0;
+      return parts.reduce((a, b) => a + b) +
+          (parts.length - 1) * ZplaySpacing.s8;
+    }
 
     final actions = Row(
       mainAxisSize: MainAxisSize.min,
@@ -166,13 +280,27 @@ class PlayerTopBar extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // Back and its gaps are fixed and the title column keeps a floor, so
-          // on a narrow view the actions scale down instead of leaving it.
-          const reserved = 44 + ZplaySpacing.s16 + ZplaySpacing.s12 + 96;
-          final actionsMax = (constraints.maxWidth - reserved).clamp(
-            0.0,
-            double.infinity,
-          );
+          // Back and its gaps are fixed and the title column keeps a floor.
+          // On a narrow view the actions may scale a little (never below
+          // [_minActionScale]); past that the tools fold into "More", then
+          // Episodes does, and then the title gives up its floor. The
+          // FittedBox stays as a last guard on an extreme width.
+          const fixed = 44 + ZplaySpacing.s16 + ZplaySpacing.s12;
+          double room(double titleFloor) =>
+              (constraints.maxWidth - fixed - titleFloor).clamp(
+                0.0,
+                double.infinity,
+              );
+          var actionsMax = room(_titleFloor);
+          var fold = 0;
+          while (fold < 2 && widthAt(fold) * _minActionScale > actionsMax) {
+            if (widthAt(fold + 1) == widthAt(fold)) break;
+            fold++;
+          }
+          if (widthAt(fold) > actionsMax) {
+            actionsMax = math.max(actionsMax, room(_titleMin));
+          }
+          final shownActions = fold == 0 ? actions : actionsAt(fold);
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -275,7 +403,7 @@ class PlayerTopBar extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerEnd,
-                  child: actions,
+                  child: shownActions,
                 ),
               ),
             ],
@@ -289,6 +417,13 @@ class PlayerTopBar extends StatelessWidget {
 /// The Episodes / Sources pill: a capsule on a translucent wash, with an accent
 /// border and glow while its panel is the one open.
 class _TopBarBadge extends StatelessWidget {
+  /// Everything in a pill but its label: padding, icon, gap and border.
+  static const double chromeWidth = ZplaySpacing.s12 * 2 + 18 + 7 + 1.2 * 2;
+
+  static TextStyle labelStyle(ZplayTokens tokens) => ZplayType.label
+      .toStyle(color: tokens.textPrimary)
+      .copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.1);
+
   final IconData icon;
   final String label;
   final bool active;
@@ -309,6 +444,8 @@ class _TopBarBadge extends StatelessWidget {
       borderRadius: BorderRadius.circular(ZplayRadius.full),
       child: AnimatedContainer(
         duration: ZplayMotion.of(context, ZplayMotion.fast),
+        constraints: const BoxConstraints(minHeight: 36),
+        alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(
           horizontal: ZplaySpacing.s12,
           vertical: ZplaySpacing.s8,
@@ -343,15 +480,62 @@ class _TopBarBadge extends StatelessWidget {
               color: active ? tokens.accent : tokens.textPrimary,
             ),
             const SizedBox(width: 7),
-            Text(
-              label,
-              style: ZplayType.label
-                  .toStyle(color: tokens.textPrimary)
-                  .copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.1),
-            ),
+            Text(label, style: labelStyle(tokens)),
           ],
         ),
       ),
     );
   }
+}
+
+/// A tool folded into the strip's "More" menu.
+class _MenuTool {
+  const _MenuTool(this.icon, this.label, this.onTap);
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+}
+
+/// The folded tools behind one round button, opened as a popup menu (focusable
+/// items, so a remote walks it like any other menu).
+class _MoreButton extends StatelessWidget {
+  const _MoreButton({required this.tools});
+  final List<_MenuTool> tools;
+
+  Future<void> _open(BuildContext context) async {
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final rect = Rect.fromPoints(
+      box.localToGlobal(Offset.zero, ancestor: overlay),
+      box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
+    );
+    final picked = await showMenu<_MenuTool>(
+      context: context,
+      position: RelativeRect.fromRect(rect, Offset.zero & overlay.size),
+      items: [
+        for (final t in tools)
+          PopupMenuItem<_MenuTool>(
+            value: t,
+            child: Row(
+              children: [
+                Icon(t.icon, size: 20),
+                const SizedBox(width: ZplaySpacing.s12),
+                Text(t.label),
+              ],
+            ),
+          ),
+      ],
+    );
+    picked?.onTap();
+  }
+
+  @override
+  Widget build(BuildContext context) => PlayerIconButton(
+    size: PlayerTopBar._toolSize,
+    iconSize: 20,
+    icon: const Icon(Icons.more_horiz_rounded),
+    tooltip: 'More',
+    onPressed: () => _open(context),
+  );
 }

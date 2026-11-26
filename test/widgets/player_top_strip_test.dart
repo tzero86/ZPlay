@@ -84,6 +84,66 @@ void main() {
     );
   }
 
+  testWidgets('on a 360 dp phone the tools fold into More instead of shrinking',
+      (tester) async {
+    final calls = <String>[];
+    await _pump(
+      tester,
+      PlayerTopBar(
+        title: 'A' * 200,
+        subtitle: 'S1:E1 ${'B' * 200}',
+        sourceLabel: 'Torrentio',
+        onBack: () => calls.add('back'),
+        onToggleEpisodes: () => calls.add('episodes'),
+        onShowSources: () => calls.add('sources'),
+        onCopyStreamUrl: () => calls.add('copy'),
+        onScreenshot: () => calls.add('screenshot'),
+        onDownload: () => calls.add('download'),
+        onLock: () => calls.add('lock'),
+        onCast: () => calls.add('cast'),
+      ),
+      size: const Size(360, 640),
+    );
+    expect(tester.takeException(), isNull, reason: 'nothing overflows');
+
+    final view = Offset.zero & const Size(360, 640);
+    for (final target in [
+      find.byTooltip('Back'),
+      find.ancestor(of: find.text('Sources'), matching: find.byType(FocusableInkWell)).first,
+      find.byTooltip('More'),
+    ]) {
+      final r = tester.getRect(target);
+      expect(r.height, greaterThanOrEqualTo(36), reason: '$target stays a 36 dp target');
+      expect(r.width, greaterThanOrEqualTo(36), reason: '$target stays a 36 dp target');
+      expect(view.contains(r.topLeft) && view.contains(r.bottomRight), isTrue);
+    }
+
+    // Every folded action is still one tap away.
+    for (final entry in const {
+      'Episodes': 'episodes',
+      'Copy Stream URL': 'copy',
+      'Screenshot': 'screenshot',
+      'Download Media': 'download',
+      'Lock Screen': 'lock',
+      'Cast': 'cast',
+    }.entries) {
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(entry.key).last);
+      await tester.pumpAndSettle();
+      expect(calls.last, entry.value, reason: '${entry.key} must stay reachable');
+    }
+    await tester.tap(find.text('Sources'));
+    expect(calls.last, 'sources');
+  });
+
+  testWidgets('a wide strip keeps every tool on the bar', (tester) async {
+    await _pump(tester, _bar(), size: const Size(960, 540));
+    expect(find.byTooltip('More'), findsNothing);
+    expect(find.byTooltip('Cast'), findsOneWidget);
+    expect(find.text('Episodes'), findsOneWidget);
+  });
+
   testWidgets('the strip shows the bitrate badge only with a source',
       (tester) async {
     await _pump(
