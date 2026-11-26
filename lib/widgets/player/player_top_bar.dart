@@ -1,13 +1,17 @@
+// Adapted from VyseTV (GPL-3.0, Ayman): lib/screens/player/player_chrome.dart
 import 'package:flutter/material.dart';
+import '../../models/stream/stream_model.dart';
 import '../../services/theme/design_tokens.dart';
 import 'player_glass.dart';
+import 'stream_bitrate_badge.dart';
 
-/// Top header bar for the video player.
+/// The "now playing" strip across the top of the video player: back, the title
+/// with its episode line and source tags, then the panel pills and tools.
 class PlayerTopBar extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// The source currently playing, shown as a tag beside the title so the
+  /// The source currently playing, shown as a tag under the title so the
   /// viewer can see which provider they are on. Null hides the tag.
   ///
   /// This used to be called `quality` and fed the source's raw `name`, which for
@@ -17,6 +21,14 @@ class PlayerTopBar extends StatelessWidget {
   /// (`StreamSource.providerLabel`), so a chip over the video and the row the
   /// user picked can no longer disagree.
   final String? sourceLabel;
+
+  /// The stream behind [sourceLabel]; when set, its bitrate badge is shown
+  /// beside the label. Null hides the badge.
+  final StreamSource? source;
+
+  /// Runtime for the badge's size-based estimate. Null falls back to the
+  /// source name and HLS tiers.
+  final int? runtimeMinutes;
 
   final VoidCallback onBack;
 
@@ -39,6 +51,8 @@ class PlayerTopBar extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.sourceLabel,
+    this.source,
+    this.runtimeMinutes,
     required this.onBack,
     this.onToggleEpisodes,
     this.isEpisodesActive = false,
@@ -53,14 +67,90 @@ class PlayerTopBar extends StatelessWidget {
     this.onLock,
   });
 
+  static Widget _tool(IconData icon, String tooltip, VoidCallback? onPressed) {
+    return PlayerIconButton(
+      size: 36,
+      iconSize: 20,
+      icon: Icon(icon),
+      tooltip: tooltip,
+      onPressed: onPressed,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final hasSourceLabel = sourceLabel != null && sourceLabel!.isNotEmpty;
+    final hasBadges = hasSourceLabel || source != null;
+    final hasPills = onToggleEpisodes != null || onShowSources != null;
+    final iconActions = <Widget>[
+      if (onCopyStreamUrl != null)
+        _tool(Icons.link_rounded, 'Copy Stream URL', onCopyStreamUrl),
+      if (onScreenshot != null)
+        _tool(Icons.camera_alt_outlined, 'Screenshot', onScreenshot),
+      if (onDownload != null)
+        PlayerIconButton(
+          size: 36,
+          iconSize: 20,
+          icon: isDownloading
+              ? SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: tokens.success,
+                  ),
+                )
+              : const Icon(Icons.file_download_outlined),
+          tooltip: isDownloading ? 'Downloading...' : 'Download Media',
+          backgroundColor: isDownloading
+              ? tokens.success.withValues(alpha: 0.2)
+              : null,
+          onPressed: onDownload,
+        ),
+      if (onLock != null)
+        _tool(Icons.lock_outline_rounded, 'Lock Screen', onLock),
+      if (onCast != null) _tool(Icons.cast_rounded, 'Cast', onCast),
+    ];
+
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (onToggleEpisodes != null)
+          _TopBarBadge(
+            icon: Icons.video_library_rounded,
+            label: 'Episodes',
+            active: isEpisodesActive,
+            onTap: onToggleEpisodes!,
+          ),
+        if (onShowSources != null) ...[
+          if (onToggleEpisodes != null) const SizedBox(width: ZplaySpacing.s8),
+          _TopBarBadge(
+            icon: Icons.playlist_play_rounded,
+            label: 'Sources',
+            active: isSourcesActive,
+            onTap: onShowSources!,
+          ),
+        ],
+        if (iconActions.isNotEmpty) ...[
+          if (hasPills) const SizedBox(width: ZplaySpacing.s8),
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: tokens.textPrimary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(ZplayRadius.full),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: iconActions),
+          ),
+        ],
+      ],
+    );
+
     return Container(
-      padding: EdgeInsets.only(
+      padding: EdgeInsetsDirectional.only(
         top: MediaQuery.paddingOf(context).top + ZplaySpacing.s12,
-        left: ZplaySpacing.s24,
-        right: ZplaySpacing.s24,
+        start: ZplaySpacing.s24,
+        end: ZplaySpacing.s24,
         bottom: ZplaySpacing.s24,
       ),
       decoration: BoxDecoration(
@@ -68,199 +158,135 @@ class PlayerTopBar extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            tokens.bg.withValues(alpha: 0.75),
-            tokens.bg.withValues(alpha: 0.35),
+            tokens.bg.withValues(alpha: 0.60),
+            tokens.bg.withValues(alpha: 0.25),
             Colors.transparent,
           ],
         ),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Frosted Glass Circular Back Button
-          PlayerIconButton(
-            size: 44,
-            iconSize: 26,
-            icon: const Icon(Icons.chevron_left_rounded),
-            tooltip: 'Back',
-            backgroundColor: tokens.bg.withValues(alpha: 0.20),
-            borderRadius: ZplayRadius.full,
-            onPressed: onBack,
-          ),
-
-          const SizedBox(width: ZplaySpacing.s16),
-
-          // Title & Details Column
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Back and its gaps are fixed and the title column keeps a floor, so
+          // on a narrow view the actions scale down instead of leaving it.
+          const reserved = 44 + ZplaySpacing.s16 + ZplaySpacing.s12 + 96;
+          final actionsMax = (constraints.maxWidth - reserved).clamp(
+            0.0,
+            double.infinity,
+          );
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PlayerIconButton(
+                size: 44,
+                iconSize: 26,
+                icon: const Icon(Icons.chevron_left_rounded),
+                tooltip: 'Back',
+                backgroundColor: tokens.bg.withValues(alpha: 0.20),
+                borderRadius: ZplayRadius.full,
+                onPressed: onBack,
+              ),
+              const SizedBox(width: ZplaySpacing.s16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: ZplayType.title
-                            .toStyle(color: tokens.textPrimary)
+                    Text(
+                      title,
+                      style: ZplayType.title
+                          .toStyle(color: tokens.textPrimary)
+                          .copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                            shadows: const [
+                              Shadow(
+                                color: Color(0x99000000),
+                                offset: Offset(0, 2),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (subtitle != null && subtitle!.isNotEmpty) ...[
+                      const SizedBox(height: ZplaySpacing.s2),
+                      Text(
+                        subtitle!,
+                        style: ZplayType.label
+                            .toStyle(color: tokens.textEmphasis)
                             .copyWith(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w400,
                               shadows: const [
                                 Shadow(
                                   color: Color(0x99000000),
-                                  offset: Offset(0, 2),
-                                  blurRadius: 8,
+                                  offset: Offset(0, 1),
+                                  blurRadius: 4,
                                 ),
                               ],
                             ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    if (sourceLabel != null && sourceLabel!.isNotEmpty) ...[
-                      const SizedBox(width: ZplaySpacing.s8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: ZplaySpacing.s2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: tokens.textPrimary.withValues(
-                            alpha: ZplayOpacity.overlayHover,
-                          ),
-                          borderRadius: ZplayRadius.xsAll,
-                        ),
-                        child: Text(
-                          sourceLabel!.toUpperCase(),
-                          style: ZplayType.overline
-                              .toStyle(color: tokens.textPrimary)
-                              .copyWith(
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.6,
+                    ],
+                    if (hasBadges) ...[
+                      const SizedBox(height: ZplaySpacing.s4),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: ZplaySpacing.s4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (hasSourceLabel)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: ZplaySpacing.s2,
                               ),
-                        ),
+                              decoration: BoxDecoration(
+                                color: tokens.textPrimary.withValues(
+                                  alpha: ZplayOpacity.overlayHover,
+                                ),
+                                borderRadius: ZplayRadius.xsAll,
+                              ),
+                              child: Text(
+                                sourceLabel!.toUpperCase(),
+                                style: ZplayType.overline
+                                    .toStyle(color: tokens.textPrimary)
+                                    .copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.6,
+                                    ),
+                              ),
+                            ),
+                          if (source != null)
+                            StreamBitrateBadge(
+                              source: source!,
+                              runtimeMinutes: runtimeMinutes,
+                            ),
+                        ],
                       ),
                     ],
                   ],
                 ),
-                if (subtitle != null && subtitle!.isNotEmpty) ...[
-                  const SizedBox(height: ZplaySpacing.s2),
-                  Text(
-                    subtitle!,
-                    style: ZplayType.label
-                        .toStyle(color: tokens.textEmphasis)
-                        .copyWith(
-                          fontWeight: FontWeight.w400,
-                          shadows: const [
-                            Shadow(
-                              color: Color(0x99000000),
-                              offset: Offset(0, 1),
-                              blurRadius: 4,
-                            ),
-                          ],
-                        ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ],
-            ),
-          ),
-
-          // Top-Right Action Badges
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (onToggleEpisodes != null)
-                _TopBarBadge(
-                  icon: Icons.video_library_rounded,
-                  label: 'Episodes',
-                  active: isEpisodesActive,
-                  onTap: onToggleEpisodes!,
+              ),
+              const SizedBox(width: ZplaySpacing.s12),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: actionsMax),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: actions,
                 ),
-              if (onShowSources != null) ...[
-                const SizedBox(width: 10),
-                _TopBarBadge(
-                  icon: Icons.playlist_play_rounded,
-                  label: 'Sources',
-                  active: isSourcesActive,
-                  onTap: onShowSources!,
-                ),
-              ],
-              if (onCopyStreamUrl != null) ...[
-                PlayerIconButton(
-                  size: 40,
-                  iconSize: 20,
-                  icon: const Icon(Icons.link_rounded),
-                  tooltip: 'Copy Stream URL',
-                  backgroundColor: tokens.bg.withValues(alpha: 0.13),
-                  onPressed: onCopyStreamUrl,
-                ),
-                const SizedBox(width: 8),
-              ],
-              if (onScreenshot != null) ...[
-                PlayerIconButton(
-                  size: 40,
-                  iconSize: 20,
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  tooltip: 'Screenshot',
-                  backgroundColor: tokens.bg.withValues(alpha: 0.13),
-                  onPressed: onScreenshot,
-                ),
-                const SizedBox(width: 8),
-              ],
-              if (onDownload != null) ...[
-                PlayerIconButton(
-                  size: 40,
-                  iconSize: 20,
-                  icon: isDownloading
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: tokens.success,
-                          ),
-                        )
-                      : const Icon(Icons.file_download_outlined),
-                  tooltip: isDownloading ? 'Downloading...' : 'Download Media',
-                  backgroundColor: isDownloading
-                      ? tokens.success.withValues(alpha: 0.2)
-                      : tokens.bg.withValues(alpha: 0.13),
-                  onPressed: onDownload,
-                ),
-                const SizedBox(width: 8),
-              ],
-              if (onLock != null) ...[
-                PlayerIconButton(
-                  size: 40,
-                  iconSize: 20,
-                  icon: const Icon(Icons.lock_outline_rounded),
-                  tooltip: 'Lock Screen',
-                  backgroundColor: tokens.bg.withValues(alpha: 0.13),
-                  onPressed: onLock,
-                ),
-                const SizedBox(width: 8),
-              ],
-              if (onCast != null)
-                PlayerIconButton(
-                  size: 40,
-                  iconSize: 20,
-                  icon: const Icon(Icons.cast_rounded),
-                  tooltip: 'Cast',
-                  backgroundColor: tokens.bg.withValues(alpha: 0.13),
-                  onPressed: onCast,
-                ),
+              ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 }
 
-/// The Episodes / Sources pill in the top-right cluster: glass fill, accent
+/// The Episodes / Sources pill: a capsule on a translucent wash, with an accent
 /// border and glow while its panel is the one open.
 class _TopBarBadge extends StatelessWidget {
   final IconData icon;
@@ -280,9 +306,9 @@ class _TopBarBadge extends StatelessWidget {
     final tokens = context.tokens;
     return FocusableInkWell(
       onTap: onTap,
-      borderRadius: ZplayRadius.smAll,
+      borderRadius: BorderRadius.circular(ZplayRadius.full),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: ZplayMotion.of(context, ZplayMotion.fast),
         padding: const EdgeInsets.symmetric(
           horizontal: ZplaySpacing.s12,
           vertical: ZplaySpacing.s8,
@@ -290,12 +316,12 @@ class _TopBarBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: active
               ? PlayerTheme.accent.withValues(alpha: 0.30)
-              : tokens.bg.withValues(alpha: 0.20),
-          borderRadius: ZplayRadius.smAll,
+              : tokens.textPrimary.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(ZplayRadius.full),
           border: Border.all(
             color: active
                 ? PlayerTheme.accent.withValues(alpha: 0.85)
-                : tokens.borderStrong,
+                : Colors.transparent,
             width: 1.2,
           ),
           boxShadow: active

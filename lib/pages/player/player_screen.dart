@@ -4615,6 +4615,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         title: widget.detail?.name ?? _currentTitle,
                         subtitle: episodeSubtitle,
                         sourceLabel: _currentSource.providerLabel,
+                        source: _currentSource,
                         onDownload: (_isLoading || isOfflineFile)
                             ? null
                             : _handleDownloadMedia,
