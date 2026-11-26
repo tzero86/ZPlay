@@ -1,6 +1,7 @@
 import '../../dpad/focus_navigation_intent.dart';
 import 'dart:io';
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -43,6 +44,7 @@ import '../../services/diagnostics/crash_breadcrumbs.dart';
 import '../../services/diagnostics/diagnostics_export.dart';
 import '../../services/discord/discord_rpc_service.dart';
 
+import '../../widgets/player/player_chrome_fade.dart';
 import '../../widgets/player/player_glass.dart';
 import '../../widgets/player/player_loading_overlay.dart';
 import '../../widgets/player/player_remote_keys.dart';
@@ -650,6 +652,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
   String _statusMessage = 'Initializing...';
   bool _showControls = true;
   bool _isHoveringUI = false;
+
+  /// A drag or tap on the seek rail is in progress; it holds the chrome up.
+  bool _isScrubbing = false;
+
+  /// The dock's laid-out height, read after each frame it builds in, so the
+  /// skip button clears it at any text scale. Null until first measured.
+  double? _dockHeight;
 
   /// Owns the player's shortcuts. [FocusNode.hasPrimaryFocus] on it means no HUD
   /// control holds focus, which is exactly when the shortcuts apply.
@@ -2257,6 +2266,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (mounted &&
           _isPlaying &&
           !_isHoveringUI &&
+          !_isScrubbing &&
           // Any floating overlay keeps the HUD up: hiding it would drop focus
           // back to the page node and pull the ring out of whatever the user
           // just opened.
@@ -2269,6 +2279,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _pageFocusNode.requestFocus();
       }
     });
+  }
+
+  /// Records the dock's laid-out height for the skip button's offset. Runs
+  /// after a frame the dock built in; rebuilds only when the height moved.
+  void _syncDockHeight() {
+    if (!mounted) return;
+    final h = _transportKey.currentContext?.size?.height;
+    if (h == null || (h - (_dockHeight ?? 0)).abs() < 0.5) return;
+    setState(() => _dockHeight = h);
   }
 
   /// Hands focus to the transport, so an open HUD lands on a control a remote can
@@ -4500,6 +4519,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
         : widget.detail?.year;
 
     final isOfflineFile = _currentSource.name == 'Downloaded';
+    final transportVisible =
+        (_showControls || _activeMenu != null) &&
+        !_showTextSyncOverlay &&
+        !_isLocked;
 
     return Stack(
       children: [
@@ -4570,23 +4593,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
           // panel's last row landed on the volume slider behind the scrim.
           child: ExcludeFocus(
             excluding: _overlayIsOpen,
-            child: IgnorePointer(
-              ignoring:
-                  (!_showControls && !_isLoading) ||
-                  _showSubSyncBar ||
-                  _showTextSyncOverlay ||
-                  _isLocked ||
-                  _isResumeSearchActive,
-              child: AnimatedOpacity(
-                opacity:
-                    (_showControls || _isLoading) &&
-                        !_showSubSyncBar &&
-                        !_showTextSyncOverlay &&
-                        !_isLocked &&
-                        !_isResumeSearchActive
-                    ? 1.0
-                    : 0.0,
-                duration: const Duration(milliseconds: 200),
+            child: PlayerChromeFade(
+              edge: PlayerChromeEdge.top,
+              visible:
+                  (_showControls || _isLoading) &&
+                  !_showSubSyncBar &&
+                  !_showTextSyncOverlay &&
+                  !_isLocked &&
+                  !_isResumeSearchActive,
                 child: MouseRegion(
                   onEnter: (_) {
                     _isHoveringUI = true;
@@ -4641,7 +4655,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     },
                   ),
                 ),
-              ),
             ),
           ),
         ),
@@ -4656,19 +4669,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
             // reachable by arrows while a modal panel owns the screen.
             child: ExcludeFocus(
               excluding: _overlayIsOpen,
-              child: IgnorePointer(
-                ignoring:
-                    (!_showControls && _activeMenu == null) ||
-                    _showTextSyncOverlay ||
-                    _isLocked,
-                child: AnimatedOpacity(
-                  opacity:
-                      (_showControls || _activeMenu != null) &&
-                          !_showTextSyncOverlay &&
-                          !_isLocked
-                      ? 1.0
-                      : 0.0,
-                  duration: const Duration(milliseconds: 200),
+              child: PlayerChromeFade(
+                edge: PlayerChromeEdge.bottom,
+                visible: transportVisible,
                   child: MouseRegion(
                     onEnter: (_) {
                       _isHoveringUI = true;
@@ -4682,8 +4685,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       valueListenable:
                           WindowService.instance.isFullscreenNotifier,
                       builder: (context, isFs, _) {
+                        WidgetsBinding.instance.addPostFrameCallback(
+                          (_) => _syncDockHeight(),
+                        );
                         return PlayerTransport(
                           key: _transportKey,
+                          ticking: transportVisible,
+                          chapters: const [],
+                          onScrubbingChanged: (s) {
+                            _isScrubbing = s;
+                            if (!s) _startHideControlsTimer();
+                          },
                           isPlaying: _isPlaying,
                           positionListenable: _positionNotifier,
                           duration: _duration,
@@ -4758,7 +4770,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       },
                     ),
                   ),
-                ),
               ),
             ),
           ),
@@ -5063,7 +5074,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
           Positioned(
             bottom: (_showControls || _activeMenu != null)
                 ? (MediaQuery.paddingOf(context).bottom +
-                      (MediaQuery.sizeOf(context).width < 680 ? 108 : 128))
+                      math.max(
+                        PlayerTransport.reservedHeight(
+                          compact: MediaQuery.sizeOf(context).width < 680,
+                        ),
+                        _dockHeight ?? 0,
+                      ) +
+                      12)
                 : (MediaQuery.paddingOf(context).bottom +
                       (MediaQuery.sizeOf(context).width < 680 ? 22 : 36)),
             right: MediaQuery.sizeOf(context).width < 680 ? 16 : 28,
