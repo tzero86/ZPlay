@@ -73,7 +73,7 @@ class SideRail extends StatelessWidget {
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const SizedBox(height: ZplaySpacing.s16),
+        const SizedBox(height: ZplaySpacing.s12),
         Padding(
           padding: const EdgeInsetsDirectional.only(start: ZplaySpacing.s20),
           child: Align(
@@ -81,7 +81,7 @@ class SideRail extends StatelessWidget {
             child: const ZplayLogo(size: 32),
           ),
         ),
-        const SizedBox(height: ZplaySpacing.s24),
+        const SizedBox(height: ZplaySpacing.s16),
         slot(ShellSlot.home, l10n.navHome, Icons.home_rounded),
         slot(ShellSlot.browse, l10n.navBrowse, Icons.grid_view_rounded),
         _RailItem(
@@ -127,7 +127,7 @@ class SideRail extends StatelessWidget {
             ),
           ),
         slot(ShellSlot.settings, l10n.navSettings, Icons.settings_rounded),
-        const SizedBox(height: ZplaySpacing.s16),
+        const SizedBox(height: ZplaySpacing.s8),
       ],
     );
 
@@ -185,7 +185,7 @@ class _RailItem extends StatelessWidget {
         message: expanded ? '' : label,
         waitDuration: const Duration(milliseconds: 500),
         child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: ZplaySpacing.s12, vertical: 2),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: ZplaySpacing.s12, vertical: 1),
           child: FocusableCard(
             focusNode: focusNode,
             onTap: onTap,
@@ -201,7 +201,7 @@ class _RailItem extends StatelessWidget {
               return AnimatedContainer(
                 duration: ZplayMotion.fast,
                 curve: ZplayMotion.standard,
-                height: 48,
+                height: 44,
                 decoration: BoxDecoration(color: fill, borderRadius: _radius),
                 child: Row(
                   children: <Widget>[

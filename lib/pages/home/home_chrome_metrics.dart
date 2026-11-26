@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import '../../services/home/home_page_settings.dart';
 import '../../services/layout/form_factor.dart';
 import '../../services/theme/design_tokens.dart';
 
@@ -48,15 +47,9 @@ bool homeIsTelevision(BuildContext context) =>
 /// Anything that ever joins that row has to be counted here too, or the
 /// users with both actions off get the empty band back.
 bool homeHasControlRow(BuildContext context) =>
-    switch (FormFactorService.of(context)) {
-      FormFactor.compact => true,
-      // Desktop and tablet lend the actions to the shell's nav capsule instead
-      // (`AppShellController.pageActions`), so Home draws no row of its own.
-      FormFactor.medium || FormFactor.expanded => false,
-      FormFactor.television =>
-        HomePageSettings.enableCalendar.value ||
-            HomePageSettings.enableAiQuiz.value,
-    };
+    // Only a phone, which has no side rail to lend the actions to; every other form factor shows
+    // them in the left rail (`AppShellController.pageActions`).
+    FormFactorService.of(context) == FormFactor.compact;
 
 /// The page's own control row, below `MediaQuery` top padding — zero when the
 /// row draws nothing, so everything derived from it (the scroll inset, the

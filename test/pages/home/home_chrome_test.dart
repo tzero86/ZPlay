@@ -282,8 +282,8 @@ void main() {
     final heroTop = tester.getRect(find.byType(PageView)).top;
     expect(
       heroTop,
-      36 + 8,
-      reason: 'the hero must start exactly one gap under the page row',
+      8,
+      reason: 'with the actions in the left rail the page draws no row: the hero starts one gap from the top',
     );
   });
 }

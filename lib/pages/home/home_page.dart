@@ -288,10 +288,8 @@ class _HomePageState extends State<HomePage> {
   void _publishPageActions() {
     final shell = _shellController;
     if (shell == null) return;
-    final pointer = switch (FormFactorService.of(context)) {
-      FormFactor.medium || FormFactor.expanded => true,
-      _ => false,
-    };
+    // every form factor with the left rail carries the page's actions there (a phone has none)
+    final pointer = FormFactorService.of(context) != FormFactor.compact;
     final actions = <ShellPageAction>[
       if (pointer && _isHomeVisible && HomePageSettings.enableAiQuiz.value)
         ShellPageAction(
