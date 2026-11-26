@@ -252,6 +252,11 @@ class _FocusableWrapperState extends State<FocusableWrapper> with SingleTickerPr
     DpadReveal.startsPage[_focusNode] = widget.autofocus;
     DpadReveal.startsPageElse[_focusNode] = widget.autofocusFallback;
     DpadReveal.entersRail[_focusNode] = widget.railEntry;
+    // VyseTV: a node handed over while it has focus (a hero slide's Play passing to the next
+    // slide) reports no focus change on attaching, so the look is read off the node itself.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _handleFocusChange(_focusNode.hasFocus);
+    });
   }
 
   AnimationController _ensureAnimationController() {
