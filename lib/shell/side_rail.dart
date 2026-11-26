@@ -1,0 +1,217 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import '../dpad/dpad_traversal.dart';
+import '../l10n/l10n.dart';
+import '../pages/browse/browse_page.dart';
+import '../services/theme/design_tokens.dart';
+import '../services/window/window_service.dart';
+import '../widgets/common/focusable_card.dart';
+import '../widgets/common/zplay_logo.dart';
+import 'app_shell.dart';
+import 'app_shell_scope.dart';
+
+/// The shell's left icon rail (tablet, desktop, television).
+///
+/// Collapsed (72 dp) it is a strip of icons that takes no vertical space, so a page's artwork runs
+/// full height. Expanded (280 dp) it shows labels; the shell expands it while focus or the pointer
+/// is in it and floats it over the page, so the page never reflows. It sits on the reading-start
+/// side (the right in right-to-left languages).
+///
+/// Top to bottom: the brand, the destinations (Home, Browse, Live TV, Search, Library), then a gap
+/// and the page's own actions, fullscreen (desktop) and Settings.
+class SideRail extends StatelessWidget {
+  const SideRail({
+    super.key,
+    required this.current,
+    required this.liveTvSelected,
+    required this.onSelect,
+    required this.onLiveTv,
+    required this.pageActions,
+    required this.expanded,
+    this.region,
+  });
+
+  final ShellSlot current;
+
+  /// Live TV is a vertical of Browse, so it marks itself instead of Browse while it is showing.
+  final bool liveTvSelected;
+  final ValueChanged<ShellSlot> onSelect;
+  final VoidCallback onLiveTv;
+  final ValueListenable<List<ShellPageAction>> pageActions;
+
+  /// Labels shown, 280 dp wide; otherwise icons only, 72 dp.
+  final bool expanded;
+
+  /// When given, the rail is a focus region: arrows stay inside it, and the shell names its exits.
+  final DpadRegionNode? region;
+
+  static const double collapsedWidth = 72;
+  static const double expandedWidth = 280;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final l10n = l10nOf(context);
+    final window = WindowService.instance;
+    final liveTvMarked = liveTvSelected && current == ShellSlot.browse;
+
+    Widget slot(ShellSlot s, String label, IconData icon) => _RailItem(
+          label: label,
+          icon: icon,
+          selected: s == current && !(s == ShellSlot.browse && liveTvMarked),
+          expanded: expanded,
+          onTap: () => onSelect(s),
+        );
+
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: ZplaySpacing.s16),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: ZplaySpacing.s20),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: const ZplayLogo(size: 32),
+          ),
+        ),
+        const SizedBox(height: ZplaySpacing.s24),
+        slot(ShellSlot.home, l10n.navHome, Icons.home_rounded),
+        slot(ShellSlot.browse, l10n.navBrowse, Icons.grid_view_rounded),
+        _RailItem(
+          label: l10n.navLiveTv,
+          icon: BrowseVertical.liveTv.icon,
+          selected: liveTvMarked,
+          expanded: expanded,
+          onTap: onLiveTv,
+        ),
+        slot(ShellSlot.search, l10n.navSearch, Icons.search_rounded),
+        slot(ShellSlot.library, l10n.navLibrary, Icons.bookmark_rounded),
+        const Spacer(),
+        ValueListenableBuilder<List<ShellPageAction>>(
+          valueListenable: pageActions,
+          builder: (context, actions, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (final action in actions)
+                _RailItem(
+                  label: action.tooltip,
+                  icon: action.icon,
+                  selected: false,
+                  accent: action.accent,
+                  expanded: expanded,
+                  onTap: action.onTap,
+                ),
+            ],
+          ),
+        ),
+        if (window.isDesktop)
+          ValueListenableBuilder<bool>(
+            valueListenable: window.isFullscreenNotifier,
+            builder: (context, isFullscreen, _) => _RailItem(
+              label: isFullscreen ? l10n.shellExitFullscreenTooltip : l10n.shellFullscreenTooltip,
+              icon: isFullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+              selected: isFullscreen,
+              expanded: expanded,
+              onTap: window.toggleFullscreen,
+            ),
+          ),
+        slot(ShellSlot.settings, l10n.navSettings, Icons.settings_rounded),
+        const SizedBox(height: ZplaySpacing.s16),
+      ],
+    );
+
+    Widget rail = AnimatedContainer(
+      duration: ZplayMotion.base,
+      curve: ZplayMotion.standard,
+      width: expanded ? expandedWidth : collapsedWidth,
+      decoration: BoxDecoration(color: tokens.bg.withValues(alpha: expanded ? 0.97 : 0.0)),
+      // the edge line is painted over the rail, so it takes no width from the items
+      foregroundDecoration: BoxDecoration(
+        border: BorderDirectional(
+          end: BorderSide(color: expanded ? Colors.white.withValues(alpha: 0.08) : Colors.transparent),
+        ),
+      ),
+      child: ClipRect(child: column),
+    );
+    final node = region;
+    if (node != null) rail = DpadRegion(node: node, child: rail);
+    return rail;
+  }
+}
+
+/// One rail entry: a 72 dp icon cell, plus the label when the rail is expanded.
+class _RailItem extends StatelessWidget {
+  const _RailItem({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.expanded,
+    required this.onTap,
+    this.accent = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final bool expanded;
+  final bool accent;
+  final VoidCallback onTap;
+
+  static const BorderRadius _radius = BorderRadius.all(Radius.circular(ZplaySpacing.s12));
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Tooltip(
+        message: expanded ? '' : label,
+        waitDuration: const Duration(milliseconds: 500),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: ZplaySpacing.s12, vertical: 2),
+          child: FocusableCard(
+            onTap: onTap,
+            focusRadius: ZplaySpacing.s12,
+            builder: (context, state) {
+              final active = selected || state.hovered || state.focused;
+              final Color fg = accent ? tokens.accent : (active ? tokens.textPrimary : tokens.textSecondary);
+              final Color fill = selected
+                  ? Colors.white.withValues(alpha: 0.12)
+                  : state.hovered
+                      ? Colors.white.withValues(alpha: 0.06)
+                      : Colors.transparent;
+              return AnimatedContainer(
+                duration: ZplayMotion.fast,
+                curve: ZplayMotion.standard,
+                height: 48,
+                decoration: BoxDecoration(color: fill, borderRadius: _radius),
+                child: Row(
+                  children: <Widget>[
+                    SizedBox(width: 48, child: Center(child: Icon(icon, size: 22, color: fg))),
+                    if (expanded)
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ZplayType.label.toStyle(color: fg).copyWith(
+                                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                              ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
