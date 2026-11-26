@@ -266,6 +266,7 @@ Two more foundation gaps, both cheap to close and both blocking later work:
 * **No reduced-motion branch.** `ZplayMotion` documents the gap in its own comment, and exactly one
   surface implements it: `epub_reader_page.dart:262` and `widgets/focus_mode_view.dart:288` branch on
   `MediaQuery.disableAnimations`. The player chrome, the dock and the rails ignore the setting.
+  Update (stage 2c): the reduced-motion gap is closed for the side rail, the movie rows and the hero; the player chrome and the dock are still open.
 
 ### 6. Identity: why the app still looks like the app it forked
 

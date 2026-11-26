@@ -13,6 +13,7 @@ Widget _rail({
   ShellSlot current = ShellSlot.home,
   bool liveTv = false,
   bool expanded = false,
+  ValueNotifier<bool>? expandedListenable,
   List<ShellSlot>? taps,
   VoidCallback? onLiveTv,
   ValueNotifier<List<ShellPageAction>>? actions,
@@ -25,13 +26,16 @@ Widget _rail({
         body: SizedBox.expand(
           child: Align(
             alignment: AlignmentDirectional.topStart,
-            child: SideRail(
-              current: current,
-              liveTvSelected: liveTv,
-              onSelect: (s) => taps?.add(s),
-              onLiveTv: onLiveTv ?? () {},
-              pageActions: actions ?? ValueNotifier(const <ShellPageAction>[]),
-              expanded: expanded,
+            child: ValueListenableBuilder<bool>(
+              valueListenable: expandedListenable ?? ValueNotifier(expanded),
+              builder: (_, open, _) => SideRail(
+                current: current,
+                liveTvSelected: liveTv,
+                onSelect: (s) => taps?.add(s),
+                onLiveTv: onLiveTv ?? () {},
+                pageActions: actions ?? ValueNotifier(const <ShellPageAction>[]),
+                expanded: open,
+              ),
             ),
           ),
         ),
@@ -110,5 +114,33 @@ void main() {
     await t.pumpWidget(_rail(direction: TextDirection.rtl));
     await t.pumpAndSettle();
     expect(t.getRect(find.byType(SideRail)).right, 1280);
+  });
+
+  group('motion', () {
+    Future<double> widthAfterExpand(WidgetTester t, {required bool reduced, Duration after = Duration.zero}) async {
+      size(t);
+      t.platformDispatcher.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: reduced);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final open = ValueNotifier(false);
+      addTearDown(open.dispose);
+      await t.pumpWidget(_rail(expandedListenable: open));
+      await t.pumpAndSettle();
+      open.value = true;
+      await t.pump();
+      if (after > Duration.zero) await t.pump(after);
+      return t.getSize(find.byType(SideRail)).width;
+    }
+
+    testWidgets('rail expands to its full width in one frame under disableAnimations', (t) async {
+      expect(await widthAfterExpand(t, reduced: true), SideRail.expandedWidth);
+    });
+
+    testWidgets('rail animates over ~200 ms normally', (t) async {
+      final mid = await widthAfterExpand(t, reduced: false, after: const Duration(milliseconds: 60));
+      expect(mid, greaterThan(SideRail.collapsedWidth));
+      expect(mid, lessThan(SideRail.expandedWidth));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(t.getSize(find.byType(SideRail)).width, SideRail.expandedWidth);
+    });
   });
 }

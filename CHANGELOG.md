@@ -8,6 +8,7 @@ All notable changes to ZPlay will be documented in this file.
 - Long lists no longer swallow a Down/Right press at the fold: the layer scrolls and retries once the next rows exist.
 - A left icon rail replaces the floating top bar on tablet, desktop and TV: collapsed to 72 dp icons, it expands over the page (never reflowing it) while the pointer or the remote is in it. Left from a page enters the rail on the current section, Right returns; it flips to the right in right-to-left languages. Page actions (AI quiz, calendar) and fullscreen live in the rail; phones keep the bottom bar.
 - The Home hero cross-fades between slides in place instead of paging, and only the slide on screen (plus the outgoing one during the fade) is built. A remote cannot land on the fading slide, and focus on Play stays on Play, ring included, when the slide changes or a slide is dropped for soft artwork. On tablets and desktops a poster card sits beside the title when the band is tall enough (never on the television band). An add-to-My-List button follows the actions and toggles in place. Off a television a horizontal swipe changes slide, and the next slide's artwork is fetched ahead of time so it arrives sharp.
+- With the system's reduced-motion setting on, the side rail snaps open and shut, and the first cards of a row appear in place instead of fading and sliding in.
 - Removed the per-screen focus scaffolding (shell hand-over, page focus boundaries, back claims, hand-rolled key handlers, the old ring widget).
 
 ## [1.6.26] - 2026-11-17

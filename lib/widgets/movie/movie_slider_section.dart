@@ -91,7 +91,20 @@ class _MovieSliderSectionState extends State<MovieSliderSection>
         ),
       );
     }
-    _entry.forward();
+  }
+
+  bool _entryDecided = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_entryDecided) return;
+    _entryDecided = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _entry.value = 1.0;
+    } else {
+      _entry.forward();
+    }
   }
 
   @override

@@ -132,7 +132,7 @@ class SideRail extends StatelessWidget {
     );
 
     Widget rail = AnimatedContainer(
-      duration: ZplayMotion.base,
+      duration: ZplayMotion.of(context, ZplayMotion.base),
       curve: ZplayMotion.standard,
       width: expanded ? expandedWidth : collapsedWidth,
       decoration: BoxDecoration(color: expanded ? tokens.bg : Colors.transparent),
@@ -199,7 +199,7 @@ class _RailItem extends StatelessWidget {
                       ? Colors.white.withValues(alpha: 0.06)
                       : Colors.transparent;
               return AnimatedContainer(
-                duration: ZplayMotion.fast,
+                duration: ZplayMotion.of(context, ZplayMotion.fast),
                 curve: ZplayMotion.standard,
                 height: 44,
                 decoration: BoxDecoration(color: fill, borderRadius: _radius),
