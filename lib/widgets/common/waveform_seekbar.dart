@@ -6,8 +6,6 @@ import 'package:flutter/services.dart';
 import '../../services/audiobook/audiobook_settings.dart';
 import '../../services/music/music_settings.dart';
 import '../../services/theme/app_theme_service.dart';
-import '../../services/theme/design_tokens.dart';
-import 'focusable_card.dart';
 
 /// The player progress bar, drawn once for both the music and the audiobook
 /// players.

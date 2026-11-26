@@ -19,7 +19,7 @@ import 'poster_skeleton.dart';
 //
 // Focus treatment is deliberately not a parameter. A focus mark that differed
 // between cards would be worse than useless on a D-pad: the user has to
-// recognise "this is the selected one" on every screen, and the the focus ring
+// recognise "this is the selected one" on every screen, and the focus ring
 // drawn over this frame is that mark.
 // ─────────────────────────────────────────────────────────────────────────────
 

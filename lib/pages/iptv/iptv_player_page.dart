@@ -1,3 +1,4 @@
+import '../../dpad/focus_navigation_intent.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -44,6 +45,9 @@ class IptvPlayerPage extends StatefulWidget {
 
 class _IptvPlayerPageState extends State<IptvPlayerPage>
     with SingleTickerProviderStateMixin {
+  // a resting surface of the root D-pad layer: the arrows and OK stay the player's own
+  final FocusNode _pageFocusNode = DirectionalShortcutFocusNode(consumesDirectionalKeys: (_) => true, debugLabel: 'IptvPlayerPage');
+
   late final Player _player = Player(configuration: PlayerSettings.getMediaKitPlayerConfiguration());
   late final VideoController _videoController = VideoController(
     _player,
@@ -213,6 +217,7 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
 
   @override
   void dispose() {
+    _pageFocusNode.dispose();
     for (final s in _subscriptions) {
       s.cancel();
     }
@@ -591,6 +596,7 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
         : ch.name;
 
     return Focus(
+      focusNode: _pageFocusNode,
       autofocus: true,
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent) {

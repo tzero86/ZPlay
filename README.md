@@ -181,5 +181,5 @@ Film metadata and images can be sourced from [The Movie Database (TMDb)](https:/
 
 ## Credits
 
-The remote and D-pad navigation layer (`lib/dpad`) is ported from [VyseTV](https://gitlab.com/ayman707-ux/vysetv) by Ayman, which in turn builds on Plezy. Both are GPL-3.0, like ZPlay; the original copyright notices are kept in the ported files.
+The remote and D-pad navigation layer (`lib/dpad`) is ported from [VyseTV](https://gitlab.com/ayman707-ux/vysetv) by Ayman, which in turn builds on Plezy. Both are GPL-3.0, like ZPlay; see `lib/dpad/NOTICE.md` for the origin and what ZPlay changed.
 

@@ -119,7 +119,7 @@ class MangaCard extends StatelessWidget {
         onTap: openDetails,
         // The lift, the zoom and the poster's own hover treatment answer the
         // pointer, never focus - `MovieCard`/`CardArtwork` is the reference and it
-        // does exactly this. On a television the the focus ring drawn over the
+        // does exactly this. On a television the focus ring drawn over the
         // poster is the one mark that says where the remote is; a card that also
         // swelled, lifted and lit its own accent border on focus was wearing three
         // indicators for one state.

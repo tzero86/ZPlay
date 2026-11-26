@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../services/trakt/trakt_list_source.dart';
-import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -28,7 +27,6 @@ import '../../widgets/common/animated_ambient_background.dart';
 import '../../widgets/common/card_focus_expansion.dart';
 import '../../widgets/common/custom_scroll_track.dart';
 import '../../widgets/common/error_view.dart';
-import '../../widgets/common/focusable_card.dart';
 import '../../widgets/common/rail_skeleton.dart';
 
 import '../../widgets/home/continue_watching_slider.dart';

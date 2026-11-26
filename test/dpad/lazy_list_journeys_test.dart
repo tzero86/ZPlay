@@ -87,4 +87,61 @@ void main() {
     }
     expect(seen, [for (var i = 11; i >= 0; i--) i]);
   });
+
+  testWidgets('a pinned carousel (PageView with no user scrolling) is never scrolled by a press with nowhere to go', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(960, 540);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final controller = PageController();
+    addTearDown(controller.dispose);
+    final last = FocusNode();
+    addTearDown(last.dispose);
+    await t.pumpWidget(dpadHost(Scaffold(
+      body: PageView(
+        controller: controller,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          Center(child: FocusableCard(focusNode: last, onTap: () {}, builder: (_, _) => const SizedBox(width: 120, height: 60, child: Text('Row 0')))),
+          Center(child: FocusableCard(onTap: () {}, builder: (_, _) => const SizedBox(width: 120, height: 60, child: Text('Row 1')))),
+        ],
+      ),
+    )));
+    await enterRemoteMode(t);
+    last.requestFocus();
+    await t.pump(const Duration(milliseconds: 300));
+
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await t.pump(const Duration(milliseconds: 400));
+
+    expect(controller.page, 0.0, reason: 'a carousel that is pinned is not ours to scroll');
+  });
+
+  testWidgets('a press never scrolls the focused control out of view', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(960, 540);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final top = FocusNode();
+    addTearDown(top.dispose);
+    await t.pumpWidget(dpadHost(Scaffold(
+      body: ListView(
+        children: [
+          FocusableCard(focusNode: top, autofocus: true, onTap: () {}, builder: (_, _) => const SizedBox(height: 80, child: Text('Row 0'))),
+          const SizedBox(height: 2000, child: Text('a long block of text that nothing can focus')),
+        ],
+      ),
+    )));
+    await enterRemoteMode(t);
+    top.requestFocus();
+    await t.pump(const Duration(milliseconds: 300));
+
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await t.pump(const Duration(milliseconds: 400));
+
+    expect(top.context, isNotNull, reason: 'the control is still on screen');
+    final r = top.rect;
+    expect(r.bottom, greaterThan(0), reason: 'the focused control is not scrolled off the top: $r');
+    expect(r.top, lessThan(540));
+  });
 }

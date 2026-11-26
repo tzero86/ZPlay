@@ -333,12 +333,31 @@ class _DpadRootState extends State<DpadRoot> with TickerProviderStateMixin {
         if (axisDirectionToAxis(candidate.axisDirection) != axis) return true;
         final position = candidate.position;
         if (!position.hasPixels) return true;
+        // A pager (carousel, tab content) snaps to whole pages, and one the app pinned
+        // (no user scrolling) is not ours to move: neither is a lazily built list.
+        if (position is PageMetrics || !position.physics.shouldAcceptUserOffset(position)) return true;
         final reversed = candidate.axisDirection == AxisDirection.up || candidate.axisDirection == AxisDirection.left;
         final forward = towardsEnd != reversed;
         final room = forward ? position.maxScrollExtent - position.pixels : position.pixels - position.minScrollExtent;
         if (room <= 1) return true;
+        // Never further than keeps the focused control on screen: the move is to find the next
+        // control, not to lose this one.
+        final box = candidate.context.findRenderObject();
+        final focus = node.rect;
+        double keep = position.viewportDimension;
+        if (box is RenderBox && box.hasSize && !focus.isEmpty) {
+          final view = box.localToGlobal(Offset.zero) & box.size;
+          keep = switch ((axis, towardsEnd)) {
+            (Axis.vertical, true) => focus.top - view.top,
+            (Axis.vertical, false) => view.bottom - focus.bottom,
+            (Axis.horizontal, true) => focus.left - view.left,
+            (Axis.horizontal, false) => view.right - focus.right,
+          };
+          keep -= DpadReveal.margin;
+        }
+        if (keep < 1) return true; // no room to scroll without losing the control: try an outer list
         target = position;
-        step = (position.viewportDimension * 0.5).clamp(1.0, room) * (forward ? 1 : -1);
+        step = (position.viewportDimension * 0.5).clamp(1.0, room).clamp(1.0, keep) * (forward ? 1 : -1);
         return false;
       }
       return true;

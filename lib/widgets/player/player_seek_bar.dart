@@ -49,11 +49,6 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
   /// equivalent of a drag and means no separate seek buttons are needed.
   final FocusNode _focusNode = FocusNode(debugLabel: 'PlayerSeekBar');
 
-  /// Whether [_focusNode] holds focus, mirrored into state so the ring is drawn
-  /// on the frame focus changes rather than whenever the position stream happens
-  /// to rebuild this widget next.
-  bool _hasFocus = false;
-
   /// How far one arrow press moves. Ten seconds matches the skip buttons
   /// elsewhere in the transport, so the D-pad and the on-screen controls agree.
   static const Duration _arrowStep = Duration(seconds: 10);
@@ -230,9 +225,6 @@ class _PlayerSeekBarState extends State<PlayerSeekBar> {
                     disableScale: true,
                     useFocusGlow: false,
                     borderRadius: 6,
-                    onFocusChange: (hasFocus) {
-                      if (mounted) setState(() => _hasFocus = hasFocus);
-                    },
                     onKeyEvent: (node, event) {
                       if (event is! KeyDownEvent) return KeyEventResult.ignored;
                       if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {

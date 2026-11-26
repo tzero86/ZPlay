@@ -1,3 +1,4 @@
+import '../../dpad/focus_navigation_intent.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -28,6 +29,9 @@ class PdfReaderPage extends StatefulWidget {
 }
 
 class _PdfReaderPageState extends State<PdfReaderPage> {
+  // a resting surface of the root D-pad layer: arrows/Enter stay the reader's
+  final FocusNode _pageFocusNode = DirectionalShortcutFocusNode(consumesDirectionalKeys: (_) => true, debugLabel: 'PdfReader');
+
   late final PdfViewerController _pdfController;
   int _currentPage = 1;
   int _pageCount = 1;
@@ -50,6 +54,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
 
   @override
   void dispose() {
+    _pageFocusNode.dispose();
     _controlsTimer?.cancel();
     DiscordRpcService.instance.clearToIdle();
     super.dispose();
@@ -127,6 +132,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
       valueListenable: ReaderSettings.settingsNotifier,
       builder: (context, settings, _) {
         return Focus(
+          focusNode: _pageFocusNode,
           autofocus: true,
           onKeyEvent: _handleKeyEvent,
           child: Scaffold(

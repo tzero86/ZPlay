@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/l10n.dart';
 import '../../services/theme/design_tokens.dart';
-import '../common/focusable_card.dart';
 import 'player_glass.dart';
 
 /// Interactive volume slider with high-gain boost support (up to 250%).

@@ -803,10 +803,25 @@ class _MusicPageState extends State<MusicPage> {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
 
-    return KeyboardListener(
+    return Focus(
       focusNode: _keyboardFocusNode,
       autofocus: true,
-      onKeyEvent: _handleKeyEvent,
+      // Escape that closed an overlay is this page's; one with nothing open goes on to the shell.
+      onKeyEvent: (node, event) {
+        final overlayOpen = _isPlayerExpanded ||
+            _showQueueDrawer ||
+            _showLyricsDrawer ||
+            _showShortcutsModal ||
+            _showDownloadsModal ||
+            _activeArtistModal != null ||
+            _activeAlbumModal != null ||
+            _activeCuratedPlaylistModal != null ||
+            _activeUserPlaylistModal != null;
+        _handleKeyEvent(event);
+        return overlayOpen && event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape
+            ? KeyEventResult.handled
+            : KeyEventResult.ignored;
+      },
       child: Scaffold(
         backgroundColor: tokens.bg,
         body: Stack(

@@ -572,9 +572,15 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
     final readerBg = MangaSettings.readerBackground.value.color;
     final palette = AppThemeService.currentPalette.value;
 
-    return KeyboardListener(
+    return Focus(
       focusNode: _focusNode,
-      onKeyEvent: _handleKeyEvent,
+      // Escape pops the reader; it is this page's, so the root layer must not pop again.
+      onKeyEvent: (node, event) {
+        _handleKeyEvent(event);
+        return event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape
+            ? KeyEventResult.handled
+            : KeyEventResult.ignored;
+      },
       child: Scaffold(
         backgroundColor: readerBg,
         body: Stack(

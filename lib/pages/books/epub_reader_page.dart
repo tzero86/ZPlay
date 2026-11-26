@@ -1,3 +1,4 @@
+import '../../dpad/focus_navigation_intent.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -38,7 +39,8 @@ class EpubReaderPage extends StatefulWidget {
 class _EpubReaderPageState extends State<EpubReaderPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ScrollController _scrollController = ScrollController();
-  final FocusNode _readerFocusNode = FocusNode();
+  // a resting surface of the root D-pad layer: arrows/Enter stay the reader's
+  final FocusNode _readerFocusNode = DirectionalShortcutFocusNode(consumesDirectionalKeys: (_) => true, debugLabel: 'EpubReader');
 
   EpubBookData? _bookData;
   bool _loading = true;
