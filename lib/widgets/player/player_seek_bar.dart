@@ -5,6 +5,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
+
 import '../../dpad/focusable_wrapper.dart';
 import '../../dpad/input_mode_tracker.dart';
 import 'package:flutter/foundation.dart';
@@ -15,6 +17,37 @@ import '../../models/player/skip_segment_model.dart';
 import '../../l10n/l10n.dart';
 import '../../services/theme/design_tokens.dart';
 import 'player_glass.dart';
+
+/// The skip segments as spans the rail can paint: clamped to the media, and
+/// dropped when empty or inverted (an end before its start).
+@visibleForTesting
+List<({int start, int end, bool credits})> railSpans(
+  List<MediaSkipSegment> segments,
+  int totalMs,
+) {
+  if (totalMs <= 0) return const [];
+  return [
+    for (final s in segments)
+      if ((s.endMs ?? totalMs).clamp(0, totalMs) >
+          (s.startMs ?? 0).clamp(0, totalMs))
+        (
+          start: (s.startMs ?? 0).clamp(0, totalMs),
+          end: (s.endMs ?? totalMs).clamp(0, totalMs),
+          credits: s.type == 'credits',
+        ),
+  ];
+}
+
+/// [chapters] in start order: the list itself when it already is, else a
+/// sorted copy.
+List<PlayerChapter> _sortedByStart(List<PlayerChapter> chapters) {
+  for (var i = 1; i < chapters.length; i++) {
+    if (chapters[i].start < chapters[i - 1].start) {
+      return [...chapters]..sort((a, b) => a.start.compareTo(b.start));
+    }
+  }
+  return chapters;
+}
 
 /// Timeline scrubber: a caption line (chapter, time, when it ends) over a
 /// custom-painted rail with buffered progress, skip segments, chapter cuts and
@@ -30,8 +63,9 @@ class PlayerSeekBar extends StatefulWidget {
   final ValueChanged<Duration> onSeek;
   final ValueChanged<bool>? onScrubbingChanged;
 
-  /// The video's own chapters, sorted by start. They cut the rail and name the
-  /// caption and the bubble; the rail looks and behaves the same with none.
+  /// The video's own chapters. They cut the rail and name the caption and the
+  /// bubble; the rail looks and behaves the same with none. An unsorted list
+  /// is sorted once, when it changes.
   final List<PlayerChapter> chapters;
 
   /// Whether the bar follows the playhead. While false (the chrome is hidden)
@@ -112,6 +146,18 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
   /// elsewhere in the transport, so the D-pad and the on-screen controls agree.
   static const Duration _arrowStep = Duration(seconds: 10);
 
+  /// [PlayerSeekBar.chapters] in start order, sorted when the list changes.
+  late List<PlayerChapter> _chapters = _sortedByStart(widget.chapters);
+
+  /// Bumped on a slow timer while the bar is shown, so the caption's "ends"
+  /// time keeps up with the wall clock while playback is paused.
+  final ValueNotifier<int> _clockTick = ValueNotifier(0);
+  Timer? _clockTimer;
+  static const Duration _clockEvery = Duration(seconds: 15);
+
+  /// The screen is wide enough for the caption to say when it ends.
+  static const double _endsMinScreenWidth = 680;
+
   @visibleForTesting
   double get debugGrow => _grow.value;
 
@@ -127,6 +173,18 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
   void initState() {
     super.initState();
     widget.positionListenable.addListener(_onPosition);
+    _syncClock();
+  }
+
+  /// Runs the "ends" clock only while the bar is shown and has a duration.
+  void _syncClock() {
+    final run = widget.ticking && _hasDuration;
+    if (run && _clockTimer == null) {
+      _clockTimer = Timer.periodic(_clockEvery, (_) => _clockTick.value++);
+    } else if (!run) {
+      _clockTimer?.cancel();
+      _clockTimer = null;
+    }
   }
 
   @override
@@ -138,6 +196,10 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
   @override
   void didUpdateWidget(PlayerSeekBar oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.chapters, widget.chapters)) {
+      _chapters = _sortedByStart(widget.chapters);
+    }
+    _syncClock();
     if (oldWidget.positionListenable != widget.positionListenable) {
       oldWidget.positionListenable.removeListener(_onPosition);
       widget.positionListenable.addListener(_onPosition);
@@ -153,6 +215,11 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
 
   @override
   void dispose() {
+    // Torn down mid-drag (a load replaced the dock): the end of the scrub can
+    // no longer arrive, so report it now or the owner keeps the chrome up.
+    if (_isScrubbing) widget.onScrubbingChanged?.call(false);
+    _clockTimer?.cancel();
+    _clockTick.dispose();
     widget.positionListenable.removeListener(_onPosition);
     _pendingTimer?.cancel();
     _grow.dispose();
@@ -184,13 +251,7 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
     setState(() => _pendingTarget = null);
   }
 
-  /// Seeks relative to the current position, clamped to the media.
-  void _stepBy(Duration delta) {
-    if (widget.duration.inMilliseconds <= 0) return;
-    widget.onSeek(_clamp(widget.positionListenable.value + delta));
-  }
-
-  /// An arrow press: steps from where the last step went if the engine has
+  /// An arrow press or a screen reader's increase / decrease: steps from where the last step went if the engine has
   /// not got there yet, so presses accumulate on a buffering stream.
   void _stepFromTarget(Duration delta) {
     if (!_hasDuration) return;
@@ -309,22 +370,29 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final rail = _buildRail(context, width);
-        return ValueListenableBuilder<Duration>(
-          valueListenable: _position,
-          child: rail,
-          builder: (context, position, rail) {
-            final shown = _displayPosition(position);
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildCaption(context, shown, width),
-                const SizedBox(height: ZplaySpacing.s4),
-                _semantics(context, shown, rail!),
-              ],
-            );
-          },
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Its own layer: a position tick repaints the caption's text, not
+            // the dock around it.
+            RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_position, _clockTick]),
+                builder: (context, _) => _buildCaption(
+                  context,
+                  _displayPosition(_position.value),
+                ),
+              ),
+            ),
+            const SizedBox(height: ZplaySpacing.s4),
+            ValueListenableBuilder<Duration>(
+              valueListenable: _position,
+              child: _buildRail(context, width),
+              builder: (context, position, rail) =>
+                  _semantics(context, _displayPosition(position), rail!),
+            ),
+          ],
         );
       },
     );
@@ -352,8 +420,10 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
         _formatDuration(_clamp(shown - _arrowStep)),
         _formatDuration(widget.duration),
       ),
-      onIncrease: () => _stepBy(_arrowStep),
-      onDecrease: () => _stepBy(-_arrowStep),
+      // The same step the arrows take, from the same held target, so the
+      // announced next value is the one the action seeks to.
+      onIncrease: () => _stepFromTarget(_arrowStep),
+      onDecrease: () => _stepFromTarget(-_arrowStep),
       excludeSemantics: true,
       child: rail,
     );
@@ -361,21 +431,22 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
 
   /// The line over the rail: the chapter on the start side; the time, the
   /// total / remaining toggle and when it will end on the other.
-  Widget _buildCaption(BuildContext context, Duration shown, double width) {
+  Widget _buildCaption(BuildContext context, Duration shown) {
     final tokens = context.tokens;
     final l10n = l10nOf(context);
     final timeStyle = ZplayType.labelNumeric.toStyle(color: tokens.textPrimary);
     final dimStyle = ZplayType.labelNumeric.toStyle(
       color: PlayerTheme.inkMuted,
     );
-    final chapter = chapterAt(widget.chapters, shown);
+    final chapter = chapterAt(_chapters, shown);
     var remaining = widget.duration - shown;
     if (remaining.isNegative) remaining = Duration.zero;
 
     String? ends;
-    if (_hasDuration && width >= 680) {
+    if (_hasDuration &&
+        MediaQuery.sizeOf(context).width >= _endsMinScreenWidth) {
       final rate = widget.playbackRate <= 0 ? 1.0 : widget.playbackRate;
-      final at = DateTime.now().add(remaining * (1 / rate));
+      final at = clock.now().add(remaining * (1 / rate));
       ends = l10n.playerEndsAt(TimeOfDay.fromDateTime(at).format(context));
     }
 
@@ -491,8 +562,8 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
                           ticking: widget.ticking,
                           totalMs: totalMs,
                           grow: _grow,
-                          chapters: widget.chapters,
-                          segments: widget.skipSegments,
+                          chapters: _chapters,
+                          spans: railSpans(widget.skipSegments, totalMs),
                           heldFraction: held,
                           base: tokens.textPrimary.withValues(alpha: 0.22),
                           bufferedColor: tokens.textPrimary.withValues(
@@ -521,7 +592,7 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
                           child: _RailBubble(
                             time: _formatDuration(bubbleTime),
                             chapter: chapterAt(
-                              widget.chapters,
+                              _chapters,
                               bubbleTime,
                             )?.title,
                           ),
@@ -597,7 +668,7 @@ class _RailPainter extends CustomPainter {
     required this.totalMs,
     required this.grow,
     required this.chapters,
-    required this.segments,
+    required this.spans,
     required this.heldFraction,
     required this.base,
     required this.bufferedColor,
@@ -621,7 +692,10 @@ class _RailPainter extends CustomPainter {
   final int totalMs;
   final Animation<double> grow;
   final List<PlayerChapter> chapters;
-  final List<MediaSkipSegment> segments;
+
+  /// The skip segments, clamped and with empty or inverted ones dropped
+  /// ([railSpans]).
+  final List<({int start, int end, bool credits})> spans;
 
   /// The drag preview or a held target, drawn instead of the playhead.
   final double? heldFraction;
@@ -665,10 +739,7 @@ class _RailPainter extends CustomPainter {
     final points = <double>{
       if (chapters.length <= _maxChapterCuts)
         for (final c in chapters) x(c.start.inMilliseconds),
-      for (final s in segments) ...[
-        x(s.startMs ?? 0),
-        x(s.endMs ?? totalMs),
-      ],
+      for (final s in spans) ...[x(s.start), x(s.end)],
     }.where((v) => v > 0 && v < w).toList()..sort();
     final cuts = <double>[];
     for (final v in points) {
@@ -700,10 +771,10 @@ class _RailPainter extends CustomPainter {
         Paint()..color = bufferedColor,
       );
     }
-    for (final s in segments) {
+    for (final s in spans) {
       canvas.drawRect(
-        Rect.fromLTRB(x(s.startMs ?? 0), top, x(s.endMs ?? totalMs), bottom),
-        Paint()..color = s.type == 'credits' ? credits : otherSegment,
+        Rect.fromLTRB(x(s.start), top, x(s.end), bottom),
+        Paint()..color = s.credits ? credits : otherSegment,
       );
     }
     if (played > 0) {
@@ -731,7 +802,7 @@ class _RailPainter extends CustomPainter {
       old.totalMs != totalMs ||
       old.grow != grow ||
       !listEquals(old.chapters, chapters) ||
-      !listEquals(old.segments, segments) ||
+      !listEquals(old.spans, spans) ||
       old.heldFraction != heldFraction ||
       old.base != base ||
       old.bufferedColor != bufferedColor ||

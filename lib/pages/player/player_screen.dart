@@ -4693,8 +4693,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           ticking: transportVisible,
                           chapters: const [],
                           onScrubbingChanged: (s) {
+                            // The bar also reports false when it is torn
+                            // down mid-drag (a load replaces the dock), so
+                            // auto-hide cannot stay off.
                             _isScrubbing = s;
-                            if (!s) _startHideControlsTimer();
+                            if (!s && mounted) _startHideControlsTimer();
                           },
                           isPlaying: _isPlaying,
                           positionListenable: _positionNotifier,

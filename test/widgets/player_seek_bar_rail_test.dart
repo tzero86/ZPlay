@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:zplay/dpad/focusable_wrapper.dart';
 import 'package:zplay/models/player/player_chapter.dart';
+import 'package:zplay/models/player/skip_segment_model.dart';
 import 'package:zplay/widgets/player/player_seek_bar.dart';
 
 import '../dpad/support/focus_probe.dart';
@@ -60,9 +61,10 @@ Future<_Bar> _pump(
   WidgetTester tester,
   _Bar bar, {
   double width = 960,
+  Size screen = const Size(1280, 720),
   Widget Function(Widget)? wrap,
 }) async {
-  tester.view.physicalSize = const Size(1280, 720);
+  tester.view.physicalSize = screen;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   addTearDown(bar.dispose);
@@ -118,7 +120,22 @@ void main() {
     expect(find.textContaining('ends '), findsOneWidget);
   });
 
-  testWidgets('a narrow caption drops when it ends', (tester) async {
+  testWidgets('a narrow screen drops when it ends', (tester) async {
+    await _pump(
+      tester,
+      _Bar(
+        duration: const Duration(minutes: 45),
+        position: const Duration(minutes: 15),
+      ),
+      width: 600,
+      screen: const Size(600, 800),
+    );
+    expect(find.textContaining('ends '), findsNothing);
+  });
+
+  testWidgets('a narrow bar on a wide screen still says when it ends', (
+    tester,
+  ) async {
     await _pump(
       tester,
       _Bar(
@@ -127,7 +144,106 @@ void main() {
       ),
       width: 600,
     );
-    expect(find.textContaining('ends '), findsNothing);
+    expect(find.textContaining('ends '), findsOneWidget,
+        reason: 'the cut-off is the screen width, not the bar');
+  });
+
+  testWidgets('the ends time keeps up with the clock while paused', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _Bar(
+        duration: const Duration(minutes: 45),
+        position: const Duration(minutes: 15),
+      ),
+    );
+    String ends() =>
+        tester.widget<Text>(find.textContaining('ends ')).data!;
+    final before = ends();
+    await tester.pump(const Duration(minutes: 2));
+    expect(ends(), isNot(before),
+        reason: 'paused, the position never ticks, yet the finish moves on');
+  });
+
+  testWidgets('the caption sits in its own repaint boundary', (tester) async {
+    await _pump(tester, _Bar(position: const Duration(seconds: 70)));
+    final boundary = find
+        .ancestor(of: find.text('1:10'), matching: find.byType(RepaintBoundary))
+        .first;
+    expect(
+      find.ancestor(of: boundary, matching: find.byType(PlayerSeekBar)),
+      findsOneWidget,
+      reason: 'a tick must not repaint the dock around the caption',
+    );
+    expect(
+      find.descendant(of: boundary, matching: find.byKey(PlayerSeekBar.railKey)),
+      findsNothing,
+    );
+  });
+
+  testWidgets('unsorted chapters are read in start order', (tester) async {
+    await _pump(
+      tester,
+      _Bar(
+        position: const Duration(seconds: 70),
+        chapters: const [
+          PlayerChapter(Duration(seconds: 60), 'B'),
+          PlayerChapter(Duration.zero, 'A'),
+          PlayerChapter(Duration(seconds: 120), 'C'),
+        ],
+      ),
+    );
+    expect(find.text('B'), findsOneWidget);
+  });
+
+  test('inverted and out-of-range skip segments paint nothing wrong', () {
+    final spans = railSpans(const [
+      MediaSkipSegment(type: 'intro', startMs: 5000, endMs: 2000),
+      MediaSkipSegment(type: 'recap', startMs: 3000, endMs: 3000),
+      MediaSkipSegment(type: 'credits', startMs: 8000),
+      MediaSkipSegment(type: 'intro', startMs: -100, endMs: 999999),
+    ], 10000);
+    expect(spans, [
+      (start: 8000, end: 10000, credits: true),
+      (start: 0, end: 10000, credits: false),
+    ]);
+    expect(railSpans(const [MediaSkipSegment(type: 'intro')], 0), isEmpty);
+  });
+
+  testWidgets('a screen reader step holds its target like the arrows', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final bar = await _pump(tester, _Bar(position: const Duration(minutes: 1)));
+    tester.semantics.increase(find.semantics.byLabel('Playback position'));
+    await tester.pump();
+    tester.semantics.increase(find.semantics.byLabel('Playback position'));
+    await tester.pump();
+    expect(bar.seeks, [
+      const Duration(minutes: 1, seconds: 10),
+      const Duration(minutes: 1, seconds: 20),
+    ], reason: 'steps add up while the stream has not moved');
+    expect(_value(tester), '1:20 of 10:00',
+        reason: 'the thumb holds the target instead of snapping back');
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Playback position')).increasedValue,
+      '1:30 of 10:00',
+      reason: 'the announced next value is where the next increase seeks',
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a bar torn down mid-drag reports the scrub over', (tester) async {
+    final bar = await _pump(tester, _Bar());
+    final drag = await tester.startGesture(_at(tester, 0.1));
+    await drag.moveTo(_at(tester, 0.4));
+    await tester.pump();
+    expect(bar.scrubbing, [true]);
+    await tester.pumpWidget(_host(const SizedBox()));
+    expect(bar.scrubbing, [true, false]);
+    expect(bar.seeks, isEmpty, reason: 'a drag cut short does not seek');
+    await drag.up();
   });
 
   testWidgets('hovering shows the bubble with time and chapter, leaving hides it', (

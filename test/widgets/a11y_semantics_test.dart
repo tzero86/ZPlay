@@ -355,10 +355,12 @@ void main() {
         const Duration(minutes: 12, seconds: 44),
       ], reason: 'increase is the ten seconds the right arrow seeks');
 
+      // The engine here never moves, so the bar still holds the 12:44 target
+      // the increase sent; like the left arrow, decrease steps from it.
       seeks.clear();
       tester.semantics.decrease(find.semantics.byLabel('Playback position'));
       expect(seeks, [
-        const Duration(minutes: 12, seconds: 24),
+        const Duration(minutes: 12, seconds: 34),
       ], reason: 'decrease is the ten seconds the left arrow seeks');
 
       handle.dispose();
