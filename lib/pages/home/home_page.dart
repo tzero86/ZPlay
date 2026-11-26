@@ -5,7 +5,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../services/trakt/trakt_list_source.dart';
 import 'dart:ui';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
+import '../../dpad/dpad_navigator.dart' show DpadKeyExtension;
 import '../../widgets/common/zplay_logo.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
@@ -124,6 +127,176 @@ class _HomePageState extends State<HomePage> {
   /// inside it. See that method for why the band is one unit.
   final GlobalKey _heroKey = GlobalKey();
 
+  // Spotlight adapted from VyseTV (GPL-3.0, Ayman)
+  //
+  // Pointer devices only: after [_idleToSpotlight] still at the top, or a
+  // scroll up at the top, the hero takes the window and the rows below it fade
+  // out of reach. A downward scroll, Down, Escape/Back, a swipe up or a resize
+  // into the phone band leaves. Inert on a television.
+  static const Duration _idleToSpotlight = Duration(seconds: 10);
+
+  /// Leaving blocks re-entry this long, so a trackpad's momentum cannot bounce
+  /// the page straight back in.
+  static const Duration _spotlightCooldown = Duration(milliseconds: 600);
+
+  static const Duration _rowFade = Duration(milliseconds: 380);
+
+  bool _spotlight = false;
+  Timer? _idle;
+
+  /// Running for [_spotlightCooldown] after the last exit. A timer rather than
+  /// a timestamp so it follows the test clock.
+  Timer? _lastExit;
+
+  bool get _cooledDown => !(_lastExit?.isActive ?? false);
+
+  bool get _atTop =>
+      !_scrollController.hasClients || _scrollController.offset <= 1;
+
+  /// Whether this window may be in spotlight at all: a tablet or desktop
+  /// window with a hero to show. Leaving is always allowed.
+  bool get _spotlightAllowed {
+    if (FormFactorService.hasRemoteInput) return false;
+    final ff = FormFactorService.of(context);
+    if (ff != FormFactor.medium && ff != FormFactor.expanded) return false;
+    return HomePageSettings.enableSpotlight.value &&
+        _visibleFeaturedMovies.isNotEmpty;
+  }
+
+  /// Sitting still at the top of Home drifts into spotlight.
+  void _armIdle() {
+    _idle?.cancel();
+    _idle = null;
+    if (_spotlight || FormFactorService.hasRemoteInput) return;
+    _idle = Timer(_idleToSpotlight, () {
+      _idle = null;
+      if (!mounted || !_atTop || _showIntro || !_isHomeVisible) return;
+      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+      _setSpotlight(true);
+    });
+  }
+
+  void _setSpotlight(bool value) {
+    if (!mounted || value == _spotlight) return;
+    if (value && !_spotlightAllowed) return;
+    final focusWasOnRow = value && _focusOnRow();
+    setState(() => _spotlight = value);
+    final position = _scrollController.hasClients
+        ? _scrollController.position
+        : null;
+    if (value) {
+      _idle?.cancel();
+      _idle = null;
+      // Band plus inset is the window, so the page has to rest at 0.
+      if (position != null && position.pixels != 0) {
+        final duration = ZplayMotion.of(
+          context,
+          const Duration(milliseconds: 500),
+        );
+        if (duration == Duration.zero) {
+          position.jumpTo(0);
+        } else {
+          position.animateTo(
+            0,
+            duration: duration,
+            curve: ZplayMotion.emphasized,
+          );
+        }
+      }
+      if (focusWasOnRow) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _spotlight) HeroBanner.focusPlay(_heroKey);
+        });
+      }
+    } else {
+      _lastExit?.cancel();
+      _lastExit = Timer(_spotlightCooldown, () {});
+      if (position != null && position.pixels != 0) position.jumpTo(0);
+      _armIdle();
+    }
+  }
+
+  void _leaveSpotlight() {
+    if (_spotlight) _setSpotlight(false);
+  }
+
+  bool _focusOnRow() {
+    final focused = FocusManager.instance.primaryFocus?.context;
+    return focused != null &&
+        focused.findAncestorWidgetOfExactType<_SpotlightRow>() != null;
+  }
+
+  bool get _heroFocused {
+    final focused = FocusManager.instance.primaryFocus?.context;
+    return focused != null &&
+        focused.findAncestorWidgetOfExactType<HeroBanner>() != null;
+  }
+
+  /// Scrolling back up to the top (wheel momentum, scrollbar drag, touch
+  /// overscroll) opens the spotlight.
+  void _onPageScroll() {
+    _armIdle();
+    if (_spotlight || !_atTop || !_cooledDown) return;
+    if (_scrollController.position.userScrollDirection ==
+        ScrollDirection.forward) {
+      _setSpotlight(true);
+    }
+  }
+
+  void _onPointerSignal(PointerSignalEvent e) {
+    _armIdle();
+    if (e is! PointerScrollEvent) return;
+    final dy = e.scrollDelta.dy;
+    if (_spotlight && dy > 0) {
+      _leaveSpotlight();
+    } else if (!_spotlight && dy < 0 && _atTop && _cooledDown) {
+      // Wheel up at the top: the list cannot move, so _onPageScroll is silent.
+      _setSpotlight(true);
+    }
+  }
+
+  /// Desktop trackpads send pan gestures rather than wheel ticks.
+  void _onPanZoom(PointerPanZoomUpdateEvent e) {
+    _armIdle();
+    final dy = e.panDelta.dy;
+    if (_spotlight && dy < -4) {
+      _leaveSpotlight();
+    } else if (!_spotlight && dy > 4 && _atTop && _cooledDown) {
+      _setSpotlight(true);
+    }
+  }
+
+  /// In spotlight Left/Right browse the slides and Down or Escape/Back leave;
+  /// Up from the hero at the top enters. Anything else passes through.
+  KeyEventResult _onSpotlightKey(KeyEvent e) {
+    if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    _armIdle();
+    final key = e.logicalKey;
+    if (!_spotlight) {
+      if (key == LogicalKeyboardKey.arrowUp &&
+          e is KeyDownEvent &&
+          _atTop &&
+          _heroFocused &&
+          _spotlightAllowed) {
+        _setSpotlight(true);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+    if (key == LogicalKeyboardKey.arrowRight) {
+      HeroBanner.step(_heroKey, 1);
+    } else if (key == LogicalKeyboardKey.arrowLeft) {
+      HeroBanner.step(_heroKey, -1);
+    } else if (key == LogicalKeyboardKey.arrowDown || key.isBackKey) {
+      if (e is KeyDownEvent) _leaveSpotlight();
+    } else if (key != LogicalKeyboardKey.arrowUp) {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
 
   /// The rail the Top 10 is read from: the popular-films catalog, when it has
   /// at least ten titles.
@@ -217,6 +390,8 @@ class _HomePageState extends State<HomePage> {
     _resolveIntro();
 
     _loadHome();
+    _scrollController.addListener(_onPageScroll);
+    _armIdle();
   }
 
   /// Decides whether this launch gets the splash, then starts or skips it.
@@ -332,6 +507,7 @@ class _HomePageState extends State<HomePage> {
     _lastSlot = slot;
     if (returnedHome && mounted) {
       _loadHome();
+      _armIdle();
     }
   }
 
@@ -408,6 +584,9 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _similarDebounce?.cancel();
+    _idle?.cancel();
+    _lastExit?.cancel();
+    _scrollController.removeListener(_onPageScroll);
     HomePageSettings.changeNotifier.removeListener(_onSettingsChanged);
     AppThemeService.currentPalette.removeListener(_onSettingsChanged);
     MyListService.items.removeListener(_onSettingsChanged);
@@ -764,6 +943,15 @@ class _HomePageState extends State<HomePage> {
     // the window's top edge under the bar.
     final appBarInset = homeTopInsetFor(context);
 
+    // Narrowed into the phone band (or the hero went away) while in
+    // spotlight: drawn as the normal page now, and the flag follows.
+    final spotlight = _spotlight && _spotlightAllowed;
+    if (_spotlight && !spotlight) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_spotlightAllowed) _leaveSpotlight();
+      });
+    }
+
     final slots = <Widget>[
       // When the tabs are *not* in the control row - a narrow pointer window -
       // they are the head of the scroll content, directly under it. This is
@@ -807,6 +995,7 @@ class _HomePageState extends State<HomePage> {
         HeroBanner(
           key: _heroKey,
           movies: featured,
+          spotlight: spotlight,
           onHeightChanged: (height) {
             if (mounted && height != _heroBandHeight) {
               setState(() => _heroBandHeight = height);
@@ -925,23 +1114,46 @@ class _HomePageState extends State<HomePage> {
           else if (_error != null && _sections.isEmpty)
             ErrorView(error: _error, onRetry: _loadHome)
           else
-            RefreshIndicator(
-              color: tokens.accent,
-              backgroundColor: tokens.surface,
-              onRefresh: _loadHome,
-              child: PageScrollPulse(
-                notifier: _pageScrollPulse,
-                child: ListView.builder(
-                  key: _pageKey,
-                  controller: _scrollController,
-                  clipBehavior: Clip.none,
-                  // Top padding rather than a leading spacer - see `appBarInset`.
-                  padding: EdgeInsets.only(top: appBarInset),
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
+            Listener(
+              onPointerHover: (_) => _armIdle(),
+              onPointerDown: (_) => _armIdle(),
+              onPointerSignal: _onPointerSignal,
+              onPointerPanZoomUpdate: _onPanZoom,
+              child: RefreshIndicator(
+                color: tokens.accent,
+                backgroundColor: tokens.surface,
+                onRefresh: _loadHome,
+                child: PageScrollPulse(
+                  notifier: _pageScrollPulse,
+                  // Touch: the list is locked in spotlight, so a swipe up is
+                  // what brings the rows back.
+                  child: GestureDetector(
+                    onVerticalDragUpdate: spotlight
+                        ? (d) {
+                            if (d.delta.dy < -6) _leaveSpotlight();
+                          }
+                        : null,
+                    child: ListView.builder(
+                      key: _pageKey,
+                      controller: _scrollController,
+                      clipBehavior: Clip.none,
+                      // Top padding rather than a leading spacer - see `appBarInset`.
+                      padding: EdgeInsets.only(top: appBarInset),
+                      physics: spotlight
+                          ? const NeverScrollableScrollPhysics()
+                          : const BouncingScrollPhysics(
+                              parent: AlwaysScrollableScrollPhysics(),
+                            ),
+                      itemCount: slots.length,
+                      // Slot 0 is the hero; everything below it is a row.
+                      itemBuilder: (context, index) => index == 0
+                          ? slots[0]
+                          : _SpotlightRow(
+                              hidden: spotlight,
+                              child: slots[index],
+                            ),
+                    ),
                   ),
-                  itemCount: slots.length,
-                  itemBuilder: (context, index) => slots[index],
                 ),
               ),
             ),
@@ -973,14 +1185,15 @@ class _HomePageState extends State<HomePage> {
         skipTraversal: true,
         descendantsAreFocusable: true,
         onKeyEvent: (node, event) {
+          final focusedWidget =
+              FocusManager.instance.primaryFocus?.context?.widget;
+          if (focusedWidget is EditableText) {
+            _armIdle();
+            return KeyEventResult.ignored;
+          }
+          final spotlightResult = _onSpotlightKey(event);
+          if (spotlightResult == KeyEventResult.handled) return spotlightResult;
           if (event is KeyDownEvent) {
-            final primaryFocus = FocusManager.instance.primaryFocus;
-            if (primaryFocus != null && primaryFocus.context != null) {
-              final focusedWidget = primaryFocus.context!.widget;
-              if (focusedWidget is EditableText) {
-                return KeyEventResult.ignored;
-              }
-            }
             // Toggling lives in the shell now (F11 and the rail row), so it
             // works from every slot rather than only from this page. Escape
             // stays here: leaving fullscreen is a per-screen reflex.
@@ -1029,7 +1242,9 @@ class _HomePageState extends State<HomePage> {
       // the D-pad moves focus and `_revealFocused` follows it. The width stays
       // as the *room* test and not the input test: the pill is 412 dp tall, so
       // a window narrower than this has nowhere to put it on any input.
+      // Hidden in spotlight, where the list does not scroll.
       if (!FormFactorService.hasRemoteInput &&
+          !_spotlight &&
           MediaQuery.sizeOf(context).width > 800)
         Positioned(
           right: 24,
@@ -1465,6 +1680,32 @@ class _GlassAppBar extends StatelessWidget {
 /// past recognition, so decoding a full-width still would spend RAM and decode
 /// time on detail that is thrown away by the blur. This is the single largest
 /// cost this widget would otherwise add to a memory-constrained television.
+/// A Home row in spotlight: faded out, unclickable and out of focus's reach.
+///
+/// Faded with opacity rather than VyseTV's background-coloured overlay: the
+/// rows sit over [_HeroBackdropBand], and a flat `tokens.bg` sheet over them
+/// would show as a seam against the blurred art around it.
+class _SpotlightRow extends StatelessWidget {
+  final bool hidden;
+  final Widget child;
+
+  const _SpotlightRow({required this.hidden, required this.child});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: hidden,
+    child: ExcludeFocus(
+      excluding: hidden,
+      child: AnimatedOpacity(
+        opacity: hidden ? 0 : 1,
+        duration: ZplayMotion.of(context, _HomePageState._rowFade),
+        curve: Curves.easeOut,
+        child: child,
+      ),
+    ),
+  );
+}
+
 class _HeroBackdropBand extends StatelessWidget {
   /// Wide artwork of the current slide, or null when there is none.
   final String? url;

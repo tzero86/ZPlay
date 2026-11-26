@@ -15,6 +15,8 @@ at the bottom.
 
 **Update (Stage 2b, feat/zplay-2.0):** the hero (`lib/widgets/home/hero_banner.dart`, `hero_stage.dart`) cross-fades slides in place rather than paging: the outgoing slide stays for the fade behind `ExcludeFocus`/`IgnorePointer`, and one shared Play focus node carries focus to the incoming slide. A poster card sits beside the title on tablet and up when the band is tall enough (not on the 236 dp TV band); an add-to-My-List icon pill ends the action row; a horizontal swipe changes slide off a television; the next slide's art is pre-cached.
 
+**Update (Stage 2f, feat/zplay-2.0):** Home has VyseTV's spotlight on tablet and desktop (`_HomePageState` in `lib/pages/home/home_page.dart`): 10 s idle at the top, a scroll up at the top, or Up from the hero enters; the hero takes the window and the rows below fade (opacity, so the blurred backdrop band shows no seam) behind `IgnorePointer`/`ExcludeFocus` while the list is locked at offset 0. A downward wheel/trackpad scroll, a touch swipe up, Down, Escape/Back, or a resize into the phone band leaves, and a 600 ms cooldown stops momentum bouncing back in. Never on a phone or a television.
+
 Phases 1 to 4 of the plan below have landed. Phase 5 has not.
 
 **Phase 4, the token migration, landed across `lib/`.** Every page and shared widget now reads

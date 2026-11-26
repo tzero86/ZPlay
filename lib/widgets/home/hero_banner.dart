@@ -390,6 +390,22 @@ class HeroBanner extends StatefulWidget {
     this.precacheOverride,
   });
 
+  /// Moves the hero mounted under [key] [delta] slides, clamped at the ends
+  /// like the swipe. For the page's spotlight keys; no-op without a hero.
+  static void step(GlobalKey key, int delta) {
+    final state = key.currentState;
+    if (state is! _HeroBannerState) return;
+    final target = state._index + delta;
+    if (target >= 0 && target < state._totalSlideCount) state._select(target);
+  }
+
+  /// Puts focus on the staged slide's Play of the hero under [key].
+  static void focusPlay(GlobalKey key) {
+    final state = key.currentState;
+    if (state is! _HeroBannerState) return;
+    if (state._playFocus.context != null) state._playFocus.requestFocus();
+  }
+
   @override
   State<HeroBanner> createState() => _HeroBannerState();
 }
