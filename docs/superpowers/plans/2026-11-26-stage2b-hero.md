@@ -96,6 +96,22 @@
 - [ ] **Step 5:** Run `flutter test test/widgets/home test/pages/home test/dpad test/shell` — expect PASS.
 - [ ] **Step 6:** Commit `feat(hero): text swap and next-slide warm-up`.
 
+### Task 4b: Add-to-list button in the action row
+
+**Files:**
+- Modify: `lib/widgets/home/hero_banner.dart` (`_HeroSlideState` action `Wrap`)
+- Test: `test/widgets/home/hero_banner_test.dart`
+
+**Interfaces:**
+- Consumes: `MyListService.items` (`ValueNotifier<List<MyListItem>>`), `MyListService.isInList(MyListItem)`, `MyListService.toggle(MyListItem)`, `MyListItem.fromMovie({required id, required name, poster, year, required type, ...})`.
+- Produces: private `class _AddToListButton extends StatelessWidget { const _AddToListButton({required Movie movie}); }` — icon-only secondary `PillButton` (add / check icon, localized tooltip and semantics label, reuse existing My List strings in `app_en.arb`), inside `_HeroPressable`, placed after More Info, rebuilt through `ValueListenableBuilder` on `MyListService.items`.
+
+- [ ] **Step 1: Write failing tests**: `'the add button toggles the title in My List and flips its icon'`; `'it is reachable by D-pad Right from More Info and Down still reaches the first rail'`; `'it is hidden with the rest of the row while actionsYielded'`.
+- [ ] **Step 2:** Run `test/widgets/home/hero_banner_test.dart` — expect FAIL.
+- [ ] **Step 3:** Implement `_AddToListButton`; the row stays one `Wrap`, so a narrow band wraps it rather than overflowing.
+- [ ] **Step 4:** Run the file plus `test/dpad` — expect PASS.
+- [ ] **Step 5:** Commit `feat(hero): add to My List from the hero`.
+
 ### Task 5: Verify, document, finish
 
 **Files:**
@@ -109,5 +125,5 @@
 
 ## Self-review notes
 
-- Spec goal 2 coverage: full-res art (already shipped, verified not rebuilt), poster beside backdrop (Task 3), slow drift (kept; parked on large surfaces/reduced motion as today), backdrop cross-fade (Tasks 1-2), text swapping (Task 4), Play/add/info row (unchanged; "add" stays out of scope unless a watchlist control already exists in the row).
+- Spec goal 2 coverage: full-res art (already shipped, verified not rebuilt), poster beside backdrop (Task 3), slow drift (kept; parked on large surfaces/reduced motion as today), backdrop cross-fade (Tasks 1-2), text swapping (Task 4), Play/add/info row (unchanged; add-to-list is Task 4b via `MyListService`).
 - Deliberately left to 2c: scroll parallax/fade-out of the hero while scrolling, row/page entrance motion, merging `HeroStaging` into `ZplayMotion`.
