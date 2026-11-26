@@ -370,6 +370,12 @@ class HeroBanner extends StatefulWidget {
   /// is 43% of it and a usable row of posters at the same time.
   final bool compact;
 
+  /// VyseTV's spotlight: the band grows to the whole window, the poster card
+  /// folds away and the text block glides to the centre. Layout only - the
+  /// page owns when it is on. Ignored on a phone and a television, which keep
+  /// their own heroes (see [HeroSlide.spotlight]).
+  final bool spotlight;
+
   /// Replaces the image precache in tests, which have no image host.
   @visibleForTesting
   final Future<void> Function(String url, int width)? precacheOverride;
@@ -380,6 +386,7 @@ class HeroBanner extends StatefulWidget {
     this.onHeightChanged,
     this.onBackdropChanged,
     this.compact = false,
+    this.spotlight = false,
     this.precacheOverride,
   });
 
@@ -747,6 +754,7 @@ class _HeroBannerState extends State<HeroBanner> {
   @override
   void didUpdateWidget(covariant HeroBanner oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.spotlight != widget.spotlight) _spotlightFlipped = true;
     if (!_sameSlides(oldWidget.movies, widget.movies)) {
       _index = 0;
       _detailsCache.clear();
@@ -995,6 +1003,23 @@ class _HeroBannerState extends State<HeroBanner> {
   /// this is the floor for the content that stays.
   static const double _heroContentMinimum = 234;
 
+  /// What a pointer band always leaves of the window below it: the first
+  /// rail's section header and a sliver of its posters.
+  static const double _railPeekMinimum = 48;
+
+  /// [HeroBanner.spotlight] where it applies: tablet and desktop windows.
+  bool get _spotlight =>
+      widget.spotlight &&
+      !widget.compact &&
+      switch (FormFactorService.of(context)) {
+        FormFactor.medium || FormFactor.expanded => true,
+        _ => false,
+      };
+
+  /// Set when the spotlight flag flips, so the next build morphs the band's
+  /// height; every other height change (a window resize) lands at once.
+  bool _spotlightFlipped = false;
+
   /// Height of a compact band, for a screen too short to spend 43% of itself on
   /// a hero.
   ///
@@ -1021,6 +1046,11 @@ class _HeroBannerState extends State<HeroBanner> {
   /// the result, and the floors were never checked against the space they were
   /// dividing. A hero may be small, but it may not be the only thing on screen.
   double _heroHeight(double screenWidth, double screenHeight) {
+    // Spotlight takes the whole window below the page's top inset: the art
+    // already bleeds up under that inset, so band plus inset is the window.
+    if (_spotlight) {
+      return math.max(_heroContentMinimum, screenHeight - homeTopInsetFor(context));
+    }
     final style = HomePageSettings.heroStyle.value;
     // The band sits below the app bar and the filter tabs, so "the whole
     // screen" is not available to it - which is what this comment claimed while
@@ -1101,9 +1131,12 @@ class _HeroBannerState extends State<HeroBanner> {
       _ => false,
     };
     if (pointer && screenHeight >= 600) {
-      const railPeek = 120.0;
-      final tall = screenHeight - chromeAbove - railPeek;
-      return tall.clamp(contentMinimum, screenHeight * 0.86);
+      // VyseTV's band: 90% of the window, so the first rail's header peeks
+      // below it. Capped so at least [_railPeekMinimum] of that header is
+      // left whatever the chrome above costs.
+      final band = (screenHeight * 0.9).clamp(500.0, 1200.0);
+      final cap = screenHeight - chromeAbove - _railPeekMinimum;
+      return math.max(contentMinimum, math.min(band, cap));
     }
 
     // Capped at 78% of the window: a desktop hero is a canvas, not the page,
@@ -1148,6 +1181,7 @@ class _HeroBannerState extends State<HeroBanner> {
                   detail: _detailsCache[movie.id],
                   screenWidth: screenWidth,
                   bandHeight: heroHeight,
+                  spotlight: _spotlight,
                   // A television has no pointer, so focus is the whole of
                   // "where the user is": while it is outside the hero the
                   // action row yields to whatever has it. Off a television
@@ -1211,6 +1245,12 @@ class _HeroBannerState extends State<HeroBanner> {
         : _heroHeight(screenWidth, screenHeight);
     final tokens = context.tokens;
     final totalSlides = _totalSlideCount;
+    // A running morph keeps its own duration, so clearing the flag after this
+    // build does not cut it short.
+    final morph = _spotlightFlipped
+        ? ZplayMotion.of(context, ZplayMotion.heroMorph)
+        : Duration.zero;
+    _spotlightFlipped = false;
     // Reported from the same number the layout uses, in both the empty and the
     // populated case. A post-frame callback rather than a call in build, because
     // the listener is the parent's `setState` and calling it during a build
@@ -1247,7 +1287,9 @@ class _HeroBannerState extends State<HeroBanner> {
         _syncHover();
         _startTimer();
       },
-      child: SizedBox(
+      child: AnimatedContainer(
+        duration: morph,
+        curve: ZplayMotion.emphasized,
         height: heroHeight,
         width: double.infinity,
         child: Stack(
@@ -1460,6 +1502,11 @@ class HeroSlide extends StatefulWidget {
   /// stage only - see `_HeroBannerState._playFocus`.
   final FocusNode? playFocusNode;
 
+  /// Centred layout: the poster folds, the block glides to bottom-centre and
+  /// its lines centre. Tablet and desktop only; a phone and a television keep
+  /// the left-aligned slide whatever this says.
+  final bool spotlight;
+
   const HeroSlide({
     super.key,
     required this.movie,
@@ -1471,6 +1518,7 @@ class HeroSlide extends StatefulWidget {
     this.onArtworkChanged,
     this.onArtworkRejected,
     this.playFocusNode,
+    this.spotlight = false,
   });
 
   @override
@@ -1697,8 +1745,21 @@ class _HeroSlideState extends State<HeroSlide>
           );
     // Width the poster actually takes: none while it is folded for the
     // preview or collapsed after a failed load, so the column gets it back.
+    final centred =
+        widget.spotlight &&
+        !isCompact &&
+        (formFactor == FormFactor.medium || formFactor == FormFactor.expanded);
+    final morph = ZplayMotion.of(context, ZplayMotion.heroMorph);
+    final blockAlign = centred ? Alignment.bottomCenter : Alignment.bottomLeft;
+    // One line of the block, gliding between the left edge and the centre.
+    Widget line(Widget child) => AnimatedAlign(
+      alignment: blockAlign,
+      duration: morph,
+      curve: ZplayMotion.emphasized,
+      child: child,
+    );
     final posterShown =
-        hasPoster && !_previewUp && _failedPosterUrl != posterUrl;
+        hasPoster && !_previewUp && !centred && _failedPosterUrl != posterUrl;
     final posterOccupied = posterShown ? posterWidth + _posterGap : 0.0;
     // The column grows into the room the band has, up to 680 dp, so Play,
     // More Info, Trailer, Add and the sound control stay one row and the block
@@ -1844,20 +1905,63 @@ class _HeroSlideState extends State<HeroSlide>
             },
           ),
         ),
+        // The left scrim is for left-aligned text; in spotlight it fades out
+        // and a soft pool of shadow gathers under the centred block instead
+        // (VyseTV's `_Scrims`, t 0 -> 1 over the hero morph).
         Positioned(
           top: -bleedTop,
           left: 0,
           right: 0,
           bottom: 0,
-          child: BakedGradient(
-            axis: Axis.horizontal,
-            gradient: LinearGradient(
-              stops: const [0.0, 0.42, 0.72, 1.0],
-              colors: [
-                tokens.bg.withValues(alpha: 0.72),
-                tokens.bg.withValues(alpha: 0.38),
-                tokens.bg.withValues(alpha: 0.0),
-                tokens.bg.withValues(alpha: 0.0),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: centred ? 1.0 : 0.0),
+            duration: morph,
+            curve: ZplayMotion.emphasized,
+            builder: (context, t, _) => Stack(
+              fit: StackFit.expand,
+              children: [
+                if (t < 1)
+                  BakedGradient(
+                    key: const Key('hero-left-scrim'),
+                    axis: Axis.horizontal,
+                    gradient: LinearGradient(
+                      stops: const [0.0, 0.42, 0.72, 1.0],
+                      colors: [
+                        tokens.bg.withValues(alpha: 0.72 * (1 - t)),
+                        tokens.bg.withValues(alpha: 0.38 * (1 - t)),
+                        tokens.bg.withValues(alpha: 0.0),
+                        tokens.bg.withValues(alpha: 0.0),
+                      ],
+                    ),
+                  ),
+                // Bounded rather than full-band: it is a live radial shader,
+                // and full-window gradient shaders are what [BakedGradient]
+                // exists to avoid.
+                if (t > 0)
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: IgnorePointer(
+                      child: RepaintBoundary(
+                        child: SizedBox(
+                          key: const Key('hero-centre-pool'),
+                          width: math.min(widget.screenWidth, 1100.0),
+                          height: math.min(bandHeight * 0.75, 620.0),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: RadialGradient(
+                                center: const Alignment(0, 0.5),
+                                radius: 0.9,
+                                colors: [
+                                  tokens.bg.withValues(alpha: 0.55 * t),
+                                  tokens.bg.withValues(alpha: 0.0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1888,8 +1992,13 @@ class _HeroSlideState extends State<HeroSlide>
               : (heroStyle == HeroStyle.minimalist
                     ? ZplaySpacing.s24
                     : ZplaySpacing.s48),
-          child: Align(
-            alignment: Alignment.bottomLeft,
+          // The left and right insets are equal, so bottom-centre in here is
+          // the band's centre line; the glide is this alignment and the
+          // poster's fold together.
+          child: AnimatedAlign(
+            alignment: blockAlign,
+            duration: morph,
+            curve: ZplayMotion.emphasized,
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: isCompact
@@ -1911,7 +2020,7 @@ class _HeroSlideState extends State<HeroSlide>
                       _HeroPosterCard(
                         url: posterUrl,
                         width: posterWidth,
-                        visible: !_previewUp,
+                        visible: !_previewUp && !centred,
                         onFailed: () {
                           if (!mounted) return;
                           setState(() => _failedPosterUrl = posterUrl);
@@ -1920,14 +2029,18 @@ class _HeroSlideState extends State<HeroSlide>
                     Flexible(
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: textMaxWidth),
+                        // Stretched, with each line gliding inside the full
+                        // width: the block keeps one width in both layouts and
+                        // only its lines move.
                         child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // Title / clearlogo, and the block leads with it: the logo
                     // when the detail carries one, the plain name otherwise -
                     // never both. See `_HeroTitle`.
                     _HeroTitle(
+                      centred: centred,
                       title: movie.name,
                       logoUrl: logo,
                       isCompact: isCompact || heroStyle == HeroStyle.minimalist,
@@ -1952,7 +2065,7 @@ class _HeroSlideState extends State<HeroSlide>
                     // inside a band whose height is fixed at 236 dp on a
                     // television, so a second line here pushes the title off the
                     // top of the band. See `HeroMetaLine`.
-                    HeroMetaLine(
+                    line(HeroMetaLine(
                       terms: [
                         // Three genres, and the number is the one the genre
                         // chips used to show. It is also what keeps the line one
@@ -1975,7 +2088,7 @@ class _HeroSlideState extends State<HeroSlide>
                       // star, not a word in a sentence, and reading `8.6` between
                       // two interpuncts reads as a year.
                       leadingRating: rating,
-                    ),
+                    )),
 
                     // The synopsis, two lines with a fade: the reference carries
                     // the pitch and the metadata line carries the facts. Dropped
@@ -1984,7 +2097,12 @@ class _HeroSlideState extends State<HeroSlide>
                         !shrinkTitle &&
                         (detail?.description ?? '').trim().isNotEmpty) ...[
                       const SizedBox(height: ZplaySpacing.s8),
-                      _HeroSynopsis(text: detail!.description!.trim()),
+                      line(
+                        _HeroSynopsis(
+                          text: detail!.description!.trim(),
+                          centred: centred,
+                        ),
+                      ),
                     ],
 
                     // Action buttons
@@ -2013,13 +2131,16 @@ class _HeroSlideState extends State<HeroSlide>
                     // landing on one brings it straight back. A pointer keeps them
                     // regardless - there is no ring there to say where focus is, and
                     // a hero with no actions reads as broken.
-                    AnimatedOpacity(
+                    line(AnimatedOpacity(
                       opacity: widget.actionsYielded ? 0.0 : 1.0,
                       duration: MediaQuery.disableAnimationsOf(context)
                           ? Duration.zero
                           : ZplayMotion.base,
                       curve: ZplayMotion.standard,
                       child: Wrap(
+                        alignment: centred
+                            ? WrapAlignment.center
+                            : WrapAlignment.start,
                         // Three pills on a row that is not wide enough for them
                         // overflowed, and the stripes showed on every screen because
                         // an `IndexedStack` lays out all of its children. `Wrap` puts
@@ -2122,7 +2243,7 @@ class _HeroSlideState extends State<HeroSlide>
                             ),
                         ],
                       ),
-                    ),
+                    )),
                   ],
                 ),
                       ),
@@ -2402,8 +2523,9 @@ class _HeroPressScaleState extends State<_HeroPressScale> {
 /// there.
 class _HeroSynopsis extends StatelessWidget {
   final String text;
+  final bool centred;
 
-  const _HeroSynopsis({required this.text});
+  const _HeroSynopsis({required this.text, this.centred = false});
 
   @override
   Widget build(BuildContext context) {
@@ -2420,6 +2542,7 @@ class _HeroSynopsis extends StatelessWidget {
         text,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
+        textAlign: centred ? TextAlign.center : TextAlign.start,
         style: ZplayType.body.toStyle(color: tokens.textEmphasis),
       ),
     );
@@ -2482,7 +2605,11 @@ class _HeroTitle extends StatelessWidget {
     required this.logoUrl,
     required this.isCompact,
     this.shrink = false,
+    this.centred = false,
   });
+
+  /// Spotlight: the name glides to the centre line and centres its lines.
+  final bool centred;
 
   /// Either the title as text or the title's own logo - **never both at once.**
   ///
@@ -2507,16 +2634,23 @@ class _HeroTitle extends StatelessWidget {
       title,
       maxLines: small ? 1 : 2,
       overflow: TextOverflow.ellipsis,
+      textAlign: centred ? TextAlign.center : TextAlign.start,
       style: textStyle,
     );
 
     // The logo is a *slot*, filled or not - never both filled and not.
-    final logoSlot = _HeroLogoSlot(logoUrl: logoUrl, fallback: titleText);
+    final logoSlot = _HeroLogoSlot(
+      logoUrl: logoUrl,
+      fallback: titleText,
+      centred: centred,
+    );
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Align(
-        alignment: Alignment.bottomLeft,
+      child: AnimatedAlign(
+        alignment: centred ? Alignment.bottomCenter : Alignment.bottomLeft,
+        duration: ZplayMotion.of(context, ZplayMotion.heroMorph),
+        curve: ZplayMotion.emphasized,
         child: logoUrl == null || logoUrl!.isEmpty ? titleText : logoSlot,
       ),
     );
@@ -2560,7 +2694,14 @@ class _HeroLogoSlot extends StatefulWidget {
   /// arrives.
   final Widget fallback;
 
-  const _HeroLogoSlot({required this.logoUrl, required this.fallback});
+  const _HeroLogoSlot({
+    required this.logoUrl,
+    required this.fallback,
+    this.centred = false,
+  });
+
+  /// Spotlight: the wordmark sits on the centre line of its box.
+  final bool centred;
 
   @override
   State<_HeroLogoSlot> createState() => _HeroLogoSlotState();
@@ -2616,7 +2757,9 @@ class _HeroLogoSlotState extends State<_HeroLogoSlot> {
     return Image(
       image: provider,
       fit: BoxFit.contain,
-      alignment: Alignment.bottomLeft,
+      alignment: widget.centred
+          ? Alignment.bottomCenter
+          : Alignment.bottomLeft,
       filterQuality: FilterQuality.medium,
       // The only line here that decides what is on screen. Until a frame has
       // decoded the text is the whole answer; the moment one exists the text is

@@ -23,7 +23,65 @@
 /// scrolling down worked and scrolling back up did not.
 library;
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+
+import 'package:zplay/models/movie/movie.dart';
+import 'package:zplay/services/home/home_page_settings.dart';
+import 'package:zplay/services/layout/device_profile.dart';
+import 'package:zplay/services/metadata/metadata_service.dart';
+import 'package:zplay/widgets/home/hero_banner.dart';
+
+class _NotFound extends http.BaseClient {
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async =>
+      http.StreamedResponse(Stream.value(const <int>[]), 404);
+}
+
+/// The band height the real carousel reports through `onHeightChanged`, and
+/// the height of the box it actually lays out, on a [size] window.
+Future<(double reported, double laidOut)> _bandFor(
+  WidgetTester tester,
+  Size size, {
+  bool spotlight = false,
+  bool compact = false,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  double? reported;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: Scaffold(
+            body: ListView(
+              children: [
+                HeroBanner(
+                  movies: [
+                    Movie(
+                      id: 'film-1',
+                      name: 'The Odyssey',
+                      type: 'movie',
+                      addonBaseUrl: 'https://addon.invalid',
+                    ),
+                  ],
+                  spotlight: spotlight,
+                  compact: compact,
+                  onHeightChanged: (h) => reported = h,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+  return (reported!, tester.getSize(find.byType(HeroBanner)).height);
+}
 
 /// Chrome stacked above the hero, from `HomePage._topInsetFor`: the page's own
 /// control row, the 8 dp gap under it, and the safe-area inset the shell did not
@@ -324,6 +382,87 @@ void main() {
         anyOf(32, 46),
         reason: 'the name is never dropped, only resized',
       );
+    });
+  });
+
+  group('pointer windows: the band fills the window like the reference', () {
+    setUp(() {
+      HomePageSettings.heroAutoRotate.value = false;
+      HomePageSettings.heroStyle.value = HeroStyle.immersive;
+      MetadataService.client = _NotFound();
+      DeviceProfile.debugSetTelevision(value: false);
+    });
+    tearDown(() {
+      HomePageSettings.heroAutoRotate.value = true;
+      DeviceProfile.debugSetTelevision(value: false);
+      MetadataService.clearCache();
+      MetadataService.client = http.Client();
+    });
+
+    // Standalone, the chrome above the band is the 8 dp gap alone: a pointer
+    // form factor has no page control row and the test has no shell bar.
+    const chromeAbove = 8.0;
+
+    testWidgets(
+      'expanded form factor hero is 90% of the window height clamped 500..1200',
+      (tester) async {
+        addTearDown(tester.view.reset);
+        for (final (size, expected) in const [
+          (Size(1280, 720), 648.0),
+          (Size(1024, 640), 576.0),
+          (Size(1920, 1080), 972.0),
+          (Size(2560, 1440), 1200.0),
+          (Size(3840, 2160), 1200.0),
+        ]) {
+          final (reported, laidOut) = await _bandFor(tester, size);
+          expect(reported, closeTo(expected, 0.01), reason: '$size');
+          expect(laidOut, closeTo(expected, 0.01), reason: '$size');
+          expect(
+            size.height - chromeAbove - reported,
+            greaterThanOrEqualTo(48),
+            reason: '$size: the first rail still peeks below the band',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('spotlight band is the full window height', (tester) async {
+      addTearDown(tester.view.reset);
+      for (final size in const [Size(1280, 720), Size(1920, 1080)]) {
+        final (reported, laidOut) = await _bandFor(
+          tester,
+          size,
+          spotlight: true,
+        );
+        // The band starts below the page's top inset (its art bleeds up
+        // under it), so the full window is the inset plus the band.
+        expect(reported + chromeAbove, closeTo(size.height, 0.01));
+        expect(laidOut, closeTo(reported, 0.01));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('television and phone ignore spotlight true', (tester) async {
+      addTearDown(tester.view.reset);
+      final phone = await _bandFor(tester, const Size(390, 844));
+      final phoneSpot = await _bandFor(
+        tester,
+        const Size(390, 844),
+        spotlight: true,
+      );
+      expect(phoneSpot, phone);
+
+      DeviceProfile.debugSetTelevision(value: true);
+      final tv = await _bandFor(tester, const Size(960, 540), compact: true);
+      final tvSpot = await _bandFor(
+        tester,
+        const Size(960, 540),
+        compact: true,
+        spotlight: true,
+      );
+      expect(tvSpot, tv);
+      expect(tv.$1, 236);
     });
   });
 }

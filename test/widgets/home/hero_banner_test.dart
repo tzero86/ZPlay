@@ -22,9 +22,11 @@ import 'package:zplay/models/movie/movie.dart';
 import 'package:zplay/models/movie/movie_detail.dart';
 import 'package:zplay/pages/player/watch_screen.dart';
 import 'package:zplay/services/home/home_page_settings.dart';
+import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/services/playback/quick_play_settings.dart';
 import 'package:zplay/utils/navigation/route_transitions.dart';
 import 'package:zplay/services/my_list/my_list_service.dart';
+import 'package:zplay/widgets/common/hero_meta_line.dart';
 import 'package:zplay/widgets/common/pill_button.dart';
 import 'package:zplay/widgets/common/trailer_mute_button.dart';
 import 'package:zplay/widgets/home/hero_banner.dart';
@@ -74,12 +76,16 @@ Future<void> _pumpSlide(
   double width = 800,
   double height = 400,
   bool actionsYielded = false,
+  bool spotlight = false,
+  bool reducedMotion = true,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Builder(
         builder: (context) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          data: MediaQuery.of(
+            context,
+          ).copyWith(disableAnimations: reducedMotion),
           child: Scaffold(
             body: Center(
               child: SizedBox(
@@ -91,6 +97,7 @@ Future<void> _pumpSlide(
                   screenWidth: width,
                   bandHeight: height,
                   actionsYielded: actionsYielded,
+                  spotlight: spotlight,
                 ),
               ),
             ),
@@ -147,9 +154,13 @@ Future<void> _pumpWide(
   required Movie movie,
   double width = 1280,
   double bandHeight = 400,
+  double viewHeight = 1100,
   bool fail = false,
+  bool spotlight = false,
+  bool reducedMotion = true,
+  MovieDetail? detail,
 }) async {
-  tester.view.physicalSize = Size(width, 1100);
+  tester.view.physicalSize = Size(width, viewHeight);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   HeroSlide.posterCacheManagerForTesting = _PosterCache(fail: fail);
@@ -157,9 +168,11 @@ Future<void> _pumpWide(
   await _pumpSlide(
     tester,
     movie: movie,
-    detail: _detail(),
+    detail: detail ?? _detail(),
     width: width,
     height: bandHeight,
+    spotlight: spotlight,
+    reducedMotion: reducedMotion,
   );
 }
 
@@ -315,6 +328,188 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  });
+
+  group('spotlight', () {
+    tearDown(() => DeviceProfile.debugSetTelevision(value: false));
+
+    testWidgets(
+      'spotlight centres the title and the action row and folds the poster',
+      (tester) async {
+        await _pumpWide(
+          tester,
+          movie: _movie(poster: _posterUrl, trailerKey: 'abc123'),
+          bandHeight: 712,
+          viewHeight: 720,
+          spotlight: true,
+        );
+
+        expect(tester.getSize(find.byKey(_card)).width, 0);
+        expect(
+          tester.getCenter(find.text('The Odyssey')).dx,
+          closeTo(640, 1),
+          reason: 'the title sits on the band centre line',
+        );
+        expect(tester.getCenter(find.byType(Wrap)).dx, closeTo(640, 1));
+        expect(
+          tester.getCenter(find.byType(HeroMetaLine)).dx,
+          closeTo(640, 1),
+          reason: 'the metadata line is centred with the block',
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('leaving spotlight returns the poster and left alignment', (
+      tester,
+    ) async {
+      await _pumpWide(
+        tester,
+        movie: _movie(poster: _posterUrl),
+        bandHeight: 712,
+        viewHeight: 720,
+        spotlight: true,
+      );
+      expect(tester.getSize(find.byKey(_card)).width, 0);
+
+      await _pumpWide(
+        tester,
+        movie: _movie(poster: _posterUrl),
+        bandHeight: 648,
+        viewHeight: 720,
+      );
+      final card = tester.getRect(find.byKey(_card));
+      expect(card.width, greaterThan(32));
+      expect(tester.getTopLeft(find.text('The Odyssey')).dx, closeTo(card.right, 0.5));
+      expect(tester.getTopLeft(find.byType(Wrap)).dx, closeTo(card.right, 0.5));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the block glides to the centre over the hero morph', (
+      tester,
+    ) async {
+      await _pumpWide(
+        tester,
+        movie: _movie(),
+        bandHeight: 648,
+        viewHeight: 720,
+        reducedMotion: false,
+      );
+      expect(tester.getTopLeft(find.text('The Odyssey')).dx, 48);
+
+      await _pumpWide(
+        tester,
+        movie: _movie(),
+        bandHeight: 712,
+        viewHeight: 720,
+        spotlight: true,
+        reducedMotion: false,
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      final mid = tester.getCenter(find.text('The Odyssey')).dx;
+      final leftCentre = 48 + tester.getSize(find.text('The Odyssey')).width / 2;
+      expect(mid, greaterThan(leftCentre + 1), reason: 'moving, not parked');
+      expect(mid, lessThan(639), reason: 'gliding, not jumped');
+
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(tester.getCenter(find.text('The Odyssey')).dx, closeTo(640, 1));
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final spot in [false, true]) {
+      testWidgets(
+        'no overflow at 1280x720 ${spot ? 'in spotlight' : 'beside the poster'}',
+        (tester) async {
+          await _pumpWide(
+            tester,
+            movie: _movie(
+              name: 'The Extraordinarily Long and Winding Title of a Film '
+                  'Nobody Can Fit On One Line',
+              poster: _posterUrl,
+              trailerKey: 'abc123',
+            ),
+            detail: MovieDetail(
+              id: 'film-1',
+              type: 'movie',
+              name: 'x',
+              year: '2024',
+              runtime: '2h 47m',
+              imdbRating: '8.0',
+              genres: const ['Science Fiction', 'Adventure', 'Thriller'],
+              description: 'A very long synopsis. ' * 20,
+            ),
+            bandHeight: spot ? 712 : 648,
+            viewHeight: 720,
+            spotlight: spot,
+          );
+          tester
+              .widget<TrailerPreviewGate>(find.byType(TrailerPreviewGate))
+              .onPreviewUp!(true);
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          final rows = {
+            for (final e in find.byType(PillButton).evaluate())
+              tester.getTopLeft(find.byElementPredicate((x) => x == e)).dy,
+          };
+          expect(rows.length, 1, reason: 'the action row stays one row');
+        },
+      );
+    }
+
+    testWidgets('television and phone ignore spotlight true', (tester) async {
+      Future<(Offset, double)> layout({
+        required bool spotlight,
+        required double width,
+        required double height,
+        required double band,
+      }) async {
+        await _pumpWide(
+          tester,
+          movie: _movie(poster: _posterUrl),
+          width: width,
+          viewHeight: height,
+          bandHeight: band,
+          spotlight: spotlight,
+        );
+        final card = find.byKey(_card);
+        return (
+          tester.getTopLeft(find.text('The Odyssey')),
+          card.evaluate().isEmpty ? -1.0 : tester.getSize(card).width,
+        );
+      }
+
+      DeviceProfile.debugSetTelevision(value: true);
+      final tvOff = await layout(
+        spotlight: false,
+        width: 960,
+        height: 540,
+        band: 400,
+      );
+      final tvOn = await layout(
+        spotlight: true,
+        width: 960,
+        height: 540,
+        band: 400,
+      );
+      expect(tvOn, tvOff, reason: 'a television keeps its Stage 1 layout');
+      expect(tvOn.$1.dx, greaterThan(48), reason: 'poster still beside it');
+
+      DeviceProfile.debugSetTelevision(value: false);
+      final phoneOff = await layout(
+        spotlight: false,
+        width: 390,
+        height: 844,
+        band: 520,
+      );
+      final phoneOn = await layout(
+        spotlight: true,
+        width: 390,
+        height: 844,
+        band: 520,
+      );
+      expect(phoneOn, phoneOff, reason: 'a phone keeps its normal hero');
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('the metadata renders as one line', (tester) async {
