@@ -172,6 +172,37 @@ void main() {
     await _dispose(tester);
   });
 
+  testWidgets('a slow drag past a quarter of the band selects a slide', (
+    tester,
+  ) async {
+    await _pumpBanner(tester, count: 3);
+    final band = tester.getRect(find.byType(HeroSlideStage));
+
+    // 20 dp every 200 ms is 100 dp/s: below the fling bar, so only the
+    // distance can carry it. A short slow pull stays put.
+    Future<void> slowDrag(double dx, int steps) async {
+      final gesture = await tester.startGesture(band.center);
+      for (var i = 0; i < steps; i++) {
+        await gesture.moveBy(Offset(dx, 0));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+    }
+
+    await slowDrag(-20, 4);
+    expect(_heroTitles(tester), [_titles[0]], reason: '80 dp is a pull');
+
+    final steps = (band.width * 0.3 / 20).ceil();
+    await slowDrag(-20, steps);
+    expect(_heroTitles(tester), [_titles[1]], reason: 'left is next');
+
+    await slowDrag(20, steps);
+    expect(_heroTitles(tester), [_titles[0]], reason: 'right is previous');
+    await _dispose(tester);
+  });
+
   testWidgets('a swipe is ignored when FormFactorService.hasRemoteInput', (
     tester,
   ) async {

@@ -17,8 +17,9 @@
 ///
 /// So the rule under test is that the pin follows the *input device*: a
 /// remote-driven form factor gets no swipe handler and keeps its
-/// dashes-and-timer route, and everywhere else a horizontal fling is an
-/// ordinary carousel swipe. (The hero now cross-fades rather than pages.) The swipe is asserted by dragging - a
+/// dashes-and-timer route, and everywhere else a horizontal swipe - a drag past
+/// a quarter of the band, or a fling - is an ordinary carousel swipe. (The hero
+/// now cross-fades rather than pages.) The swipe is asserted by dragging - a
 /// hero whose physics permit a drag but whose page never changes is the same bug
 /// wearing a different hat, and only a drag can see it.
 ///
@@ -433,11 +434,11 @@ void main() {
           'handler is the phone bug itself: the band must take a finger drag.',
     );
 
-    // Four fifths of the band, the way a thumb crosses it, at a thumb's speed:
-    // the swipe moves on velocity (past 200 dp/s), so it lands on the next
-    // slide instead of staying on this one.
+    // Four fifths of the band, the way a thumb crosses it: past a quarter of
+    // the band, so the swipe lands on the next slide however slowly the finger
+    // travelled.
     final band = _heroBand(tester);
-    await tester.flingFrom(band.center, Offset(-band.width * 0.8, 0), 1000);
+    await tester.dragFrom(band.center, Offset(-band.width * 0.8, 0));
     await _settleGesture(tester);
 
     expect(
@@ -448,6 +449,30 @@ void main() {
           '"${_slideTitles.first}". A carousel whose physics allow the drag but '
           'whose page never changes is the same defect with a different cause, '
           'and a test that only reads `physics` back cannot see it.',
+    );
+  });
+
+  testWidgets('a short fast fling moves a pointer hero between slides', (
+    tester,
+  ) async {
+    final shell = _shellReportingHome();
+    await _mountHome(tester, shell);
+    await _settleAtHero(tester);
+    expect(
+      _currentHeroTitle(tester),
+      _slideTitles.first,
+      reason: 'precondition: the hero leads with the first slide',
+    );
+
+    // A flick: well under a quarter of the band, but past 200 dp/s.
+    final band = _heroBand(tester);
+    await tester.flingFrom(band.center, Offset(-band.width * 0.15, 0), 1000);
+    await _settleGesture(tester);
+
+    expect(
+      _currentHeroTitle(tester),
+      _slideTitles[1],
+      reason: 'a fast flick changes slide even when it travels little',
     );
   });
 
@@ -476,6 +501,8 @@ void main() {
     );
 
     final band = _heroBand(tester);
+    await tester.dragFrom(band.center, Offset(-band.width * 0.8, 0));
+    await _settleGesture(tester);
     await tester.flingFrom(band.center, Offset(-band.width * 0.8, 0), 1000);
     await _settleGesture(tester);
 

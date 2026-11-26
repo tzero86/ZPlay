@@ -22,6 +22,8 @@ import 'package:zplay/models/movie/movie.dart';
 import 'package:zplay/models/movie/movie_detail.dart';
 import 'package:zplay/services/home/home_page_settings.dart';
 import 'package:zplay/services/my_list/my_list_service.dart';
+import 'package:zplay/widgets/common/pill_button.dart';
+import 'package:zplay/widgets/common/trailer_mute_button.dart';
 import 'package:zplay/widgets/home/hero_banner.dart';
 import 'package:zplay/widgets/movie/trailer_preview.dart';
 
@@ -31,11 +33,13 @@ Movie _movie({
   String name = 'The Odyssey',
   String? year = '2024',
   String? poster,
+  String? trailerKey,
 }) => Movie(
   id: 'film-1',
   name: name,
   year: year,
   poster: poster,
+  trailerKey: trailerKey,
   type: 'movie',
   addonBaseUrl: 'https://catalog.example',
 );
@@ -233,6 +237,81 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a collapsed poster gives its width back to the text column', (
+    tester,
+  ) async {
+    double wrapMax() =>
+        tester.renderObject<RenderBox>(find.byType(Wrap)).constraints.maxWidth;
+
+    await _pumpWide(
+      tester,
+      movie: _movie(poster: _posterUrl),
+      width: 900,
+      fail: true,
+    );
+    final beside = wrapMax();
+    expect(beside, lessThan(900 - 96), reason: 'precondition: poster shown');
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(tester.getSize(find.byKey(_card)).width, 0);
+    expect(wrapMax(), greaterThan(beside), reason: 'the 404 returns the width');
+    expect(tester.takeException(), isNull);
+  });
+
+  group('the action row stays one row beside the poster', () {
+    for (final (width, band) in const [(1280.0, 400.0), (1920.0, 600.0)]) {
+      testWidgets('at ${width.toInt()} wide', (tester) async {
+        await _pumpWide(
+          tester,
+          movie: _movie(poster: _posterUrl, trailerKey: 'abc123'),
+          width: width,
+          bandHeight: band,
+        );
+        expect(
+          tester.getSize(find.byKey(_card)).width,
+          greaterThan(0),
+          reason: 'precondition: the poster is showing',
+        );
+
+        List<double> rowTops() => [
+          for (final e in find.byType(PillButton).evaluate())
+            tester.getTopLeft(find.byElementPredicate((x) => x == e)).dy,
+          for (final e in find.byType(TrailerMuteButton).evaluate())
+            tester.getTopLeft(find.byElementPredicate((x) => x == e)).dy,
+        ];
+
+        expect(find.text('Trailer'), findsOneWidget);
+        expect(find.byTooltip('Add to My List'), findsOneWidget);
+        final tops = rowTops();
+        expect(tops.length, 4, reason: 'Play, More Info, Trailer, Add');
+        expect(tops.toSet().length, 1, reason: 'one row, not two');
+        expect(tester.takeException(), isNull);
+
+        final titleTop = tester.getTopLeft(find.text('The Odyssey')).dy;
+        tester
+            .widget<TrailerPreviewGate>(find.byType(TrailerPreviewGate))
+            .onPreviewUp!(true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 700));
+
+        expect(find.byType(TrailerMuteButton), findsOneWidget);
+        final withMute = rowTops();
+        expect(withMute.length, 5);
+        expect(withMute.toSet().length, 1, reason: 'Mute joins the same row');
+        expect(
+          tester.getTopLeft(find.text('The Odyssey')).dy,
+          titleTop,
+          reason: 'Mute appearing must not push the block up',
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
   testWidgets('the metadata renders as one line', (tester) async {
     await _pumpSlide(tester, movie: _movie(), detail: _detail());
 
@@ -376,6 +455,22 @@ void main() {
         expect(find.byIcon(Icons.add_rounded), findsOneWidget);
       },
     );
+
+    testWidgets('the icon-only pill is announced once, by its label', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pumpSlide(tester, movie: _movie());
+
+      final add = find.bySemanticsLabel('Add to My List');
+      expect(add, findsOneWidget);
+      expect(
+        tester.getSemantics(add).tooltip,
+        isEmpty,
+        reason: 'the tooltip would repeat the label to a screen reader',
+      );
+      handle.dispose();
+    });
 
     testWidgets('it is hidden with the rest of the row while actionsYielded', (
       tester,

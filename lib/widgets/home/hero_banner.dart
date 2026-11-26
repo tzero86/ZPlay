@@ -394,6 +394,22 @@ class _HeroBannerState extends State<HeroBanner> {
   /// being current, so only the incoming slide can start a trailer.
   final ValueNotifier<String?> _hoveredSlideId = ValueNotifier(null);
 
+  /// The slide on stage, as a ticket the slide's builder compares against the
+  /// one it was built with. The outgoing slide keeps its old ticket for the
+  /// length of the fade, so it reads as not staged: it takes no focus and no
+  /// pointer, and hands the Play node to the incoming slide. A ticket rather
+  /// than the bare id so a slide re-selected mid-fade (A, B, A) does not leave
+  /// two copies of it both staged.
+  final ValueNotifier<({String id, int serial})?> _stagedId = ValueNotifier(
+    null,
+  );
+  int _stageSerial = 0;
+
+  /// The staged slide's Play. One node handed from slide to slide, so focus on
+  /// Play moves with it across a fade or a cut instead of unmounting with the
+  /// outgoing slide.
+  final FocusNode _playFocus = FocusNode(debugLabel: 'hero-play');
+
   /// Bumped to cut the stage over with no fade: a slide dropped for soft art
   /// while it is on screen must not linger through a cross-fade.
   int _stageEpoch = 0;
@@ -446,6 +462,7 @@ class _HeroBannerState extends State<HeroBanner> {
   void _reject(String movieId) {
     if (!mounted || !_rejected.add(movieId)) return;
     final currentId = _index < _slides.length ? _slides[_index].id : null;
+    _keepFocusAcrossChange();
     setState(() {
       _setSlides(_resolved);
       final kept = currentId == null
@@ -457,6 +474,7 @@ class _HeroBannerState extends State<HeroBanner> {
       if (kept < 0) _stageEpoch++;
     });
     _syncHover();
+    _syncStage();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_index < _slides.length) _fetchDetail(_slides[_index]);
@@ -554,13 +572,15 @@ class _HeroBannerState extends State<HeroBanner> {
   /// regroup directional traversal and a wrapper would add a node the remote
   /// could land on. The page already listens to `FocusManager` for
   /// `_revealFocused`; this is the carousel's own half of the same signal.
+  bool _focusInHero() {
+    final nodeContext = FocusManager.instance.primaryFocus?.context;
+    return nodeContext != null &&
+        nodeContext.findAncestorWidgetOfExactType<HeroBanner>() != null;
+  }
+
   void _onFocusChanged() {
     if (!mounted) return;
-    final node = FocusManager.instance.primaryFocus;
-    final nodeContext = node?.context;
-    final inside =
-        nodeContext != null &&
-        nodeContext.findAncestorWidgetOfExactType<HeroBanner>() != null;
+    final inside = _focusInHero();
     if (inside == _isFocused) return;
     // Repainted, not merely remembered: the slide's action row stands down while
     // focus is elsewhere on the page (see [HeroSlide.actionsYielded]), and this
@@ -583,6 +603,7 @@ class _HeroBannerState extends State<HeroBanner> {
     FocusManager.instance.addListener(_onFocusChanged);
 
     _setSlides(List<Movie>.of(widget.movies));
+    _syncStage();
     if (widget.movies.isNotEmpty) {
       _fetchDetail(widget.movies.first);
       if (widget.movies.length > 1) _fetchDetail(widget.movies[1]);
@@ -615,6 +636,7 @@ class _HeroBannerState extends State<HeroBanner> {
     final resolved = await HeroMediaResolver.enrich(widget.movies);
     if (!mounted) return;
     if (!identical(resolved, _resolved)) {
+      _keepFocusAcrossChange();
       setState(() {
         _setSlides(resolved);
         if (_index >= _slides.length) {
@@ -622,6 +644,7 @@ class _HeroBannerState extends State<HeroBanner> {
         }
       });
       _syncHover();
+      _syncStage();
     }
     unawaited(
       _qualify(resolved).then((_) {
@@ -735,7 +758,9 @@ class _HeroBannerState extends State<HeroBanner> {
       // empty band.
       _rejected.clear();
       _qualifyGeneration++;
+      _keepFocusAcrossChange();
       _setSlides(List<Movie>.of(widget.movies));
+      _syncStage();
       if (widget.movies.isNotEmpty) _fetchDetail(widget.movies.first);
       _enrich();
       _startTimer();
@@ -762,6 +787,8 @@ class _HeroBannerState extends State<HeroBanner> {
     FocusManager.instance.removeListener(_onFocusChanged);
     _timer?.cancel();
     _hoveredSlideId.dispose();
+    _stagedId.dispose();
+    _playFocus.dispose();
     super.dispose();
   }
 
@@ -790,16 +817,31 @@ class _HeroBannerState extends State<HeroBanner> {
   /// A finger on the hero holds the rotation off until it lifts: a tick under
   /// a dragging finger changes the slide out from under the gesture. Neither
   /// hover nor focus covers a touch, so the drag is its own reason to wait.
-  void _onDragStart(DragStartDetails _) => _pauseTimer();
+  void _onDragStart(DragStartDetails _) {
+    _dragDx = 0;
+    _pauseTimer();
+  }
 
-  /// VyseTV's swipe: a fling past 200 dp/s moves one slide - left is next,
-  /// right is previous - clamped at the ends rather than wrapped.
+  /// How far the current horizontal drag has travelled, in dp, signed.
+  double _dragDx = 0;
+
+  void _onDragUpdate(DragUpdateDetails details) =>
+      _dragDx += details.primaryDelta ?? details.delta.dx;
+
+  /// VyseTV's swipe: a fling past 200 dp/s, or a drag of any speed across more
+  /// than a quarter of the band, moves one slide - left is next, right is
+  /// previous - clamped at the ends rather than wrapped. A fast swipe goes the
+  /// way it was flung; a slow one the way it travelled.
   void _onDragEnd(DragEndDetails details) {
     final velocity = details.primaryVelocity ?? 0;
-    if (velocity.abs() > 200) {
-      final target = velocity < 0 ? _index + 1 : _index - 1;
+    final bandWidth = context.size?.width ?? MediaQuery.sizeOf(context).width;
+    final fast = velocity.abs() > 200;
+    if (fast || _dragDx.abs() > bandWidth * 0.25) {
+      final toNext = fast ? velocity < 0 : _dragDx < 0;
+      final target = toNext ? _index + 1 : _index - 1;
       if (target >= 0 && target < _totalSlideCount) _select(target);
     }
+    _dragDx = 0;
     _startTimer();
   }
 
@@ -809,8 +851,10 @@ class _HeroBannerState extends State<HeroBanner> {
   void _select(int index) {
     if (_slides.isEmpty) return;
     final next = index.clamp(0, _slides.length - 1);
+    _keepFocusAcrossChange();
     setState(() => _index = next);
     _syncHover();
+    _syncStage();
     _fetchDetail(_slides[next]);
     _fetchDetail(_slides[(next + 1) % _slides.length]);
     _warmNext();
@@ -856,6 +900,30 @@ class _HeroBannerState extends State<HeroBanner> {
         );
       }
     } catch (_) {}
+  }
+
+  /// Issues a new stage ticket when the slide on stage changed, so the
+  /// outgoing slide's builder stands it down (see [_stagedId]).
+  void _syncStage() {
+    final id = _index < _slides.length ? _slides[_index].id : null;
+    if (id == null) {
+      _stagedId.value = null;
+    } else if (_stagedId.value?.id != id) {
+      _stagedId.value = (id: id, serial: ++_stageSerial);
+    }
+  }
+
+  /// When focus is in the hero as the slide on stage changes, makes sure it
+  /// ends on the staged slide's Play. Focus already on Play travels with
+  /// [_playFocus]; focus on any other control of the outgoing slide is
+  /// dropped by its [ExcludeFocus] (or by the cut) and is put back on Play
+  /// after the frame. Focus outside the hero is left where it is.
+  void _keepFocusAcrossChange() {
+    if (!_focusInHero()) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _playFocus.hasPrimaryFocus) return;
+      if (_playFocus.context != null) _playFocus.requestFocus();
+    });
   }
 
   /// Hands the hover to the slide on stage and to no other.
@@ -1054,28 +1122,48 @@ class _HeroBannerState extends State<HeroBanner> {
   /// the fade - so there is one [HeroArtwork] and one trailer gate at a time.
   Widget _buildStage(double screenWidth, double heroHeight) {
     final movie = _slides[_index];
+    // The ticket this slide was staged with. The outgoing slide keeps its
+    // widget - and so this value - for the whole fade, and stands down once
+    // [_stagedId] has moved on. Same wrapper types either way, so nothing
+    // remounts when a slide stops being current.
+    final ticket = _stagedId.value;
     final stage = HeroSlideStage(
       key: ValueKey(_stageEpoch),
       slideKey: movie.id,
-      child: ValueListenableBuilder<String?>(
-        valueListenable: _hoveredSlideId,
-        builder: (context, hoveredId, _) => HeroSlide(
-          movie: movie,
-          detail: _detailsCache[movie.id],
-          screenWidth: screenWidth,
-          bandHeight: heroHeight,
-          // A television has no pointer, so focus is the whole of "where the
-          // user is": while it is outside the hero the action row yields to
-          // whatever has it. Off a television the row always stays - a mouse
-          // user never focuses the rail, and a hero with no actions reads as
-          // broken.
-          actionsYielded: FormFactorService.hasRemoteInput && !_isFocused,
-          hovered: hoveredId == movie.id,
-          // Keyed by id, so the outgoing slide's late report lands on its own
-          // entry and only repaints the band if it is current again.
-          onArtworkChanged: (url) => _onArtworkChanged(movie.id, url),
-          onArtworkRejected: () => _reject(movie.id),
-        ),
+      child: ValueListenableBuilder<({String id, int serial})?>(
+        valueListenable: _stagedId,
+        builder: (context, stagedId, _) {
+          final staged = stagedId == ticket;
+          return ExcludeFocus(
+            excluding: !staged,
+            child: IgnorePointer(
+              ignoring: !staged,
+              child: ValueListenableBuilder<String?>(
+                valueListenable: _hoveredSlideId,
+                builder: (context, hoveredId, _) => HeroSlide(
+                  movie: movie,
+                  playFocusNode: staged ? _playFocus : null,
+                  detail: _detailsCache[movie.id],
+                  screenWidth: screenWidth,
+                  bandHeight: heroHeight,
+                  // A television has no pointer, so focus is the whole of
+                  // "where the user is": while it is outside the hero the
+                  // action row yields to whatever has it. Off a television
+                  // the row always stays - a mouse user never focuses the
+                  // rail, and a hero with no actions reads as broken.
+                  actionsYielded:
+                      FormFactorService.hasRemoteInput && !_isFocused,
+                  hovered: staged && hoveredId == movie.id,
+                  // Keyed by id, so the outgoing slide's late report lands on
+                  // its own entry and only repaints the band if it is current
+                  // again.
+                  onArtworkChanged: (url) => _onArtworkChanged(movie.id, url),
+                  onArtworkRejected: () => _reject(movie.id),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
     // No drag handler at all where there is a remote: with no pointer, a drag
@@ -1097,6 +1185,7 @@ class _HeroBannerState extends State<HeroBanner> {
         PointerDeviceKind.unknown,
       },
       onHorizontalDragStart: _onDragStart,
+      onHorizontalDragUpdate: _onDragUpdate,
       onHorizontalDragEnd: _onDragEnd,
       onHorizontalDragCancel: _startTimer,
       child: stage,
@@ -1365,6 +1454,10 @@ class HeroSlide extends StatefulWidget {
   @visibleForTesting
   static BaseCacheManager? posterCacheManagerForTesting;
 
+  /// The Play pill's focus node, handed in by the carousel to the slide on
+  /// stage only - see `_HeroBannerState._playFocus`.
+  final FocusNode? playFocusNode;
+
   const HeroSlide({
     super.key,
     required this.movie,
@@ -1375,6 +1468,7 @@ class HeroSlide extends StatefulWidget {
     this.hovered = false,
     this.onArtworkChanged,
     this.onArtworkRejected,
+    this.playFocusNode,
   });
 
   @override
@@ -1422,6 +1516,10 @@ class _HeroSlideState extends State<HeroSlide>
 
   /// Whether the trailer is silent, as the embed last reported it.
   bool _muted = true;
+
+  /// The poster URL whose image failed to load, so the text column can take
+  /// back the width the collapsed card gave up.
+  String? _failedPosterUrl;
 
   /// Whether the preview is up, so the sound control has somewhere to live.
   ///
@@ -1574,10 +1672,24 @@ class _HeroSlideState extends State<HeroSlide>
             // A 2:3 card never stands taller than the band can hold.
             bandHeight * 0.8 / 1.5,
           );
-    final posterOccupied = hasPoster ? posterWidth + _posterGap : 0.0;
+    // Width the poster actually takes: none while it is folded for the
+    // preview or collapsed after a failed load, so the column gets it back.
+    final posterShown =
+        hasPoster && !_previewUp && _failedPosterUrl != posterUrl;
+    final posterOccupied = posterShown ? posterWidth + _posterGap : 0.0;
+    // The column grows into the room the band has, up to 680 dp, so Play,
+    // More Info, Trailer, Add and the sound control stay one row and the block
+    // does not jump when the sound control appears. One cap with or without
+    // the poster: the poster folds exactly when the sound control arrives, and
+    // a column that narrowed at that moment would wrap the row it just made
+    // room for. It never claims more than the band leaves beside the poster.
+    final contentWidth = math.max(
+      0.0,
+      widget.screenWidth - 2 * ZplaySpacing.s48 - posterOccupied,
+    );
     final textMaxWidth = isCompact
         ? double.infinity
-        : (hasPoster ? math.max(360.0, 560.0 - posterOccupied) : 560.0);
+        : math.min(680.0, contentWidth);
 
     return Stack(
       fit: StackFit.expand,
@@ -1777,6 +1889,10 @@ class _HeroSlideState extends State<HeroSlide>
                         url: posterUrl,
                         width: posterWidth,
                         visible: !_previewUp,
+                        onFailed: () {
+                          if (!mounted) return;
+                          setState(() => _failedPosterUrl = posterUrl);
+                        },
                       ),
                     Flexible(
                       child: ConstrainedBox(
@@ -1917,6 +2033,7 @@ class _HeroSlideState extends State<HeroSlide>
                                   // Television only: on a pointer device the
                                   // ring on a button nobody chose is noise.
                                   autofocus: FormFactorService.hasRemoteInput,
+                                  focusNode: widget.playFocusNode,
                                   label: 'Play',
                                   icon: Icons.play_arrow_rounded,
                                   onPressed: () => _openDetails(context),
@@ -2042,11 +2159,15 @@ class _HeroPosterCard extends StatefulWidget {
     required this.url,
     required this.width,
     required this.visible,
+    this.onFailed,
   });
 
   final String? url;
   final double width;
   final bool visible;
+
+  /// The image could not load and the card collapsed.
+  final VoidCallback? onFailed;
 
   @override
   State<_HeroPosterCard> createState() => _HeroPosterCardState();
@@ -2063,7 +2184,9 @@ class _HeroPosterCardState extends State<_HeroPosterCard> {
 
   void _markFailed() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_failed) setState(() => _failed = true);
+      if (!mounted || _failed) return;
+      setState(() => _failed = true);
+      widget.onFailed?.call();
     });
   }
 
