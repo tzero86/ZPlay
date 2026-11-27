@@ -221,5 +221,12 @@
   "playerPanelSources": "المصادر",
   "playerPanelEpisodes": "الحلقات",
   "playerPanelPicture": "الصورة",
-  "playerPanelClose": "إغلاق"
+  "playerPanelClose": "إغلاق",
+  "playerUpNextTitle": "التالي",
+  "playerUpNextEpisode": "م{season} ح{episode}",
+  "playerUpNextPlayNow": "شغّل الآن",
+  "playerUpNextCancel": "إلغاء",
+  "playerUpNextStartingIn": "يبدأ خلال {seconds}",
+  "settingsAutoplayNext": "تشغيل الحلقة التالية تلقائيًا",
+  "settingsAutoplayNextHint": "تبدأ الحلقة التالية عند انتهاء الحالية. يمكنك الإلغاء من بطاقة التالي."
 }

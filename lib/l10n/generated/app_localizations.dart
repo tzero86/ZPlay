@@ -1429,6 +1429,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get playerPanelClose;
+
+  /// No description provided for @playerUpNextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get playerUpNextTitle;
+
+  /// No description provided for @playerUpNextEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'S{season} E{episode}'**
+  String playerUpNextEpisode(int season, int episode);
+
+  /// No description provided for @playerUpNextPlayNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Play now'**
+  String get playerUpNextPlayNow;
+
+  /// No description provided for @playerUpNextCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get playerUpNextCancel;
+
+  /// No description provided for @playerUpNextStartingIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting in {seconds}'**
+  String playerUpNextStartingIn(int seconds);
+
+  /// No description provided for @settingsAutoplayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Autoplay next episode'**
+  String get settingsAutoplayNext;
+
+  /// No description provided for @settingsAutoplayNextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the next episode when one ends. You can cancel from the Up next card.'**
+  String get settingsAutoplayNextHint;
 }
 
 class _AppLocalizationsDelegate

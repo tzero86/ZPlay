@@ -366,5 +366,14 @@
   "playerPanelSources": "Sources",
   "playerPanelEpisodes": "Episodes",
   "playerPanelPicture": "Picture",
-  "playerPanelClose": "Close"
+  "playerPanelClose": "Close",
+  "playerUpNextTitle": "Up next",
+  "playerUpNextEpisode": "S{season} E{episode}",
+  "@playerUpNextEpisode": {"placeholders": {"season": {"type": "int"}, "episode": {"type": "int"}}},
+  "playerUpNextPlayNow": "Play now",
+  "playerUpNextCancel": "Cancel",
+  "playerUpNextStartingIn": "Starting in {seconds}",
+  "@playerUpNextStartingIn": {"placeholders": {"seconds": {"type": "int"}}},
+  "settingsAutoplayNext": "Autoplay next episode",
+  "settingsAutoplayNextHint": "Start the next episode when one ends. You can cancel from the Up next card."
 }

@@ -750,4 +750,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerPanelClose => 'Close';
+
+  @override
+  String get playerUpNextTitle => 'Up next';
+
+  @override
+  String playerUpNextEpisode(int season, int episode) {
+    return 'S$season E$episode';
+  }
+
+  @override
+  String get playerUpNextPlayNow => 'Play now';
+
+  @override
+  String get playerUpNextCancel => 'Cancel';
+
+  @override
+  String playerUpNextStartingIn(int seconds) {
+    return 'Starting in $seconds';
+  }
+
+  @override
+  String get settingsAutoplayNext => 'Autoplay next episode';
+
+  @override
+  String get settingsAutoplayNextHint =>
+      'Start the next episode when one ends. You can cancel from the Up next card.';
 }

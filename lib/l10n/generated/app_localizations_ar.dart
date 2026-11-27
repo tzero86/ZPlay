@@ -747,4 +747,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get playerPanelClose => 'إغلاق';
+
+  @override
+  String get playerUpNextTitle => 'التالي';
+
+  @override
+  String playerUpNextEpisode(int season, int episode) {
+    return 'م$season ح$episode';
+  }
+
+  @override
+  String get playerUpNextPlayNow => 'شغّل الآن';
+
+  @override
+  String get playerUpNextCancel => 'إلغاء';
+
+  @override
+  String playerUpNextStartingIn(int seconds) {
+    return 'يبدأ خلال $seconds';
+  }
+
+  @override
+  String get settingsAutoplayNext => 'تشغيل الحلقة التالية تلقائيًا';
+
+  @override
+  String get settingsAutoplayNextHint =>
+      'تبدأ الحلقة التالية عند انتهاء الحالية. يمكنك الإلغاء من بطاقة التالي.';
 }
