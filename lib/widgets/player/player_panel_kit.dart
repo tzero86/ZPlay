@@ -274,7 +274,7 @@ class PanelStepper extends StatelessWidget {
       onKeyEvent: (_, e) => _onKey(context, e),
       child: FocusableCard(
         focusRadius: ZplayRadius.md,
-        onTap: onReset,
+        onTap: onReset ?? () {},
         builder: (context, state) => Container(
           constraints: const BoxConstraints(minHeight: kPanelTarget),
           padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s12),

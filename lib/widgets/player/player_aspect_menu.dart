@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../services/theme/design_tokens.dart';
 import 'player_glass.dart';
 import 'player_menu_rows.dart';
+import 'player_panel_kit.dart';
 
 class AspectOption {
   final String id;
@@ -37,6 +38,9 @@ class PlayerAspectMenu extends StatelessWidget {
   final ValueChanged<double> onSubtitleScaleChanged;
   final VoidCallback onClose;
 
+  /// Returns only the body, for the side panel to host.
+  final bool hosted;
+
   const PlayerAspectMenu({
     super.key,
     required this.currentFit,
@@ -44,10 +48,40 @@ class PlayerAspectMenu extends StatelessWidget {
     required this.onFitSelected,
     required this.onSubtitleScaleChanged,
     required this.onClose,
+    this.hosted = false,
   });
+
+  Widget _hostedBody() {
+    double snap(double v) => (v.clamp(0.5, 2.5) * 10).round() / 10.0;
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: ZplaySpacing.s8),
+      children: [
+        for (final opt in aspectOptions)
+          PanelRow(
+            label: opt.label,
+            selected: currentFit == opt.fit,
+            onTap: () {
+              onFitSelected(opt.fit);
+              onClose();
+            },
+          ),
+        const PanelCaption('SUBTITLE SIZE'),
+        PanelStepper(
+          label: 'Subtitle Size Scale',
+          valueText: '${subtitleScale.toStringAsFixed(1)}×',
+          onMinus: () => onSubtitleScaleChanged(snap(subtitleScale - 0.1)),
+          onPlus: () => onSubtitleScaleChanged(snap(subtitleScale + 0.1)),
+          onReset: subtitleScale == 1.0
+              ? null
+              : () => onSubtitleScaleChanged(1.0),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (hosted) return _hostedBody();
     final screenWidth = MediaQuery.sizeOf(context).width;
     final tokens = context.tokens;
 

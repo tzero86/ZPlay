@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'player_glass.dart';
 import '../../services/theme/design_tokens.dart';
 import '../common/focusable_card.dart';
+import 'player_panel_kit.dart';
 
 class PlayerAudioTrack {
   final int index;
@@ -30,6 +31,9 @@ class PlayerAudioMenu extends StatelessWidget {
   final ValueChanged<double> onDelayChanged;
   final VoidCallback onClose;
 
+  /// Returns only the body, for the side panel to host.
+  final bool hosted;
+
   const PlayerAudioMenu({
     super.key,
     required this.audioTracks,
@@ -38,6 +42,7 @@ class PlayerAudioMenu extends StatelessWidget {
     required this.onTrackSelected,
     required this.onDelayChanged,
     required this.onClose,
+    this.hosted = false,
   });
 
   String _getLanguageEmoji(String? lang) {
@@ -83,8 +88,68 @@ class PlayerAudioMenu extends StatelessWidget {
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
+  Widget _hostedBody(BuildContext context) {
+    final tokens = context.tokens;
+    double step(double by) => ((delaySec + by) * 10).round() / 10.0;
+    final valueText =
+        '${delaySec > 0 ? "+" : ""}${delaySec.toStringAsFixed(2)}s';
+    final reset = delaySec != 0 ? () => onDelayChanged(0.0) : null;
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: ZplaySpacing.s8),
+      children: [
+        if (audioTracks.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: ZplaySpacing.s12,
+              vertical: ZplaySpacing.s16,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.audiotrack_rounded,
+                  size: 16,
+                  color: tokens.textMuted,
+                ),
+                const SizedBox(width: ZplaySpacing.s8),
+                Expanded(
+                  child: Text(
+                    'Default audio stream playing.',
+                    style: ZplayType.label.toStyle(color: tokens.textSecondary),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          for (final track in audioTracks)
+            PanelRow(
+              label: track.title,
+              value: _getTrackSubtitle(track),
+              selected: track.index == selectedIndex,
+              onTap: () => onTrackSelected(track.index),
+            ),
+        const PanelCaption('AUDIO SYNC'),
+        PanelStepper(
+          label: 'Audio Sync Offset',
+          valueText: valueText,
+          onMinus: () => onDelayChanged(step(-0.1)),
+          onPlus: () => onDelayChanged(step(0.1)),
+          onReset: reset,
+        ),
+        PanelStepper(
+          label: 'Coarse (0.5s)',
+          valueText: valueText,
+          onMinus: () => onDelayChanged(step(-0.5)),
+          onPlus: () => onDelayChanged(step(0.5)),
+          onReset: reset,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (hosted) return _hostedBody(context);
     final hasTracks = audioTracks.isNotEmpty;
     final size = MediaQuery.sizeOf(context);
     final screenWidth = size.width;
