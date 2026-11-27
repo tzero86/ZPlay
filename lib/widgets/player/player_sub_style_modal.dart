@@ -11,7 +11,16 @@ class PlayerSubStyleModal extends StatefulWidget {
   final Player? player;
   final VoidCallback onClose;
 
-  const PlayerSubStyleModal({super.key, this.player, required this.onClose});
+  /// Takes focus when the modal closes from its own Close button, so a remote
+  /// lands back on the control that opened it. Null keeps today's behaviour.
+  final FocusNode? returnFocus;
+
+  const PlayerSubStyleModal({
+    super.key,
+    this.player,
+    required this.onClose,
+    this.returnFocus,
+  });
 
   @override
   State<PlayerSubStyleModal> createState() => _PlayerSubStyleModalState();
@@ -55,6 +64,11 @@ class _PlayerSubStyleModalState extends State<PlayerSubStyleModal>
   void initState() {
     super.initState();
     _tabController = TabController(length: 5, vsync: this);
+  }
+
+  void _close() {
+    widget.onClose();
+    widget.returnFocus?.requestFocus();
   }
 
   @override
@@ -223,7 +237,7 @@ class _PlayerSubStyleModalState extends State<PlayerSubStyleModal>
                   color: tokens.textPrimary,
                 ),
                 tooltip: 'Close',
-                onPressed: widget.onClose,
+                onPressed: _close,
               ),
             ],
           ),

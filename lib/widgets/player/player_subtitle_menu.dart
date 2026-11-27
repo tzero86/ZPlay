@@ -4,6 +4,7 @@ import 'package:zplay/services/subtitles/subtitle_service.dart';
 import '../../services/theme/app_theme_service.dart';
 import '../../services/theme/design_tokens.dart';
 import 'player_glass.dart';
+import 'player_panel_kit.dart';
 import '../common/focusable_card.dart';
 
 /// Full-featured subtitle selection, search, and timing menu.
@@ -28,6 +29,10 @@ class PlayerSubtitleMenu extends StatefulWidget {
   final VoidCallback onOpenTextSync;
   final VoidCallback onClose;
 
+  /// Render as the side panel's Subtitles pane: one scrolling column of kit
+  /// rows, no card or header of its own.
+  final bool hosted;
+
   const PlayerSubtitleMenu({
     super.key,
     required this.groups,
@@ -48,6 +53,7 @@ class PlayerSubtitleMenu extends StatefulWidget {
     required this.onOpenStyleBar,
     required this.onOpenTextSync,
     required this.onClose,
+    this.hosted = false,
   });
 
   @override
@@ -290,6 +296,9 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
         (widget.selectedVariant == null &&
             widget.selectedEmbeddedIndex == null);
     final filteredVariants = _getFilteredVariants();
+    if (widget.hosted) {
+      return _buildHosted(isOff, filteredVariants, totalVariantsCount);
+    }
     final screen = MediaQuery.sizeOf(context);
 
     // Responsive Breakpoints
@@ -475,6 +484,200 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
   }
 
   // ───────────────────────────────────────────────────────────────────────────
+  // Hosted (side panel pane)
+  // ───────────────────────────────────────────────────────────────────────────
+
+  void _closeThen(VoidCallback open) {
+    widget.onClose();
+    open();
+  }
+
+  static void _noop() {}
+
+  /// Scrolls a row into view when it takes focus, so a remote walking a long
+  /// list keeps the focused row on screen.
+  Widget _reveal(Widget row) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onFocusChange: (focused) {
+      final ctx = primaryFocus?.context;
+      if (focused && ctx != null && ctx.mounted) {
+        Scrollable.ensureVisible(ctx, alignment: 0.5);
+      }
+    },
+    child: row,
+  );
+
+  Widget _buildHosted(
+    bool isOff,
+    List<SubtitleVariant> filteredVariants,
+    int totalVariantsCount,
+  ) {
+    final embeddedSelected = widget.selectedEmbeddedIndex != null;
+    final entries = _languageEntries(
+      isOff: isOff,
+      totalVariantsCount: totalVariantsCount,
+      compact: true,
+      includeOff: false,
+    );
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: ZplaySpacing.s8),
+      children: [
+        PanelRow(
+          icon: Icons.refresh_rounded,
+          label: 'Refresh online subtitles',
+          value: _isLoadingSearch ? 'Searching...' : null,
+          onTap: () {
+            if (!_isLoadingSearch) _searchOnline();
+          },
+        ),
+        PanelToggle(
+          label: 'Subtitles',
+          value: !isOff,
+          onChanged: (_) {
+            if (isOff) return;
+            widget.onToggleOff();
+            widget.onClose();
+          },
+        ),
+        const PanelCaption('TOOLS'),
+        if (!embeddedSelected)
+          PanelRow(
+            icon: Icons.timer_outlined,
+            label: 'Subtitle sync',
+            value: widget.delaySec != 0
+                ? '${widget.delaySec.toStringAsFixed(1)}s'
+                : null,
+            onTap: () => _closeThen(widget.onOpenSyncBar),
+          ),
+        PanelRow(
+          icon: Icons.tune_rounded,
+          label: 'Subtitle appearance',
+          onTap: () => _closeThen(widget.onOpenStyleBar),
+        ),
+        if (!embeddedSelected)
+          PanelRow(
+            icon: Icons.text_fields_rounded,
+            label: 'Speech text sync',
+            onTap: () => _closeThen(widget.onOpenTextSync),
+          ),
+        if (entries.isNotEmpty) ...[
+          const PanelCaption('LANGUAGE'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s12),
+            child: Wrap(spacing: 6, runSpacing: 6, children: entries),
+          ),
+        ],
+        if (_selectedLanguage != '__embedded__') ...[
+          const SizedBox(height: ZplaySpacing.s8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s8),
+            child: Wrap(
+              spacing: 5,
+              runSpacing: 5,
+              children: [
+                PlayerToggleChip(
+                  active: _filterHI,
+                  label: 'HI / CC',
+                  onClick: () => setState(() => _filterHI = !_filterHI),
+                ),
+                PlayerToggleChip(
+                  active: _filterForced,
+                  label: 'Forced',
+                  onClick: () =>
+                      setState(() => _filterForced = !_filterForced),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const PanelCaption('SUBTITLES'),
+        if (_selectedLanguage == '__embedded__')
+          for (final track in widget.embeddedSubtitles)
+            _reveal(
+              PanelRow(
+                label: track.title,
+                value: [
+                  if (track.language != null && track.language!.isNotEmpty)
+                    track.language!.toUpperCase(),
+                  if (track.codec != null && track.codec!.isNotEmpty)
+                    track.codec!.toUpperCase(),
+                ].join(' · '),
+                selected:
+                    widget.isSubtitleEnabled &&
+                    widget.selectedEmbeddedIndex == track.index,
+                onTap: () {
+                  widget.onSelectEmbedded(track);
+                  widget.onClose();
+                },
+              ),
+            )
+        else if (_isLoadingSearch && filteredVariants.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(ZplaySpacing.s16),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(
+                    color: PlayerTheme.accent,
+                    strokeWidth: 2.5,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Searching subtitles...',
+                    style: ZplayType.bodySmall.toStyle(
+                      color: PlayerTheme.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else if (filteredVariants.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(ZplaySpacing.s16),
+            child: Center(
+              child: Text(
+                'No subtitles available.',
+                style: ZplayType.bodySmall
+                    .copyWith(size: 12.5)
+                    .toStyle(color: PlayerTheme.inkMuted),
+              ),
+            ),
+          )
+        else ...[
+          if (_isLoadingSearch)
+            const PanelRow(
+              label: 'Searching additional subtitles online...',
+              onTap: _noop,
+            ),
+          for (final variant in filteredVariants)
+            _reveal(
+              PanelRow(
+                label: variant.title,
+                value: [
+                  variant.providerName.toUpperCase(),
+                  if (variant.format.isNotEmpty) variant.format.toUpperCase(),
+                  if (_selectedLanguage == '__all__' &&
+                      variant.language.isNotEmpty)
+                    variant.language,
+                ].join(' · '),
+                selected:
+                    widget.isSubtitleEnabled &&
+                    widget.selectedVariant?.downloadUrl == variant.downloadUrl,
+                onTap: () {
+                  widget.onSelectVariant(variant);
+                  widget.onClose();
+                },
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
   // Compact / Mobile Layout (Top Horizontal Category Bar + Full-width List)
   // ───────────────────────────────────────────────────────────────────────────
 
@@ -546,26 +749,28 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
     required bool isOff,
     required int totalVariantsCount,
     required bool compact,
+    bool includeOff = true,
   }) {
     final tokens = AppThemeService.currentTokens;
     return [
-      _languageItem(
-        label: 'Off',
-        selected: isOff,
-        compact: compact,
-        mutedLabel: !compact,
-        icon: compact
-            ? Icon(
-                Icons.block_rounded,
-                size: 13,
-                color: isOff ? tokens.textPrimary : PlayerTheme.inkSubtle,
-              )
-            : _offDot(isOff),
-        onTap: () {
-          widget.onToggleOff();
-          widget.onClose();
-        },
-      ),
+      if (includeOff)
+        _languageItem(
+          label: 'Off',
+          selected: isOff,
+          compact: compact,
+          mutedLabel: !compact,
+          icon: compact
+              ? Icon(
+                  Icons.block_rounded,
+                  size: 13,
+                  color: isOff ? tokens.textPrimary : PlayerTheme.inkSubtle,
+                )
+              : _offDot(isOff),
+          onTap: () {
+            widget.onToggleOff();
+            widget.onClose();
+          },
+        ),
       if (widget.embeddedSubtitles.isNotEmpty) ...[
         if (!compact) _sectionMarker('EMBEDDED'),
         _languageItem(
