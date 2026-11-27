@@ -25,6 +25,8 @@ at the bottom.
 
 **Update (Stage 3d, feat/zplay-2.0):** chapters. `chapter_markers.dart` classifies chapter titles into intro, outro, recap, preview, credits or other (word lists original, inspired by VyseTV) and derives skip segments from them; they are merged with IntroDB per type, IntroDB wins. The tail rule (credits or preview must reach EOF or be <= 25% of duration and <= 6 min) gates a credits chapter starting Up Next. `mpv_chapter_reader.dart` reads the mpv chapter list behind the engine's chapters seam; Media3 gets synthetic Intro/Outro ticks from IntroDB. Chapters are cleared and re-read per episode and source. The Media3 position/duration/buffer polling fix (acc810d) is part of this stage. Next: 3e cue sync.
 
+**Update (Stage 3e, feat/zplay-2.0):** cue-list sync. The Subtitles pane gets a "Sync to a line" row that opens a lazy list of the cues in the external or downloaded subtitle file; picking the line on screen computes the delay, nudge buttons refine it, and picks more than 60 s from the current line are undoable. Embedded track text is never seen by the app on either engine. The existing sync tools are untouched. The row is hidden on Media3, which does not attach external sidecars (known gap, see CHANGELOG). Stage 3 (3a-3e) is complete; the remaining work is the whole-branch review, real-TV acceptance (Task 11) and the Windows desktop check of the player.
+
 Phases 1 to 4 of the plan below have landed. Phase 5 has not.
 
 **Phase 4, the token migration, landed across `lib/`.** Every page and shared widget now reads
