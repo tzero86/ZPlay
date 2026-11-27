@@ -65,7 +65,6 @@ PlayerSubtitleMenu _menu(
   onOpenStyleBar: () => c.style++,
   onOpenTextSync: () => c.speech++,
   onClose: () => c.closed++,
-  hosted: true,
 );
 
 Future<void> _mount(
@@ -262,7 +261,6 @@ void main() {
     onClose: () => c.closed++,
     onOpenStyleInPlace: inPlace,
     styleRowFocusNode: styleNode,
-    hosted: true,
   );
 
   Future<void> settle(WidgetTester tester) async {

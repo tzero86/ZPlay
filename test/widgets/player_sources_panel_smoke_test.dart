@@ -143,7 +143,6 @@ void main() {
                 width: 400,
                 height: 600,
                 child: PlayerSourcesPanel(
-                  hosted: true,
                   episode: Video(id: 'tt0903747:1:1', title: 'Pilot', season: 1, episode: 1),
                   detail: MovieDetail(id: 'tt0903747', type: 'tv', name: 'Breaking Bad', year: '2008'),
                   currentAddonName: 'Addon A',

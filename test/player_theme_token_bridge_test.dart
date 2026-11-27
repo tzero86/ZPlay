@@ -98,10 +98,14 @@ void main() {
                   onClose: () {},
                 ),
                 const SizedBox(height: ZplaySpacing.s8),
-                PlayerSpeedMenu(
-                  currentRate: 1.0,
-                  onRateSelected: (_) {},
-                  onClose: () {},
+                // The Speed pane scrolls itself, so it needs a bounded box.
+                SizedBox(
+                  height: 320,
+                  child: PlayerSpeedMenu(
+                    currentRate: 1.0,
+                    onRateSelected: (_) {},
+                    onClose: () {},
+                  ),
                 ),
               ],
             ),

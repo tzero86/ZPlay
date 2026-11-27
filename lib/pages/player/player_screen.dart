@@ -1,3 +1,4 @@
+import '../../dpad/dpad_traversal.dart';
 import '../../dpad/focus_navigation_intent.dart';
 import 'dart:io';
 import 'dart:async';
@@ -51,6 +52,8 @@ import '../../widgets/player/player_remote_keys.dart';
 import '../../widgets/player/player_touch_gesture.dart';
 import '../../widgets/player/player_top_bar.dart';
 import '../../widgets/player/player_transport.dart';
+import '../../widgets/player/player_panel.dart';
+import '../../widgets/player/player_panel_controller.dart';
 import '../../widgets/player/player_speed_menu.dart';
 import '../../services/window/window_service.dart';
 import '../../models/player/skip_segment_model.dart';
@@ -707,22 +710,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// Sources chips were reachable only by the pointer.
   final GlobalKey _topBarKey = GlobalKey(debugLabel: 'PlayerTopBarAnchor');
 
-  /// Anchors the open floating menu (`_activeMenu`) so [_playerControlHasFocus]
-  /// can ask whether focus is inside it. Only one menu is ever open at a time,
-  /// so one anchor covers the whole family; the two side panels and the sync
-  /// bar can coexist with a menu, so they keep their own.
+  /// Anchors the subtitle style modal so [_playerControlHasFocus] can ask
+  /// whether focus is inside it.
   final GlobalKey _activeMenuKey = GlobalKey(
     debugLabel: 'PlayerActiveMenuAnchor',
   );
 
-  /// Anchors the episodes and sources side panels and the subtitle sync bar,
-  /// for the same question [_playerControlHasFocus] asks of the transport.
-  final GlobalKey _episodesPanelKey = GlobalKey(
-    debugLabel: 'PlayerEpisodesPanelAnchor',
-  );
-  final GlobalKey _sourcesPanelKey = GlobalKey(
-    debugLabel: 'PlayerSourcesPanelAnchor',
-  );
+  /// Anchors the side panel and the subtitle sync bar, for the same question
+  /// [_playerControlHasFocus] asks of the transport.
+  final GlobalKey _panelKey = GlobalKey(debugLabel: 'PlayerPanelAnchor');
   final GlobalKey _subSyncKey = GlobalKey(debugLabel: 'PlayerSubSyncAnchor');
 
   /// Anchors the loading/stall overlay so [_playerControlHasFocus] can ask
@@ -823,9 +819,27 @@ class _PlayerScreenState extends State<PlayerScreen> {
   String? _fallbackNoticeText;
   Timer? _fallbackNoticeTimer;
 
-  // Active Menu / Popover
-  String?
-  _activeMenu; // 'subtitle' | 'audio' | 'speed' | 'aspect' | 'style' | null
+  /// The side panel: which tab is open, and the control to return focus to.
+  final PlayerPanelController _panel = PlayerPanelController();
+
+  /// The dock tools a tab can be opened from, so closing it lands back on the
+  /// tool even when the opener is gone. Sources has no dock tool.
+  final Map<PlayerPanelTab, FocusNode> _panelToolNodes = {
+    for (final t in const [
+      PlayerPanelTab.episodes,
+      PlayerPanelTab.picture,
+      PlayerPanelTab.speed,
+      PlayerPanelTab.audio,
+      PlayerPanelTab.subtitles,
+    ])
+      t: FocusNode(debugLabel: 'PlayerDockTool.${t.name}'),
+  };
+
+  /// The Subtitles pane's Style row; the style modal hands focus back to it.
+  final FocusNode _styleRowFocusNode = FocusNode(debugLabel: 'PlayerStyleRow');
+
+  /// The subtitle style modal, a separate overlay above the panel.
+  bool _showStyleModal = false;
   bool _showSubSyncBar = false;
   bool _showTextSyncOverlay = false;
 
@@ -954,8 +968,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
   late StreamSource _currentSource;
   Video? _currentEpisode;
   late String _currentTitle;
-  bool _showEpisodesPanel = false;
-  bool _showSourcesPanel = false;
   Video? _sourcesEpisode;
   String? _sourcesErrorMessage;
 
@@ -1012,6 +1024,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   void initState() {
     super.initState();
+    _panel.addListener(_onPanelChanged);
     CrashBreadcrumbs.stream('start', title: widget.title);
     // A television drives this screen with a D-pad, so the page node must not be
     // a traversal destination: it covers the whole body, and a search from a node
@@ -1399,12 +1412,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (_currentEpisode != null && widget.detail?.videos.isNotEmpty == true) {
         setState(() {
           _isLoading = false;
-          _showSourcesPanel = true;
+          _showControls = true;
           _sourcesEpisode = _currentEpisode;
           _sourcesErrorMessage =
               'Source failed to play. Please select another source below.';
         });
-        _focusOverlayAfterFrame(_sourcesPanelKey);
+        _openSourcesForRecovery();
         return;
       }
 
@@ -1652,7 +1665,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// through it as clutter.
   bool get _isResumeSearchActive =>
       _searchOwnsMessage &&
-      !_showSourcesPanel &&
+      _panel.tab != PlayerPanelTab.sources &&
       (_resumeAdvanceTimer != null || !_openSettled);
 
   /// Fires when an auto-advanced resume attempt has delivered nothing for
@@ -2034,10 +2047,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _sourcesEpisode = target;
         _sourcesErrorMessage =
             'This stream is not responding - the source may be expired. Pick another source below.';
-        _showSourcesPanel = true;
+        _showControls = true;
       });
       _restoreFocusFromStallOverlay();
-      _focusOverlayAfterFrame(_sourcesPanelKey);
+      _openSourcesForRecovery();
       return;
     }
     if (detail == null) return;
@@ -2319,10 +2332,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// just closed must not answer for a control that replaced it.
   bool get _overlayHasFocus {
     final focused = FocusManager.instance.primaryFocus?.context;
-    if (_activeMenu != null &&
+    if (_showStyleModal &&
         focusedElementIsUnder(
           focused: focused,
           ancestor: _activeMenuKey.currentContext,
+        )) {
+      return true;
+    }
+    if (_panel.isOpen &&
+        focusedElementIsUnder(
+          focused: focused,
+          ancestor: _panelKey.currentContext,
         )) {
       return true;
     }
@@ -2330,20 +2350,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
         focusedElementIsUnder(
           focused: focused,
           ancestor: _subSyncKey.currentContext,
-        )) {
-      return true;
-    }
-    if (_showEpisodesPanel &&
-        focusedElementIsUnder(
-          focused: focused,
-          ancestor: _episodesPanelKey.currentContext,
-        )) {
-      return true;
-    }
-    if (_showSourcesPanel &&
-        focusedElementIsUnder(
-          focused: focused,
-          ancestor: _sourcesPanelKey.currentContext,
         )) {
       return true;
     }
@@ -2379,7 +2385,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _toggleControls() {
-    if (_showTextSyncOverlay || _activeMenu != null) return;
+    if (_showTextSyncOverlay || _panel.isOpen || _showStyleModal) return;
     setState(() => _showControls = !_showControls);
     if (_showControls) {
       _startHideControlsTimer();
@@ -2400,33 +2406,88 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
   }
 
-  void _toggleMenu(String menuName) {
-    final closing = _activeMenu == menuName;
+  void _onPanelChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// The entry every dock tool, top-strip item and pill calls. The open tab's
+  /// own entry closes the panel; another tab's switches to it and keeps the
+  /// control the panel was first opened from.
+  void _togglePanel(PlayerPanelTab tab, {FocusNode? opener}) {
+    if (_panel.tab == tab) {
+      _closePanel();
+      return;
+    }
+    _showPanelTab(tab, opener: opener);
+  }
+
+  /// Opens the panel on [tab], or switches to it when already open. The panel
+  /// puts the ring on its tab strip itself (Sources and Episodes on a row).
+  void _showPanelTab(PlayerPanelTab tab, {FocusNode? opener}) {
+    if (_panel.isOpen) {
+      _panel.select(tab);
+      return;
+    }
+    _hideTimer?.cancel();
     setState(() {
-      if (closing) {
-        _activeMenu = null;
-        _startHideControlsTimer();
-      } else {
-        _activeMenu = menuName;
-        _showSubSyncBar = false;
-        _showTextSyncOverlay = false;
-        _hideTimer?.cancel();
-      }
+      _showStyleModal = false;
+      _showSubSyncBar = false;
+      _showTextSyncOverlay = false;
+      _showControls = true;
     });
-    // A newly opened menu takes the ring with it, so a remote stands inside
-    // the menu it just opened; a closed one hands the ring back to the bar,
-    // because the focused control is gone and the ring would otherwise fall
-    // to the route's scope, where no key can reach it.
+    _panel.open(tab, opener: opener);
+  }
+
+  /// Closes the panel and hands focus back to whatever opened it.
+  ///
+  /// The opener is claimed before the panel goes, so the panel does not try
+  /// to return focus itself while the HUD is still outside the traversal.
+  void _closePanel() {
+    final tab = _panel.tab;
+    if (tab == null) return;
+    final opener = _panel.takeOpener();
+    _panel.close();
+    _startHideControlsTimer();
+    _restoreFocusAfterPanel(opener, tab);
+  }
+
+  /// Closes the panel with no focus hand-back, for paths that move focus on
+  /// themselves (a stream switch, the lock).
+  void _dismissPanel() {
+    _panel.takeOpener();
+    _panel.close();
+  }
+
+  /// After the frame that re-includes the HUD, puts the ring on [opener], else
+  /// on the dock tool for [tab], else on the play key.
+  ///
+  /// The 3a bug this answers: the focused row is disposed with the overlay, and
+  /// the D-pad layer treats a plain `requestFocus` that follows as Flutter's
+  /// fallback and moves the ring to the stop nearest the vanished row - the top
+  /// strip. `Dpad.giveFocus` marks the choice as deliberate.
+  void _restoreFocusAfterPanel(FocusNode? opener, PlayerPanelTab? tab) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (closing && _activeMenu == null) {
-        _focusHudEntry();
+      if (!mounted || _overlayIsOpen || !FormFactorService.hasRemoteInput) {
         return;
       }
-      if (!closing && _activeMenu == menuName) {
-        _focusOverlayEntry(_activeMenuKey);
+      final target = firstFocusable([
+        // The page node is never a place to stand on a television.
+        if (!identical(opener, _pageFocusNode)) opener,
+        _panelToolNodes[tab],
+      ]);
+      if (target != null) {
+        Dpad.giveFocus(target);
+      } else {
+        _focusHudEntry();
       }
     });
+  }
+
+  /// Opens the Sources tab at once for a failed or stalled stream, whatever
+  /// the chrome is doing. The control that asked (a stall action) goes away,
+  /// so closing returns to the play key.
+  void _openSourcesForRecovery() {
+    _showPanelTab(PlayerPanelTab.sources, opener: _hudEntryFocusNode);
   }
 
   /// Hands the ring to [anchor]'s overlay on the next frame.
@@ -2496,7 +2557,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       target = node;
       break;
     }
-    target?.requestFocus();
+    if (target != null) Dpad.giveFocus(target);
   }
 
   /// A node the ring may be handed to: focusable, traversable, attached, and
@@ -2523,28 +2584,32 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// episodes panel's last row put the ring on the volume slider behind the
   /// scrim. The HUD leaves the focus tree while this is true.
   bool get _overlayIsOpen =>
-      _activeMenu != null ||
-      _showEpisodesPanel ||
-      _showSourcesPanel ||
+      _panel.isOpen ||
+      _showStyleModal ||
       _showSubSyncBar ||
       _showTextSyncOverlay;
 
-  /// Closes every floating overlay and puts the ring back on the bar.
+  /// BACK and `escape` on a remote: close what the ring is in, one level per
+  /// press - the style modal (back to its Style row), the sync bar or text
+  /// sync (back to the Subtitles tool), then the panel (back to its opener).
   ///
-  /// BACK and `escape` on a remote mean "close what I am in", and the player
-  /// answers that here rather than in each overlay, because only the screen
-  /// knows which overlays are open and which bar to hand back to.
+  /// The player answers that here rather than in each overlay, because only
+  /// the screen knows which overlays are open and which control to hand back to.
   void _closeOverlaysAndRefocus() {
-    setState(() {
-      _activeMenu = null;
-      _showEpisodesPanel = false;
-      _showSourcesPanel = false;
-      _showSubSyncBar = false;
-      _showTextSyncOverlay = false;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusHudEntry();
-    });
+    if (_showStyleModal) {
+      // The modal hands focus back to the Style row as it goes.
+      setState(() => _showStyleModal = false);
+      return;
+    }
+    if (_showSubSyncBar || _showTextSyncOverlay) {
+      setState(() {
+        _showSubSyncBar = false;
+        _showTextSyncOverlay = false;
+      });
+      _restoreFocusAfterPanel(null, PlayerPanelTab.subtitles);
+      return;
+    }
+    _closePanel();
   }
 
   void _selectEmbeddedSubtitle(PlayerEmbeddedSubtitle embedded) {
@@ -2869,11 +2934,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (_currentEpisode != null && widget.detail?.videos.isNotEmpty == true) {
       setState(() {
         _isLoading = false;
-        _showSourcesPanel = true;
+        _showControls = true;
         _sourcesEpisode = _currentEpisode;
         _sourcesErrorMessage = '$message Please select another source below.';
       });
-      _focusOverlayAfterFrame(_sourcesPanelKey);
+      _openSourcesForRecovery();
       return;
     }
 
@@ -3058,19 +3123,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _openSourcesPanel() {
+    if (_panel.tab == PlayerPanelTab.sources) {
+      _closePanel();
+      return;
+    }
     final target =
         _sourcesTarget ?? Video(id: _currentTitle, title: _currentTitle);
     // The user is choosing a source by hand: stop taking sources away from them.
     _abandonResumeChain();
     setState(() {
-      _showSourcesPanel = true;
       _sourcesEpisode = target;
       _sourcesErrorMessage = null;
-      _showEpisodesPanel = false;
-      _activeMenu = null;
-      _showControls = true;
     });
-    _focusOverlayAfterFrame(_sourcesPanelKey);
+    _showPanelTab(PlayerPanelTab.sources);
   }
 
   /// The provider/quality/addon line the stalled panel shows under its body.
@@ -3250,57 +3315,27 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return collected;
   }
 
-  void _toggleEpisodesPanel() {
-    setState(() {
-      _showEpisodesPanel = !_showEpisodesPanel;
-      if (_showEpisodesPanel) {
-        _showSourcesPanel = false;
-        _activeMenu = null;
-        _showSubSyncBar = false;
-        _showTextSyncOverlay = false;
-        _showControls = true;
-      }
-    });
-    if (_showEpisodesPanel) {
-      _focusOverlayAfterFrame(_episodesPanelKey);
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focusHudEntry();
-      });
-    }
-  }
-
   void _onEpisodeChosen(Video episode) {
-    // Opens the sources panel for another episode: hand source choice back.
+    // Opens the sources tab for another episode: hand source choice back. The
+    // Sources pane lands the ring on its first source as it slides in.
     _abandonResumeChain();
     setState(() {
-      _showEpisodesPanel = false;
-      _showSourcesPanel = true;
       _sourcesEpisode = episode;
       _sourcesErrorMessage = null;
-      _activeMenu = null;
-      _showControls = true;
     });
-    _focusOverlayAfterFrame(_sourcesPanelKey);
+    _showPanelTab(PlayerPanelTab.sources);
   }
 
   void _onBackToEpisodes() {
-    setState(() {
-      _showSourcesPanel = false;
-      _showEpisodesPanel = true;
-      _sourcesErrorMessage = null;
-    });
-    _focusOverlayAfterFrame(_episodesPanelKey);
+    setState(() => _sourcesErrorMessage = null);
+    _showPanelTab(PlayerPanelTab.episodes);
   }
 
   void _playNewSource(StreamSource newSource, Video episode) {
     // The user picked a source: the recovery chain is over.
     _abandonResumeChain();
-    setState(() {
-      _showSourcesPanel = false;
-      _showEpisodesPanel = false;
-      _sourcesErrorMessage = null;
-    });
+    _dismissPanel();
+    setState(() => _sourcesErrorMessage = null);
     _switchStream(newSource, episode);
   }
 
@@ -3345,6 +3380,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       await _requestStop();
     } catch (_) {}
 
+    _dismissPanel();
     setState(() {
       _currentSource = newSource;
       _currentEpisode = newEpisode;
@@ -3361,9 +3397,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _statusMessage =
             'Buffering S$sNum:E$epNum - ${newEpisode.title.isNotEmpty ? newEpisode.title : "Episode $epNum"}...';
       }
-      _showEpisodesPanel = false;
-      _showSourcesPanel = false;
-      _activeMenu = null;
+      _showStyleModal = false;
       _showSubSyncBar = false;
       _showTextSyncOverlay = false;
       _showSkipButton = false;
@@ -3636,6 +3670,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _pageFocusNode.dispose();
     _hudEntryFocusNode.dispose();
     _stallActionFocusNode.dispose();
+    _panel.removeListener(_onPanelChanged);
+    _panel.dispose();
+    for (final n in _panelToolNodes.values) {
+      n.dispose();
+    }
+    _styleRowFocusNode.dispose();
     // No VideoController.dispose in pinned media_kit_video
     // (video_controller.dart:56-172); Player.dispose owns the texture.
     // Releasing the Media3 engine first: it owns a native player that has to
@@ -3670,9 +3710,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     setState(() {
       _isLocked = true;
       _showControls = false;
-      _activeMenu = null;
+      _showStyleModal = false;
+      _showSubSyncBar = false;
+      _showTextSyncOverlay = false;
       _showUnlockButton = true;
     });
+    _dismissPanel();
     HapticFeedback.mediumImpact();
     _startUnlockButtonTimer();
   }
@@ -3699,7 +3742,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _handleLongPressStart(LongPressStartDetails details) {
     if (_isLocked || _isLoading) return;
-    if (_activeMenu != null) return;
+    if (_panel.isOpen || _showStyleModal) return;
 
     _rateBeforeHold = _rateValue > 0 ? _rateValue : 1.0;
     _wasPausedBeforeHold = !_isPlayingValue;
@@ -3735,7 +3778,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _handleVerticalDragStart(DragStartDetails details) {
     if (_isLocked || _isLoading) return;
-    if (_activeMenu != null) return;
+    if (_panel.isOpen || _showStyleModal) return;
 
     final screenWidth = MediaQuery.sizeOf(context).width;
     _dragStartY = details.globalPosition.dy;
@@ -4002,7 +4045,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   cursor:
                       (_showControls ||
                           _isLoading ||
-                          _activeMenu != null ||
+                          _panel.isOpen ||
                           _isResumeSearchActive)
                       ? SystemMouseCursors.basic
                       : SystemMouseCursors.none,
@@ -4479,32 +4522,180 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
   }
 
-  /// One floating menu over the transport.
-  ///
-  /// The four popovers share the wrapper - a pinned box, the menu's own key so
-  /// the player can ask whether it holds focus, and the same close handler -
-  /// and differ only in where they sit and what they contain. Geometry is
-  /// passed in because the subtitle menu also takes the phone layout: centred
-  /// and inset from both edges below 560 dp, right-aligned otherwise.
-  Widget _popover({
-    required double bottom,
-    required double right,
-    double? left,
-    Alignment? alignment,
-    required Widget Function(VoidCallback onClose) build,
-  }) {
-    final menu = KeyedSubtree(
-      key: _activeMenuKey,
-      child: build(() => setState(() => _activeMenu = null)),
-    );
-    return Positioned(
-      bottom: bottom,
-      right: right,
-      left: left,
-      child: alignment == null
-          ? menu
-          : Align(alignment: alignment, child: menu),
-    );
+  /// A dock tool's entry: the tool is the opener focus returns to.
+  void _toggleDockTab(PlayerPanelTab tab) =>
+      _togglePanel(tab, opener: _panelToolNodes[tab]);
+
+  /// The panel's tabs. While a stream loads only Sources makes sense (the
+  /// stall overlay's way out); Episodes needs a title with videos.
+  Set<PlayerPanelTab> get _panelTabs => _isLoading
+      ? const {PlayerPanelTab.sources}
+      : {
+          PlayerPanelTab.speed,
+          PlayerPanelTab.audio,
+          PlayerPanelTab.subtitles,
+          PlayerPanelTab.sources,
+          if (widget.detail?.videos.isNotEmpty == true) PlayerPanelTab.episodes,
+          PlayerPanelTab.picture,
+        };
+
+  /// On a phone held upright the panel runs edge to edge above the dock, so
+  /// the dock stays visible under it; everywhere else it is full height.
+  double _panelBottomInset() {
+    final size = MediaQuery.sizeOf(context);
+    if (size.width >= 640 || size.height <= size.width) return 0;
+    if (_isLoading || _isResumeSearchActive) return 0;
+    return MediaQuery.paddingOf(context).bottom +
+        math.max(
+          PlayerTransport.reservedHeight(compact: size.width < 680),
+          _dockHeight ?? 0,
+        );
+  }
+
+  /// One tab's pane. Speed, Audio and Picture picks keep the panel open so a
+  /// viewer can compare; a subtitle, source or episode pick closes or moves on.
+  Widget _buildPanelPane(BuildContext context, PlayerPanelTab tab) {
+    switch (tab) {
+      case PlayerPanelTab.speed:
+        return PlayerSpeedMenu(
+          currentRate: _playbackRate,
+          onRateSelected: (rate) {
+            setState(() => _playbackRate = rate);
+            _requestSetRate(rate);
+          },
+          onClose: _closePanel,
+        );
+      case PlayerPanelTab.audio:
+        return PlayerAudioMenu(
+          audioTracks: _audioTracks,
+          selectedIndex: _selectedAudioTrackIndex,
+          delaySec: _audioDelaySec,
+          onTrackSelected: (idx) {
+            setState(() => _selectedAudioTrackIndex = idx);
+            _requestAudioTrack(idx);
+            final match = _audioTracks.where((t) => t.index == idx).firstOrNull;
+            _showAudioHudToast(match?.title ?? 'Track $idx');
+          },
+          onDelayChanged: (sec) {
+            setState(() => _audioDelaySec = sec);
+            // `audio-delay` is libmpv's, and Media3's contract has no
+            // audio-delay method at all. The toast still fires so the
+            // menu answers, but the offset is not applied - a silent
+            // no-op on a control the user just moved is the worse of the
+            // two, so the gap is named here rather than faked with a
+            // seek that would desync the video instead.
+            if (_engine == null) {
+              try {
+                final np = _player.platform as dynamic;
+                np.setProperty('audio-delay', sec.toString());
+              } catch (_) {}
+            }
+            _showAudioHudToast(
+              'AUDIO SYNC: ${sec > 0 ? "+" : ""}${sec.toStringAsFixed(2)}s',
+            );
+          },
+          onClose: _closePanel,
+        );
+      case PlayerPanelTab.subtitles:
+        return PlayerSubtitleMenu(
+          groups: _subtitleGroups,
+          embeddedSubtitles: _embeddedSubtitles,
+          selectedEmbeddedIndex: _selectedEmbeddedSubtitleIndex,
+          selectedVariant: _currentSubtitleVariant,
+          isSubtitleEnabled: _isSubtitleEnabled,
+          movieTitle: widget.detail?.name ?? widget.title,
+          imdbId: widget.detail?.id,
+          season: _currentEpisode?.season,
+          episode: _currentEpisode?.episode,
+          year: widget.detail?.year != null
+              ? int.tryParse(widget.detail!.year!)
+              : null,
+          delaySec: _subtitleDelayMs / 1000.0,
+          onSelectVariant: (v) {
+            if (v != null) _loadSubtitle(v);
+          },
+          onSelectEmbedded: (emb) => _selectEmbeddedSubtitle(emb),
+          onToggleOff: _disableSubtitles,
+          // The pane closes the panel first; the sync bar then takes the ring.
+          onOpenSyncBar: () {
+            if (_selectedEmbeddedSubtitleIndex != null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Subtitle sync is not supported for embedded subtitles.',
+                  ),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+              return;
+            }
+            setState(() => _showSubSyncBar = true);
+            _focusOverlayAfterFrame(_subSyncKey);
+          },
+          onOpenStyleBar: _openStyleModal,
+          onOpenStyleInPlace: _openStyleModal,
+          styleRowFocusNode: _styleRowFocusNode,
+          onOpenTextSync: () {
+            if (_selectedEmbeddedSubtitleIndex != null ||
+                _currentSubtitlePath == null ||
+                _currentCues.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Speech sync requires an external subtitle file.',
+                  ),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+              return;
+            }
+            setState(() => _showTextSyncOverlay = true);
+          },
+          onClose: _closePanel,
+        );
+      case PlayerPanelTab.sources:
+        final episode = _sourcesEpisode ?? _sourcesTarget!;
+        final cacheKey = '${episode.season ?? 1}:${episode.episode ?? 1}';
+        final hasVideos = widget.detail?.videos.isNotEmpty == true;
+        return PlayerSourcesPanel(
+          episode: episode,
+          detail: widget.detail,
+          currentAddonName: _currentSource.addonName,
+          errorMessage: _sourcesErrorMessage,
+          cachedSources: _cachedSourcesByEpisode[cacheKey],
+          onSourcesLoaded: (sources) {
+            _cachedSourcesByEpisode[cacheKey] = sources;
+          },
+          onPlaySource: _playNewSource,
+          showBackToEpisodes: hasVideos,
+          onBackToEpisodes: hasVideos ? _onBackToEpisodes : _closePanel,
+          onClose: _closePanel,
+        );
+      case PlayerPanelTab.episodes:
+        return PlayerEpisodesPanel(
+          videos: widget.detail?.videos ?? const [],
+          currentEpisode: _currentEpisode,
+          initialSeason: _panel.episodesSeason,
+          onSeasonChanged: (s) => _panel.episodesSeason = s,
+          onEpisodeSelected: _onEpisodeChosen,
+          onClose: _closePanel,
+        );
+      case PlayerPanelTab.picture:
+        return PlayerAspectMenu(
+          hosted: true,
+          currentFit: _videoFit,
+          subtitleScale: _subtitleScale,
+          onFitSelected: (fit) => setState(() => _videoFit = fit),
+          onSubtitleScaleChanged: _setSubtitleScale,
+          onClose: _closePanel,
+        );
+    }
+  }
+
+  /// The style modal opens over the panel, which stays mounted under it.
+  void _openStyleModal() {
+    setState(() => _showStyleModal = true);
+    _focusOverlayAfterFrame(_activeMenuKey);
   }
 
   Widget _buildControlsOverlay() {
@@ -4520,19 +4711,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     final isOfflineFile = _currentSource.name == 'Downloaded';
     final transportVisible =
-        (_showControls || _activeMenu != null) &&
+        (_showControls || _panel.isOpen) &&
         !_showTextSyncOverlay &&
         !_isLocked;
 
     return Stack(
       children: [
-        // Outside Tap Barrier to dismiss active floating menu
-        if (_activeMenu != null)
+        // The side panel's scrim: under the chrome, so the dock and the strip
+        // stay tappable with a pointer; a tap anywhere else closes the panel.
+        if (_panel.isOpen)
           Positioned.fill(
             child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: () => setState(() => _activeMenu = null),
-              child: Container(color: Colors.transparent),
+              behavior: HitTestBehavior.opaque,
+              onTap: _closePanel,
+              child: ColoredBox(color: tokens.bg.withValues(alpha: 0.30)),
             ),
           ),
 
@@ -4641,13 +4833,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         onToggleEpisodes:
                             (!_isLoading &&
                                 widget.detail?.videos.isNotEmpty == true)
-                            ? _toggleEpisodesPanel
+                            ? () => _togglePanel(PlayerPanelTab.episodes)
                             : null,
-                        isEpisodesActive: _showEpisodesPanel,
+                        isEpisodesActive:
+                            _panel.tab == PlayerPanelTab.episodes,
                         onShowSources: (!_isLoading && _sourcesTarget != null)
                             ? _openSourcesPanel
                             : null,
-                        isSourcesActive: _showSourcesPanel,
+                        isSourcesActive: _panel.tab == PlayerPanelTab.sources,
                         onBack: () {
                           _handleBack();
                         },
@@ -4715,12 +4908,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               (_showSubSyncBar || _subtitleDelayMs != 0),
                           isAudioActive: _selectedAudioTrackIndex > 0,
                           isEpisodesActive:
-                              _showEpisodesPanel || _showSourcesPanel,
+                              _panel.tab == PlayerPanelTab.episodes ||
+                              _panel.tab == PlayerPanelTab.sources,
                           isFullscreen: isFs,
                           entryFocusNode: _hudEntryFocusNode,
+                          episodesFocusNode:
+                              _panelToolNodes[PlayerPanelTab.episodes],
+                          aspectFocusNode:
+                              _panelToolNodes[PlayerPanelTab.picture],
+                          speedFocusNode: _panelToolNodes[PlayerPanelTab.speed],
+                          audioFocusNode: _panelToolNodes[PlayerPanelTab.audio],
+                          subtitlesFocusNode:
+                              _panelToolNodes[PlayerPanelTab.subtitles],
                           onToggleEpisodes:
                               (widget.detail?.videos.isNotEmpty == true)
-                              ? _toggleEpisodesPanel
+                              ? () => _toggleDockTab(PlayerPanelTab.episodes)
                               : null,
                           onPlayPause: () {
                             _togglePlayPause();
@@ -4734,10 +4936,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           },
                           onVolumeChanged: (vol) => _applyVolume(vol),
                           onToggleMute: () => _toggleMute(),
-                          onToggleAspectMenu: () => _toggleMenu('aspect'),
-                          onToggleSpeedMenu: () => _toggleMenu('speed'),
-                          onToggleAudioMenu: () => _toggleMenu('audio'),
-                          onToggleSubtitleMenu: () => _toggleMenu('subtitle'),
+                          onToggleAspectMenu: () =>
+                              _toggleDockTab(PlayerPanelTab.picture),
+                          onToggleSpeedMenu: () =>
+                              _toggleDockTab(PlayerPanelTab.speed),
+                          onToggleAudioMenu: () =>
+                              _toggleDockTab(PlayerPanelTab.audio),
+                          onToggleSubtitleMenu: () =>
+                              _toggleDockTab(PlayerPanelTab.subtitles),
                           onToggleSubSync: () {
                             if (_selectedEmbeddedSubtitleIndex != null) {
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -4762,9 +4968,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
                               );
                               return;
                             }
+                            _dismissPanel();
                             setState(() {
                               _showSubSyncBar = !_showSubSyncBar;
-                              _activeMenu = null;
+                              _showStyleModal = false;
                             });
                           },
                           onToggleFullscreen: () =>
@@ -4777,184 +4984,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
             ),
           ),
 
-        // Floating Subtitle Menu Popover
-        if (_activeMenu == 'subtitle' && !_isLoading)
-          _popover(
-            bottom: MediaQuery.sizeOf(context).height < 500
-                ? 44
-                : (MediaQuery.sizeOf(context).width < 560
-                      ? 60
-                      : (MediaQuery.sizeOf(context).width < 680 ? 76 : 96)),
-            right: MediaQuery.sizeOf(context).width < 560
-                ? 8
-                : (MediaQuery.sizeOf(context).width < 680 ? 12 : 28),
-            left: MediaQuery.sizeOf(context).width < 560 ? 8 : null,
-            alignment: MediaQuery.sizeOf(context).width < 560
-                ? Alignment.bottomCenter
-                : Alignment.bottomRight,
-            build: (onClose) => PlayerSubtitleMenu(
-              groups: _subtitleGroups,
-              embeddedSubtitles: _embeddedSubtitles,
-              selectedEmbeddedIndex: _selectedEmbeddedSubtitleIndex,
-              selectedVariant: _currentSubtitleVariant,
-              isSubtitleEnabled: _isSubtitleEnabled,
-              movieTitle: widget.detail?.name ?? widget.title,
-              imdbId: widget.detail?.id,
-              season: _currentEpisode?.season,
-              episode: _currentEpisode?.episode,
-              year: widget.detail?.year != null
-                  ? int.tryParse(widget.detail!.year!)
-                  : null,
-              delaySec: _subtitleDelayMs / 1000.0,
-              onSelectVariant: (v) {
-                if (v != null) _loadSubtitle(v);
-              },
-              onSelectEmbedded: (emb) => _selectEmbeddedSubtitle(emb),
-              onToggleOff: _disableSubtitles,
-              onOpenSyncBar: () {
-                if (_selectedEmbeddedSubtitleIndex != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Subtitle sync is not supported for embedded subtitles.',
-                      ),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                  return;
-                }
-                setState(() {
-                  _activeMenu = null;
-                  _showSubSyncBar = true;
-                });
-                _focusOverlayAfterFrame(_subSyncKey);
-              },
-              onOpenStyleBar: () {
-                setState(() => _activeMenu = 'style');
-                _focusOverlayAfterFrame(_activeMenuKey);
-              },
-              onOpenTextSync: () {
-                if (_selectedEmbeddedSubtitleIndex != null ||
-                    _currentSubtitlePath == null ||
-                    _currentCues.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Speech sync requires an external subtitle file.',
-                      ),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                  return;
-                }
-                setState(() {
-                  _activeMenu = null;
-                  _showTextSyncOverlay = true;
-                });
-              },
-              onClose: onClose,
-            ),
-          ),
-
-        // Floating Audio Menu Popover
-        if (_activeMenu == 'audio' && !_isLoading)
-          _popover(
-            bottom: MediaQuery.sizeOf(context).height < 500
-                ? 46
-                : (MediaQuery.sizeOf(context).width < 680 ? 76 : 96),
-            right: MediaQuery.sizeOf(context).width < 680 ? 12 : 28,
-            build: (onClose) => PlayerAudioMenu(
-              audioTracks: _audioTracks,
-              selectedIndex: _selectedAudioTrackIndex,
-              delaySec: _audioDelaySec,
-              onTrackSelected: (idx) {
-                setState(() => _selectedAudioTrackIndex = idx);
-                _requestAudioTrack(idx);
-                final match = _audioTracks
-                    .where((t) => t.index == idx)
-                    .firstOrNull;
-                _showAudioHudToast(match?.title ?? 'Track $idx');
-              },
-              onDelayChanged: (sec) {
-                setState(() => _audioDelaySec = sec);
-                // `audio-delay` is libmpv's, and Media3's contract has no
-                // audio-delay method at all. The toast still fires so the
-                // menu answers, but the offset is not applied - a silent
-                // no-op on a control the user just moved is the worse of the
-                // two, so the gap is named here rather than faked with a
-                // seek that would desync the video instead.
-                if (_engine == null) {
-                  try {
-                    final np = _player.platform as dynamic;
-                    np.setProperty('audio-delay', sec.toString());
-                  } catch (_) {}
-                }
-                _showAudioHudToast(
-                  'AUDIO SYNC: ${sec > 0 ? "+" : ""}${sec.toStringAsFixed(2)}s',
-                );
-              },
-              onClose: onClose,
-            ),
-          ),
-
-        // Floating Speed Menu Popover
-        if (_activeMenu == 'speed' && !_isLoading)
-          _popover(
-            bottom: MediaQuery.sizeOf(context).height < 500
-                ? 46
-                : (MediaQuery.sizeOf(context).width < 680 ? 76 : 96),
-            right: MediaQuery.sizeOf(context).width < 680 ? 12 : 28,
-            build: (onClose) => PlayerSpeedMenu(
-              currentRate: _playbackRate,
-              onRateSelected: (rate) {
-                setState(() => _playbackRate = rate);
-                _requestSetRate(rate);
-              },
-              onClose: onClose,
-            ),
-          ),
-
-        // Floating Aspect Ratio Popover
-        if (_activeMenu == 'aspect' && !_isLoading)
-          _popover(
-            bottom: MediaQuery.sizeOf(context).height < 500
-                ? 46
-                : (MediaQuery.sizeOf(context).width < 680 ? 76 : 96),
-            right: MediaQuery.sizeOf(context).width < 680 ? 12 : 28,
-            build: (onClose) => PlayerAspectMenu(
-              currentFit: _videoFit,
-              subtitleScale: _subtitleScale,
-              onFitSelected: (fit) => setState(() => _videoFit = fit),
-              onSubtitleScaleChanged: _setSubtitleScale,
-              onClose: onClose,
-            ),
-          ),
-
-        // Floating Subtitle Appearance & Customization Modal
-        if (_activeMenu == 'style' && !_isLoading)
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _activeMenu = null),
-              child: Container(
-                color: tokens.bg.withValues(alpha: 0.54),
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: ZplaySpacing.s16,
-                ),
-                child: GestureDetector(
-                  onTap: () {}, // Prevent tap through
-                  child: KeyedSubtree(
-                    key: _activeMenuKey,
-                    child: PlayerSubStyleModal(
-                      player: _player,
-                      onClose: () => setState(() => _activeMenu = null),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
         // Top Floating Live SubSyncBar
         if (_showSubSyncBar &&
             !_isLoading &&
@@ -4981,72 +5010,63 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 onClose: () {
                   setState(() => _showSubSyncBar = false);
                   _startHideControlsTimer();
+                  _restoreFocusAfterPanel(null, PlayerPanelTab.subtitles);
                 },
               ),
             ),
           ),
-        // In-Player Episodes Side Panel
-        if (_showEpisodesPanel &&
-            widget.detail?.videos.isNotEmpty == true &&
-            !_isLoading)
+        // The side panel: every tab (speed, audio, subtitles, sources,
+        // episodes, picture) in one right-edge panel over the picture. On a
+        // phone held upright it sits above the dock. Out of the traversal while
+        // the style modal is over it, so the modal owns the ring.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: _panelBottomInset(),
+          child: KeyedSubtree(
+            key: _panelKey,
+            child: ExcludeFocus(
+              excluding: _showStyleModal,
+              child: PlayerPanel(
+                controller: _panel,
+                tabs: _panelTabs,
+                heading: widget.detail?.name ?? _currentTitle,
+                subheading: episodeSubtitle,
+                paneBuilder: _buildPanelPane,
+                onClose: _closePanel,
+              ),
+            ),
+          ),
+        ),
+
+        // The subtitle style modal, over the panel it was opened from.
+        if (_showStyleModal && !_isLoading)
           Positioned.fill(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _showEpisodesPanel = false),
+              onTap: () => setState(() => _showStyleModal = false),
               child: Container(
-                color: tokens.bg.withValues(alpha: 0.45),
+                color: tokens.bg.withValues(alpha: 0.54),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ZplaySpacing.s16,
+                ),
                 child: GestureDetector(
-                  onTap: () {},
+                  onTap: () {}, // Prevent tap through
                   child: KeyedSubtree(
-                    key: _episodesPanelKey,
-                    child: PlayerEpisodesPanel(
-                      videos: widget.detail!.videos,
-                      currentEpisode: _currentEpisode,
-                      onEpisodeSelected: _onEpisodeChosen,
-                      onClose: () => setState(() => _showEpisodesPanel = false),
+                    key: _activeMenuKey,
+                    child: PlayerSubStyleModal(
+                      player: _player,
+                      returnFocus: _styleRowFocusNode,
+                      onClose: () => setState(() => _showStyleModal = false),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        // In-Player Sources Side Panel
-        if (_showSourcesPanel)
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _showSourcesPanel = false),
-              child: Container(
-                color: tokens.bg.withValues(alpha: 0.45),
-                child: GestureDetector(
-                  onTap: () {},
-                  child: KeyedSubtree(
-                    key: _sourcesPanelKey,
-                    child: PlayerSourcesPanel(
-                      episode: _sourcesEpisode!,
-                      detail: widget.detail,
-                      currentAddonName: _currentSource.addonName,
-                      errorMessage: _sourcesErrorMessage,
-                      cachedSources:
-                          _cachedSourcesByEpisode['${_sourcesEpisode!.season ?? 1}:${_sourcesEpisode!.episode ?? 1}'],
-                      onSourcesLoaded: (sources) {
-                        _cachedSourcesByEpisode['${_sourcesEpisode!.season ?? 1}:${_sourcesEpisode!.episode ?? 1}'] =
-                            sources;
-                      },
-                      onPlaySource: _playNewSource,
-                      showBackToEpisodes:
-                          widget.detail?.videos.isNotEmpty == true,
-                      onBackToEpisodes:
-                          (widget.detail?.videos.isNotEmpty == true)
-                          ? _onBackToEpisodes
-                          : () => setState(() => _showSourcesPanel = false),
-                      onClose: () => setState(() => _showSourcesPanel = false),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+
         // Right Drawer Text Sync
         if (_showTextSyncOverlay &&
             !_isLoading &&
@@ -5060,6 +5080,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               onClose: () {
                 setState(() => _showTextSyncOverlay = false);
                 _startHideControlsTimer();
+                _restoreFocusAfterPanel(null, PlayerPanelTab.subtitles);
               },
               onSave: _saveTextSyncedCues,
             ),
@@ -5070,12 +5091,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
             _activeSkipSegment != null &&
             !_isLoading &&
             !_showTextSyncOverlay &&
-            !_showEpisodesPanel &&
-            !_showSourcesPanel &&
+            _panel.tab != PlayerPanelTab.episodes &&
+            _panel.tab != PlayerPanelTab.sources &&
             !_isLocked &&
             !_isResumeSearchActive)
           Positioned(
-            bottom: (_showControls || _activeMenu != null)
+            bottom: (_showControls || _panel.isOpen)
                 ? (MediaQuery.paddingOf(context).bottom +
                       math.max(
                         PlayerTransport.reservedHeight(

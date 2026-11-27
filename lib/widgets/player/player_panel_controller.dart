@@ -48,3 +48,13 @@ class PlayerPanelController extends ChangeNotifier {
     return node;
   }
 }
+
+/// The first of [candidates] that can take focus now: still attached and
+/// focusable. Where focus goes back to when the panel closes (its opener, then
+/// the dock tool for the tab), so a control that is gone is skipped.
+FocusNode? firstFocusable(Iterable<FocusNode?> candidates) {
+  for (final n in candidates) {
+    if (n != null && n.context != null && n.canRequestFocus) return n;
+  }
+  return null;
+}

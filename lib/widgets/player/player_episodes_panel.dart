@@ -1,6 +1,6 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../../dpad/dpad_traversal.dart';
 import '../../models/movie/video.dart';
 import '../../services/theme/design_tokens.dart';
 import 'player_glass.dart';
@@ -8,17 +8,13 @@ import 'player_panel.dart';
 import '../../services/storage/app_image_cache.dart';
 import '../common/focusable_card.dart';
 
-/// Ultra-responsive, glassmorphic Episodes Side Panel with season tabs,
-/// auto-scroll to current episode, animated card expansion, and high FPS rendering.
+/// The side panel's Episodes pane: season pills and episode cards, landing on
+/// the playing episode.
 class PlayerEpisodesPanel extends StatefulWidget {
   final List<Video> videos;
   final Video? currentEpisode;
   final Function(Video selectedEpisode) onEpisodeSelected;
   final VoidCallback onClose;
-
-  /// Hosted in the side panel: no card, header or Close of its own, one
-  /// self-scrolling list sized to the box it is given.
-  final bool hosted;
 
   /// The season (or 50-episode batch) to show first, when it exists; the one
   /// holding [currentEpisode] otherwise.
@@ -34,7 +30,6 @@ class PlayerEpisodesPanel extends StatefulWidget {
     this.currentEpisode,
     required this.onEpisodeSelected,
     required this.onClose,
-    this.hosted = false,
     this.initialSeason,
     this.onSeasonChanged,
   });
@@ -45,7 +40,6 @@ class PlayerEpisodesPanel extends StatefulWidget {
 
 class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
   final ScrollController _scrollController = ScrollController();
-  final ScrollController _seasonScrollController = ScrollController();
   late int _selectedSeason;
   String? _selectedEpisodeId;
   final FocusNode _currentNode = FocusNode(debugLabel: 'EpisodesCurrent');
@@ -86,8 +80,7 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
     // Auto-scroll to currently playing episode and active season tab on open
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scrollToCurrentEpisode(immediate: true);
-      _scrollToActiveSeason(immediate: true);
-      if (widget.hosted) _landHosted();
+      _landHosted();
     });
   }
 
@@ -103,7 +96,7 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
   void _focusCurrent(int frames) {
     if (!mounted) return;
     if (_currentNode.context != null && _currentNode.canRequestFocus) {
-      _currentNode.requestFocus();
+      Dpad.giveFocus(_currentNode);
       return;
     }
     if (frames <= 0) return;
@@ -201,37 +194,6 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
     }
   }
 
-  void _scrollToActiveSeason({bool immediate = false}) {
-    if (!mounted || _seasons.isEmpty) return;
-    final idx = _seasons.indexOf(_selectedSeason);
-    if (idx < 0) return;
-    final targetOffset = (idx * 86.0).clamp(
-      0.0,
-      _seasonScrollController.hasClients
-          ? _seasonScrollController.position.maxScrollExtent
-          : 9999.0,
-    );
-    if (immediate) {
-      if (_seasonScrollController.hasClients) {
-        _seasonScrollController.jumpTo(targetOffset);
-      } else {
-        Future.delayed(const Duration(milliseconds: 60), () {
-          if (mounted && _seasonScrollController.hasClients) {
-            _seasonScrollController.jumpTo(targetOffset);
-          }
-        });
-      }
-    } else {
-      if (_seasonScrollController.hasClients) {
-        _seasonScrollController.animateTo(
-          targetOffset,
-          duration: const Duration(milliseconds: 220),
-          curve: ZplayMotion.standard,
-        );
-      }
-    }
-  }
-
   void _selectSeason(int season) {
     if (_selectedSeason == season) return;
     setState(() {
@@ -242,7 +204,6 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
       }
     });
 
-    _scrollToActiveSeason();
     widget.onSeasonChanged?.call(season);
 
     if (_scrollController.hasClients) {
@@ -262,151 +223,16 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
     }
   }
 
-  void _scrollStep(bool down) {
-    if (!_scrollController.hasClients) return;
-    final current = _scrollController.offset;
-    final target = (current + (down ? 240.0 : -240.0)).clamp(
-      0.0,
-      _scrollController.position.maxScrollExtent,
-    );
-    _scrollController.animateTo(
-      target,
-      duration: const Duration(milliseconds: 250),
-      curve: ZplayMotion.standard,
-    );
-  }
-
-  void _scrollSeason(bool right) {
-    if (!_seasonScrollController.hasClients) return;
-    final current = _seasonScrollController.offset;
-    final target = (current + (right ? 140.0 : -140.0)).clamp(
-      0.0,
-      _seasonScrollController.position.maxScrollExtent,
-    );
-    _seasonScrollController.animateTo(
-      target,
-      duration: const Duration(milliseconds: 220),
-      curve: ZplayMotion.standard,
-    );
-  }
-
   @override
   void dispose() {
     _scrollController.dispose();
-    _seasonScrollController.dispose();
     _currentNode.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.hosted) return _buildHosted();
-    final tokens = context.tokens;
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final isCompact = screenWidth < 680;
-    final drawerWidth = isCompact ? screenWidth * 0.94 : 440.0;
-    final episodes = _seasonEpisodes[_selectedSeason] ?? [];
-
-    return Align(
-      alignment: Alignment.centerRight,
-      child: SizedBox(
-        width: drawerWidth,
-        height: MediaQuery.sizeOf(context).height,
-        child: Container(
-          decoration: BoxDecoration(
-            color: tokens.surfaceOverlay.withValues(alpha: 0.95),
-            border: Border(
-              left: BorderSide(color: tokens.borderStrong, width: 1.2),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: tokens.bg.withValues(alpha: 0.85),
-                offset: const Offset(-8, 0),
-                blurRadius: 36,
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // ── Header Bar ──
-                  _buildHeader(episodes.length, isCompact),
-
-                  // ── Season Tabs Row (if multi-season) ──
-                  if (_seasons.length > 1) _buildSeasonTabs(isCompact),
-
-                  Divider(height: 1, color: tokens.borderDefault),
-
-                  // ── Scrollable Episodes List ──
-                  Expanded(
-                    child: Stack(
-                      children: [
-                        ListView.separated(
-                          controller: _scrollController,
-                          physics: const BouncingScrollPhysics(),
-                          padding: EdgeInsets.symmetric(
-                            horizontal: isCompact
-                                ? ZplaySpacing.s12
-                                : ZplaySpacing.s16,
-                            vertical: 14,
-                          ),
-                          itemCount: episodes.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (context, index) {
-                            final video = episodes[index];
-                            final isCurrentPlaying =
-                                widget.currentEpisode?.id == video.id ||
-                                (widget.currentEpisode?.season ==
-                                        video.season &&
-                                    widget.currentEpisode?.episode ==
-                                        video.episode);
-                            final isSelected = _selectedEpisodeId == video.id;
-
-                            return _buildEpisodeCard(
-                              video: video,
-                              index: index,
-                              isCurrentPlaying: isCurrentPlaying,
-                              isSelected: isSelected,
-                              isCompact: isCompact,
-                            );
-                          },
-                        ),
-
-                        // Floating Quick Scroll Controls (Desktop / TV friendly)
-                        if (!isCompact && episodes.length > 4) ...[
-                          Positioned(
-                            right: 12,
-                            top: 12,
-                            child: _buildScrollFloatingButton(
-                              icon: Icons.keyboard_arrow_up_rounded,
-                              tooltip: 'Scroll Up',
-                              onTap: () => _scrollStep(false),
-                            ),
-                          ),
-                          Positioned(
-                            right: 12,
-                            bottom: 12,
-                            child: _buildScrollFloatingButton(
-                              icon: Icons.keyboard_arrow_down_rounded,
-                              tooltip: 'Scroll Down',
-                              onTap: () => _scrollStep(true),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return _buildHosted();
   }
 
   bool _isCurrent(Video video) =>
@@ -473,127 +299,6 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
     );
   }
 
-  Widget _buildHeader(int episodeCount, bool isCompact) {
-    final tokens = context.tokens;
-    return Container(
-      padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top + ZplaySpacing.s12,
-        left: isCompact ? 14 : ZplaySpacing.s20,
-        right: isCompact ? 14 : 18,
-        bottom: ZplaySpacing.s12,
-      ),
-      color: tokens.bg.withValues(alpha: 0.4),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: PlayerTheme.accent.withValues(alpha: 0.20),
-              borderRadius: ZplayRadius.smAll,
-              border: Border.all(
-                color: PlayerTheme.accent.withValues(alpha: 0.40),
-              ),
-            ),
-            child: Icon(
-              Icons.video_library_rounded,
-              color: tokens.accent,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: ZplaySpacing.s12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Episodes',
-                  style: ZplayType.title
-                      .copyWith(weight: FontWeight.w800, letterSpacing: -0.3)
-                      .toStyle(color: tokens.textPrimary),
-                ),
-                Text(
-                  '${_seasonLabels[_selectedSeason] ?? "Season $_selectedSeason"} • $episodeCount Episodes',
-                  style: ZplayType.bodySmall
-                      .copyWith(weight: FontWeight.w500)
-                      .toStyle(color: tokens.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          PlayerIconButton(
-            size: 36,
-            iconSize: 18,
-            icon: const Icon(Icons.close_rounded),
-            tooltip: 'Close',
-            backgroundColor: tokens.textPrimary.withValues(
-              alpha: ZplayOpacity.borderDefault,
-            ),
-            onPressed: widget.onClose,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSeasonTabs(bool isCompact) {
-    final tokens = context.tokens;
-    final showArrows = !isCompact && _seasons.length > 2;
-
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(
-        vertical: 6,
-        horizontal: ZplaySpacing.s4,
-      ),
-      color: tokens.bg.withValues(alpha: 0.2),
-      child: Row(
-        children: [
-          // Desktop Left Season Arrow
-          if (showArrows)
-            Padding(
-              padding: const EdgeInsets.only(left: ZplaySpacing.s4, right: 2),
-              child: _buildSeasonArrowButton(
-                icon: Icons.chevron_left_rounded,
-                tooltip: 'Previous Seasons',
-                onTap: () => _scrollSeason(false),
-              ),
-            ),
-
-          // Scrollable Season Tabs
-          Expanded(
-            child: ListView.separated(
-              controller: _seasonScrollController,
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              padding: EdgeInsets.symmetric(
-                horizontal: isCompact ? ZplaySpacing.s12 : 6,
-              ),
-              itemCount: _seasons.length,
-              separatorBuilder: (_, __) =>
-                  const SizedBox(width: ZplaySpacing.s8),
-              itemBuilder: (context, index) {
-                final season = _seasons[index];
-                return _buildSeasonPill(season);
-              },
-            ),
-          ),
-
-          // Desktop Right Season Arrow
-          if (showArrows)
-            Padding(
-              padding: const EdgeInsets.only(left: 2, right: ZplaySpacing.s4),
-              child: _buildSeasonArrowButton(
-                icon: Icons.chevron_right_rounded,
-                tooltip: 'Next Seasons',
-                onTap: () => _scrollSeason(true),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSeasonPill(int season) {
     final tokens = context.tokens;
     final isActive = season == _selectedSeason;
@@ -648,34 +353,6 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                     ? tokens.textPrimary
                     : tokens.textEmphasis,
               ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSeasonArrowButton({
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback onTap,
-  }) {
-    final tokens = context.tokens;
-    return Tooltip(
-      message: tooltip,
-      child: FocusableInkWell(
-        onTap: onTap,
-        borderRadius: ZplayRadius.smAll,
-        child: Container(
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(
-            color: tokens.textPrimary.withValues(
-              alpha: ZplayOpacity.borderDefault,
-            ),
-            borderRadius: ZplayRadius.smAll,
-            border: Border.all(color: tokens.borderStrong, width: 1),
-          ),
-          alignment: Alignment.center,
-          child: Icon(icon, size: 20, color: tokens.textPrimary),
         ),
       ),
     );
@@ -877,8 +554,8 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                                         ),
                                       ),
                                       const SizedBox(width: ZplaySpacing.s4),
-                                      _flexibleIfHosted(
-                                        Text(
+                                      Flexible(
+                                        child: Text(
                                           'PLAYING',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
@@ -967,10 +644,7 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                     onTap: () => widget.onEpisodeSelected(video),
                     borderRadius: ZplayRadius.smAll,
                     child: Container(
-                      height: widget.hosted ? null : 38,
-                      constraints: widget.hosted
-                          ? const BoxConstraints(minHeight: 38)
-                          : null,
+                      constraints: const BoxConstraints(minHeight: 38),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [PlayerTheme.accent, tokens.accentHover],
@@ -993,8 +667,8 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                             size: 18,
                           ),
                           const SizedBox(width: ZplaySpacing.s8),
-                          _flexibleIfHosted(
-                            Text(
+                          Flexible(
+                            child: Text(
                               'Select Sources',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1019,16 +693,11 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
     );
   }
 
-  Widget _metaLine({required List<Widget> children}) => widget.hosted
-      ? Wrap(
-          runSpacing: 2,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: children,
-        )
-      : Row(children: children);
-
-  Widget _flexibleIfHosted(Widget child) =>
-      widget.hosted ? Flexible(child: child) : child;
+  Widget _metaLine({required List<Widget> children}) => Wrap(
+    runSpacing: 2,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: children,
+  );
 
   Widget _buildThumbPlaceholder(int epNum) {
     final tokens = context.tokens;
@@ -1036,37 +705,6 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
       color: tokens.surface,
       alignment: Alignment.center,
       child: Icon(Icons.tv_rounded, color: tokens.textDisabled, size: 26),
-    );
-  }
-
-  Widget _buildScrollFloatingButton({
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback onTap,
-  }) {
-    final tokens = context.tokens;
-    return Tooltip(
-      message: tooltip,
-      child: FocusableInkWell(
-        onTap: onTap,
-        borderRadius: ZplayRadius.fullAll,
-        child: Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: tokens.surfaceOverlay.withValues(alpha: 0.85),
-            shape: BoxShape.circle,
-            border: Border.all(color: tokens.borderStrong),
-            boxShadow: [
-              BoxShadow(
-                color: tokens.bg.withValues(alpha: 0.54),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Icon(icon, color: tokens.textPrimary, size: 20),
-        ),
-      ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
+import '../../dpad/dpad_traversal.dart';
 import '../../services/player/player_settings.dart';
 import '../../services/theme/app_theme_service.dart';
 import '../../services/theme/design_tokens.dart';
@@ -71,7 +72,21 @@ class _PlayerSubStyleModalState extends State<PlayerSubStyleModal>
   void _close() {
     _returned = true;
     widget.onClose();
-    widget.returnFocus?.requestFocus();
+    final back = widget.returnFocus;
+    if (back == null) return;
+    back.requestFocus();
+    // The caller usually re-includes [returnFocus] (it sat under an
+    // `ExcludeFocus` while the modal was up) only in the frame that drops the
+    // modal, so the request above can be refused; ask again once that frame is
+    // done, as the D-pad layer's own choice so it does not move the ring on to
+    // the stop nearest the button that just vanished.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _giveBack(back));
+  }
+
+  static void _giveBack(FocusNode back) {
+    if (back.context != null && back.canRequestFocus && !back.hasPrimaryFocus) {
+      Dpad.giveFocus(back);
+    }
   }
 
   @override
@@ -80,9 +95,7 @@ class _PlayerSubStyleModalState extends State<PlayerSubStyleModal>
     // still goes home once the frame is done.
     final back = widget.returnFocus;
     if (!_returned && back != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (back.context != null && back.canRequestFocus) back.requestFocus();
-      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => _giveBack(back));
     }
     _tabController.dispose();
     super.dispose();

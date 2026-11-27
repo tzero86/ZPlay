@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../dpad/dpad_traversal.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/l10n.dart';
 import '../../services/theme/design_tokens.dart';
@@ -200,7 +201,10 @@ class _PlayerPanelState extends State<PlayerPanel> {
 
   void _onController() {
     final open = widget.controller.isOpen;
-    if (open == _wasOpen) return;
+    if (open == _wasOpen) {
+      if (open) _followSelectedTab();
+      return;
+    }
     _wasOpen = open;
     if (open) {
       _focusSelectedTab();
@@ -209,13 +213,27 @@ class _PlayerPanelState extends State<PlayerPanel> {
     }
   }
 
+  /// A tab switched from code (a dock tool pressed while open) while the ring
+  /// stands on another tab: the ring moves to the selected one, so the strip
+  /// never shows one tab selected and another focused.
+  void _followSelectedTab() {
+    final tab = _current;
+    if (tab == null) return;
+    final strayTab = _tabNodes.entries.any(
+      (e) => e.key != tab && e.value.hasPrimaryFocus,
+    );
+    if (!strayTab) return;
+    final node = _tabNodes[tab]!;
+    if (node.context != null) Dpad.giveFocus(node);
+  }
+
   void _focusSelectedTab() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final tab = _current;
       if (tab == null || !widget.controller.isOpen) return;
       if (_pane.hasFocus || _close.hasFocus) return;
       final node = _tabNodes[tab]!;
-      if (node.context != null) node.requestFocus();
+      if (node.context != null) Dpad.giveFocus(node);
     });
     WidgetsBinding.instance.scheduleFrame();
   }
@@ -228,7 +246,10 @@ class _PlayerPanelState extends State<PlayerPanel> {
       final opener = widget.controller.opener;
       if (opener == null || opener.context == null) return;
       if (!opener.canRequestFocus) return;
-      widget.controller.takeOpener()?.requestFocus();
+      // As the D-pad layer's own choice: a plain request is treated as
+      // Flutter's fallback and moved to the stop nearest the row that vanished.
+      final back = widget.controller.takeOpener();
+      if (back != null) Dpad.giveFocus(back);
     });
     WidgetsBinding.instance.scheduleFrame();
   }

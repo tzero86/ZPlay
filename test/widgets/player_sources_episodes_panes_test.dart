@@ -67,7 +67,6 @@ class _Rig {
 
   Widget pane(BuildContext context, PlayerPanelTab tab) => switch (tab) {
     PlayerPanelTab.sources => PlayerSourcesPanel(
-      hosted: true,
       episode: current,
       detail: MovieDetail(id: 'tt1', type: 'tv', name: 'Show', year: '2008'),
       currentAddonName: 'Addon',
@@ -80,7 +79,6 @@ class _Rig {
       onClose: () {},
     ),
     PlayerPanelTab.episodes => PlayerEpisodesPanel(
-      hosted: true,
       videos: videos,
       currentEpisode: current,
       initialSeason: controller.episodesSeason,

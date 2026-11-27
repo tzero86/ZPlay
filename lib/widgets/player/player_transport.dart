@@ -39,6 +39,14 @@ class PlayerTransport extends StatelessWidget {
   /// play/pause button so an open HUD lands on a control a remote can act on.
   final FocusNode? entryFocusNode;
 
+  /// The dock tools' nodes, so the player can hand focus back to the tool a
+  /// side-panel tab was opened from. Optional; each tool owns one otherwise.
+  final FocusNode? episodesFocusNode;
+  final FocusNode? aspectFocusNode;
+  final FocusNode? speedFocusNode;
+  final FocusNode? audioFocusNode;
+  final FocusNode? subtitlesFocusNode;
+
   // Actions
   final VoidCallback onPlayPause;
   final ValueChanged<Duration> onSeek;
@@ -81,6 +89,11 @@ class PlayerTransport extends StatelessWidget {
     this.hasPrevEpisode = false,
     this.hasNextEpisode = false,
     this.entryFocusNode,
+    this.episodesFocusNode,
+    this.aspectFocusNode,
+    this.speedFocusNode,
+    this.audioFocusNode,
+    this.subtitlesFocusNode,
     required this.onPlayPause,
     required this.onSeek,
     required this.onSeekBack10,
@@ -149,7 +162,9 @@ class PlayerTransport extends StatelessWidget {
       Color? activeColor,
       bool showActiveBadge = false,
       Color? badgeColor,
+      FocusNode? focusNode,
     }) => PlayerIconButton(
+      focusNode: focusNode,
       size: toolSize,
       iconSize: toolIconSize,
       icon: Icon(icon),
@@ -287,6 +302,7 @@ class PlayerTransport extends StatelessWidget {
                     tool(
                       icon: Icons.video_library_rounded,
                       tooltip: l10n.playerEpisodes,
+                      focusNode: episodesFocusNode,
                       active: isEpisodesActive,
                       activeColor: PlayerTheme.accent,
                       onPressed: onToggleEpisodes,
@@ -294,22 +310,26 @@ class PlayerTransport extends StatelessWidget {
                   tool(
                     icon: Icons.aspect_ratio_rounded,
                     tooltip: l10n.playerAspectRatio,
+                    focusNode: aspectFocusNode,
                     onPressed: onToggleAspectMenu,
                   ),
                   tool(
                     icon: Icons.speed_rounded,
                     tooltip: l10n.playerPlaybackSpeed,
+                    focusNode: speedFocusNode,
                     showActiveBadge: playbackRate != 1.0,
                     onPressed: onToggleSpeedMenu,
                   ),
                   tool(
                     icon: Icons.audiotrack_rounded,
                     tooltip: l10n.playerAudioTracks,
+                    focusNode: audioFocusNode,
                     onPressed: onToggleAudioMenu,
                   ),
                   tool(
                     icon: Icons.subtitles_rounded,
                     tooltip: l10n.playerSubtitles,
+                    focusNode: subtitlesFocusNode,
                     showActiveBadge: isSubtitlesActive,
                     badgeColor: tokens.success,
                     onPressed: onToggleSubtitleMenu,

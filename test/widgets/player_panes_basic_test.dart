@@ -49,12 +49,10 @@ Future<void> _key(WidgetTester tester, LogicalKeyboardKey k) async {
 PlayerSpeedMenu _speed({
   double rate = 1.0,
   ValueChanged<double>? onRate,
-  bool hosted = true,
 }) => PlayerSpeedMenu(
   currentRate: rate,
   onRateSelected: onRate ?? (_) {},
   onClose: () {},
-  hosted: hosted,
 );
 
 PlayerAudioMenu _audio({
@@ -62,7 +60,6 @@ PlayerAudioMenu _audio({
   double delay = 0,
   ValueChanged<int>? onTrack,
   ValueChanged<double>? onDelay,
-  bool hosted = true,
 }) => PlayerAudioMenu(
   audioTracks: tracks,
   selectedIndex: 1,
@@ -70,7 +67,6 @@ PlayerAudioMenu _audio({
   onTrackSelected: onTrack ?? (_) {},
   onDelayChanged: onDelay ?? (_) {},
   onClose: () {},
-  hosted: hosted,
 );
 
 PlayerAspectMenu _aspect({
@@ -194,12 +190,11 @@ void main() {
     }
   });
 
-  testWidgets('unhosted panes still render as before', (tester) async {
-    for (final pane in [
-      _speed(hosted: false),
-      _audio(hosted: false),
-      _aspect(hosted: false),
-    ]) {
+  // The IPTV player still floats the aspect menu on its own.
+  testWidgets('the unhosted aspect menu still renders as before', (
+    tester,
+  ) async {
+    for (final pane in [_aspect(hosted: false)]) {
       await _mount(tester, Center(child: pane), width: 960);
       tester.takeException();
       expect(find.byType(PlayerGlassCard), findsOneWidget);

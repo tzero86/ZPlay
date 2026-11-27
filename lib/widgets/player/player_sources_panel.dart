@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../dpad/dpad_traversal.dart';
 import '../../models/movie/movie_detail.dart';
 import '../../models/movie/video.dart';
 import '../../models/stream/stream_model.dart';
@@ -34,8 +34,8 @@ String playerEmptyStateBody({required bool hasEpisodes}) => hasEpisodes
     : 'Try another provider for this title, or close this panel and '
           'check your addons in Settings.';
 
-/// Glassmorphic Sources Side Panel for selecting episode stream sources,
-/// with targeted scraping, episode caching, and error recovery banners.
+/// The side panel's Sources pane: stream sources for one episode, with
+/// targeted scraping, episode caching, and error recovery banners.
 class PlayerSourcesPanel extends StatefulWidget {
   final Video episode;
   final MovieDetail? detail;
@@ -51,11 +51,6 @@ class PlayerSourcesPanel extends StatefulWidget {
   final bool showBackToEpisodes;
   final VoidCallback onClose;
 
-  /// Hosted in the side panel: no card, header or Close of its own, just a
-  /// self-scrolling list sized to the box it is given. "Back to episodes"
-  /// stays as a row.
-  final bool hosted;
-
   const PlayerSourcesPanel({
     super.key,
     required this.episode,
@@ -68,7 +63,6 @@ class PlayerSourcesPanel extends StatefulWidget {
     required this.onBackToEpisodes,
     this.showBackToEpisodes = true,
     required this.onClose,
-    this.hosted = false,
   });
 
   @override
@@ -85,9 +79,7 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
   @override
   void initState() {
     super.initState();
-    if (widget.hosted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _landHosted());
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _landHosted());
 
     if (widget.cachedSources != null && widget.cachedSources!.isNotEmpty) {
       _sources.addAll(widget.cachedSources!);
@@ -302,7 +294,7 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
     if (!mounted || PlayerPanel.stripFocused(context)) return;
     for (final node in [_firstSourceNode, _backNode]) {
       if (node.context != null && node.canRequestFocus) {
-        node.requestFocus();
+        Dpad.giveFocus(node);
         return;
       }
     }
@@ -318,64 +310,7 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.hosted) return _buildHosted();
-    final tokens = context.tokens;
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final isCompact = screenWidth < 680;
-    final drawerWidth = isCompact ? screenWidth * 0.94 : 440.0;
-    final sNum = widget.episode.season ?? 1;
-    final eNum = widget.episode.episode ?? 1;
-
-    return Align(
-      alignment: Alignment.centerRight,
-      child: SizedBox(
-        width: drawerWidth,
-        height: MediaQuery.sizeOf(context).height,
-        child: Container(
-          decoration: BoxDecoration(
-            color: tokens.surfaceOverlay.withValues(alpha: 0.95),
-            border: Border(
-              left: BorderSide(color: tokens.borderStrong, width: 1.2),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: tokens.bg.withValues(alpha: 0.85),
-                offset: const Offset(-8, 0),
-                blurRadius: 36,
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // ── Header Bar ──
-                  _buildHeader(sNum, eNum, isCompact),
-
-                  // ── Error Notice Banner (if previous stream failed) ──
-                  if (widget.errorMessage != null &&
-                      widget.errorMessage!.isNotEmpty)
-                    _buildErrorBanner(widget.errorMessage!, isCompact),
-
-                  Divider(height: 1, color: tokens.borderDefault),
-
-                  // ── Sources List / Loading / Empty State ──
-                  Expanded(
-                    child: _sources.isEmpty && _isLoading
-                        ? _buildLoadingState()
-                        : (_sources.isEmpty && !_isLoading
-                              ? _buildEmptyState()
-                              : _buildSourcesList(isCompact)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return _buildHosted();
   }
 
   Widget _buildHosted() {
@@ -451,106 +386,6 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
           ],
         );
       },
-    );
-  }
-
-  Widget _buildHeader(int sNum, int eNum, bool isCompact) {
-    final tokens = context.tokens;
-    return Container(
-      padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top + ZplaySpacing.s12,
-        left: isCompact ? ZplaySpacing.s12 : ZplaySpacing.s16,
-        right: isCompact ? ZplaySpacing.s12 : ZplaySpacing.s16,
-        bottom: ZplaySpacing.s12,
-      ),
-      color: tokens.bg.withValues(alpha: 0.4),
-      child: Row(
-        children: [
-          // Back to Episodes Button
-          if (widget.showBackToEpisodes)
-            PlayerIconButton(
-              size: 36,
-              iconSize: 20,
-              icon: const Icon(Icons.chevron_left_rounded),
-              tooltip: 'Back to Episodes',
-              backgroundColor: tokens.textPrimary.withValues(
-                alpha: ZplayOpacity.borderDefault,
-              ),
-              onPressed: widget.onBackToEpisodes,
-            ),
-          const SizedBox(width: 10),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: PlayerTheme.accent.withValues(alpha: 0.25),
-                        borderRadius: ZplayRadius.xsAll,
-                        border: Border.all(
-                          color: PlayerTheme.accent.withValues(alpha: 0.50),
-                        ),
-                      ),
-                      child: Text(
-                        'S$sNum : E$eNum',
-                        style: ZplayType.caption
-                            .copyWith(
-                              weight: FontWeight.w800,
-                              letterSpacing: 0.4,
-                            )
-                            .toStyle(color: tokens.accent),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        widget.episode.title.isNotEmpty
-                            ? widget.episode.title
-                            : 'Episode $eNum',
-                        style: ZplayType.subtitle
-                            .copyWith(
-                              weight: FontWeight.w700,
-                              letterSpacing: -0.2,
-                            )
-                            .toStyle(color: tokens.textPrimary),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'All providers · watching via ${widget.currentAddonName}',
-                  style: ZplayType.bodySmall
-                      .copyWith(weight: FontWeight.w500)
-                      .toStyle(color: tokens.textSecondary),
-                ),
-              ],
-            ),
-          ),
-
-          // Close Drawer Button
-          PlayerIconButton(
-            size: 36,
-            iconSize: 18,
-            icon: const Icon(Icons.close_rounded),
-            tooltip: 'Close',
-            backgroundColor: tokens.textPrimary.withValues(
-              alpha: ZplayOpacity.borderDefault,
-            ),
-            onPressed: widget.onClose,
-          ),
-        ],
-      ),
     );
   }
 
@@ -659,27 +494,6 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildSourcesList(bool isCompact) {
-    return ListView.separated(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.symmetric(
-        horizontal: isCompact ? ZplaySpacing.s12 : ZplaySpacing.s16,
-        vertical: 14,
-      ),
-      itemCount: _sources.length + (_isLoading ? 1 : 0),
-      separatorBuilder: (_, __) => const SizedBox(height: ZplaySpacing.s8),
-      itemBuilder: (context, index) {
-        if (index == _sources.length && _isLoading) {
-          return _buildMoreLoading();
-        }
-
-        final source = _sources[index];
-
-        return _buildSourceCard(source, isCompact);
-      },
     );
   }
 
@@ -841,15 +655,13 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
 
                           if (source.name != null &&
                               source.name!.isNotEmpty) ...[
-                            _flexibleUnlessHosted(
-                              Text(
-                                source.name!,
-                                style: ZplayType.caption.toStyle(
-                                  color: tokens.textSecondary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                            Text(
+                              source.name!,
+                              style: ZplayType.caption.toStyle(
+                                color: tokens.textSecondary,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ],
@@ -950,16 +762,11 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
     );
   }
 
-  Widget _badgeLine({required List<Widget> children}) => widget.hosted
-      ? Wrap(
-          runSpacing: ZplaySpacing.s4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: children,
-        )
-      : Row(children: children);
-
-  Widget _flexibleUnlessHosted(Widget child) =>
-      widget.hosted ? child : Flexible(child: child);
+  Widget _badgeLine({required List<Widget> children}) => Wrap(
+    runSpacing: ZplaySpacing.s4,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: children,
+  );
 
   String _extractResolution(String title) {
     final lower = title.toLowerCase();

@@ -60,10 +60,8 @@ class PlayerAspectMenu extends StatelessWidget {
           PanelRow(
             label: opt.label,
             selected: currentFit == opt.fit,
-            onTap: () {
-              onFitSelected(opt.fit);
-              onClose();
-            },
+            // The panel stays open after a pick, so fits can be compared.
+            onTap: () => onFitSelected(opt.fit),
           ),
         const PanelCaption('SUBTITLE SIZE'),
         PanelStepper(
