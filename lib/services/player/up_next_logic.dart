@@ -2,6 +2,13 @@
 // in lib/screens/player/player_page.dart.
 import '../../models/movie/video.dart';
 
+/// The countdown the screen hands the card: long enough for a remote user to
+/// reach Cancel.
+const Duration kUpNextCountdown = Duration(seconds: 5);
+
+/// Shorter than this there is no meaningful end window to show a card in.
+const Duration minUpNextRuntime = Duration(seconds: 90);
+
 /// The episode that follows [current] in season then episode order, or null.
 ///
 /// Season 0 (specials) is ignored unless [current] is itself in it. Entries
@@ -46,7 +53,7 @@ bool upNextWindow({
   required Duration duration,
   Duration? creditsStart,
 }) {
-  if (duration <= Duration.zero) return false;
+  if (duration < minUpNextRuntime) return false;
   if (creditsStart != null &&
       creditsStart * 2 > duration &&
       creditsStart < duration) {
@@ -58,3 +65,33 @@ bool upNextWindow({
   );
   return position >= duration - Duration(milliseconds: windowMs);
 }
+
+/// Whether the card is allowed on screen right now (every condition holds).
+bool shouldShowUpNext({
+  required bool isSeries,
+  required bool isLive,
+  required bool loading,
+  required bool stalled,
+  required bool dismissed,
+  required bool inWindow,
+  required bool hasNext,
+}) =>
+    isSeries &&
+    !isLive &&
+    !loading &&
+    !stalled &&
+    !dismissed &&
+    inWindow &&
+    hasNext;
+
+/// Whether the countdown freezes: the user paused (not the natural end, where
+/// the player reports not-playing), an overlay is open, or a load is running.
+bool upNextPaused({
+  required bool playing,
+  required Duration remaining,
+  required bool overlayOpen,
+  required bool loading,
+}) =>
+    (!playing && remaining > const Duration(seconds: 2)) ||
+    overlayOpen ||
+    loading;

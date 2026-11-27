@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zplay/models/movie/video.dart';
+import 'package:zplay/services/player/up_next_logic.dart';
 import 'package:zplay/widgets/player/player_up_next_card.dart';
 
 import 'package:zplay/dpad/dpad_host.dart';
@@ -17,7 +18,13 @@ import 'package:zplay/dpad/input_mode_tracker.dart';
 final _next = Video(id: 'e2', title: 'Two', season: 1, episode: 2);
 
 class _Mirror extends StatefulWidget {
-  const _Mirror({required this.auto, required this.resolve, required this.log});
+  const _Mirror({
+    required this.auto,
+    required this.resolve,
+    required this.log,
+    this.startShown = true,
+  });
+  final bool startShown;
   final bool auto;
   final Future<bool> Function() resolve; // true = a source was found
   final List<String> log;
@@ -26,7 +33,11 @@ class _Mirror extends StatefulWidget {
 }
 
 class _MirrorState extends State<_Mirror> {
-  Video? upNext = _next;
+  late Video? upNext = widget.startShown ? _next : null;
+  final dock = FocusNode(debugLabel: 'dock');
+  final playNode = FocusNode(debugLabel: 'play');
+  final scope = FocusNode(canRequestFocus: false, skipTraversal: true);
+  FocusNode? savedOpener;
   bool dismissed = false;
   bool chrome = true;
   bool guard = false;
@@ -35,23 +46,42 @@ class _MirrorState extends State<_Mirror> {
 
   Future<void> playNext() async {
     final r = ++run;
-    setState(() {
-      upNext = null;
-      dismissed = true;
-    });
+    dismissed = true;
+    hide();
     final found = await widget.resolve();
     if (!mounted || r != run) return;
     widget.log.add(found ? 'play-source' : 'sources-tab');
   }
 
+  /// Mirrors the screen's `_hideUpNext`: every path restores focus when the
+  /// card held it.
+  void hide({bool restore = true}) {
+    if (upNext == null) return;
+    final held = scope.hasFocus;
+    final to = savedOpener;
+    setState(() => upNext = null);
+    if (restore && held) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        (to ?? dock).requestFocus();
+      });
+    }
+  }
+
+  void appear({bool panelOpen = false}) {
+    savedOpener = FocusManager.instance.primaryFocus;
+    setState(() => upNext = _next);
+    if (!panelOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (upNext != null) playNode.requestFocus();
+      });
+    }
+  }
+
   void cancel() {
     if (upNext == null) return;
     run++;
-    setState(() {
-      upNext = null;
-      dismissed = true;
-    });
-    opener.requestFocus();
+    dismissed = true;
+    hide();
   }
 
   void manualPick() {
@@ -62,6 +92,9 @@ class _MirrorState extends State<_Mirror> {
   @override
   void dispose() {
     opener.dispose();
+    dock.dispose();
+    playNode.dispose();
+    scope.dispose();
     super.dispose();
   }
 
@@ -86,16 +119,21 @@ class _MirrorState extends State<_Mirror> {
       body: Stack(
         children: [
           Focus(focusNode: opener, child: const SizedBox(key: Key('opener'))),
+          Focus(focusNode: dock, child: const SizedBox(key: Key('dock'))),
           Text(chrome ? 'chrome' : 'nochrome'),
           if (upNext != null)
             Align(
               alignment: Alignment.bottomRight,
-              child: UpNextCard(
+              child: Focus(
+                focusNode: scope,
+                child: UpNextCard(
+                playFocusNode: playNode,
                 episode: upNext!,
                 auto: widget.auto,
                 paused: false,
                 onPlay: playNext,
                 onCancel: cancel,
+              ),
               ),
             ),
         ],
@@ -116,6 +154,7 @@ Future<_MirrorState> _mount(
   required Future<bool> Function() resolve,
   required List<String> log,
   _Obs? obs,
+  bool startShown = true,
 }) async {
   final key = GlobalKey<NavigatorState>();
   await t.pumpWidget(
@@ -128,7 +167,12 @@ Future<_MirrorState> _mount(
           builder: (c) => TextButton(
             onPressed: () => Navigator.of(c).push(
               MaterialPageRoute<void>(
-                builder: (_) => _Mirror(auto: auto, resolve: resolve, log: log),
+                builder: (_) => _Mirror(
+          auto: auto,
+          resolve: resolve,
+          log: log,
+          startShown: startShown,
+        ),
               ),
             ),
             child: const Text('go'),
@@ -140,7 +184,12 @@ Future<_MirrorState> _mount(
   unawaited(
     key.currentState!.push(
       MaterialPageRoute<void>(
-        builder: (_) => _Mirror(auto: auto, resolve: resolve, log: log),
+        builder: (_) => _Mirror(
+          auto: auto,
+          resolve: resolve,
+          log: log,
+          startShown: startShown,
+        ),
       ),
     ),
   );
@@ -155,7 +204,7 @@ void main() {
   testWidgets('autoplay on plays the next episode when the trace ends', (t) async {
     final log = <String>[];
     await _mount(t, resolve: () async => true, log: log);
-    await t.pump(const Duration(seconds: 3, milliseconds: 100));
+    await t.pump(kUpNextCountdown + const Duration(milliseconds: 100));
     await t.pump();
     expect(log, ['play-source']);
     expect(find.byType(UpNextCard), findsNothing);
@@ -219,7 +268,7 @@ void main() {
   testWidgets('no sources falls back to the Sources tab for the next episode', (t) async {
     final log = <String>[];
     await _mount(t, resolve: () async => false, log: log);
-    await t.pump(const Duration(seconds: 3, milliseconds: 100));
+    await t.pump(kUpNextCountdown + const Duration(milliseconds: 100));
     await t.pump();
     expect(log, ['sources-tab']);
   });
@@ -228,7 +277,7 @@ void main() {
     final log = <String>[];
     final gate = Completer<bool>();
     final s = await _mount(t, resolve: () => gate.future, log: log);
-    await t.pump(const Duration(seconds: 3, milliseconds: 100));
+    await t.pump(kUpNextCountdown + const Duration(milliseconds: 100));
     s.manualPick();
     gate.complete(true);
     await t.pump();
@@ -251,8 +300,55 @@ void main() {
     final s = await _mount(t, auto: false, resolve: () async => true, log: []);
     await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await t.pump();
+    s.savedOpener = s.opener;
+    s.playNode.requestFocus();
+    await t.pump();
     s.cancel();
+    await t.pump();
     await t.pump();
     expect(s.opener.hasPrimaryFocus, isTrue);
   });
+
+  testWidgets('the card appearing moves the ring from the dock to Play now', (t) async {
+    final s = await _mount(t, auto: false, resolve: () async => true, log: [], startShown: false);
+    s.dock.requestFocus();
+    await t.pump();
+    s.appear();
+    await t.pump();
+    await t.pump();
+    expect(s.playNode.hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('with a panel open the card does not take focus', (t) async {
+    final s = await _mount(t, auto: false, resolve: () async => true, log: [], startShown: false);
+    s.dock.requestFocus();
+    await t.pump();
+    s.appear(panelOpen: true);
+    await t.pump();
+    await t.pump();
+    expect(s.dock.hasPrimaryFocus, isTrue);
+  });
+
+  for (final path in ['cancel', 'play now', 'loading or stall', 'seek back']) {
+    testWidgets('hiding by $path while the card holds focus restores the opener', (t) async {
+      final s = await _mount(t, auto: false, resolve: () async => true, log: [], startShown: false);
+      s.dock.requestFocus();
+      await t.pump();
+      s.appear();
+      await t.pump();
+      await t.pump();
+      expect(s.playNode.hasPrimaryFocus, isTrue);
+      if (path == 'cancel') {
+        s.cancel();
+      } else if (path == 'play now') {
+        unawaited(s.playNext());
+      } else {
+        s.hide();
+      }
+      await t.pump();
+      await t.pump();
+      expect(s.upNext, isNull);
+      expect(s.dock.hasPrimaryFocus, isTrue);
+    });
+  }
 }

@@ -22,6 +22,7 @@ class UpNextCard extends StatefulWidget {
     required this.onCancel,
     this.countdown = const Duration(seconds: 3),
     this.autofocusPlay = false,
+    this.playFocusNode,
   });
 
   final Video episode;
@@ -36,6 +37,9 @@ class UpNextCard extends StatefulWidget {
   /// True on a remote, so Play now holds focus when the card appears.
   final bool autofocusPlay;
 
+  /// Lets the screen move focus to Play now when the card appears.
+  final FocusNode? playFocusNode;
+
   @override
   State<UpNextCard> createState() => _UpNextCardState();
 }
@@ -44,11 +48,18 @@ class _UpNextCardState extends State<UpNextCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c;
   bool _done = false;
+  final _geometry = _TraceGeometry();
 
   @override
   void initState() {
     super.initState();
-    _c = AnimationController(vsync: this, duration: widget.countdown)
+    _c = AnimationController(
+      vsync: this,
+      duration: widget.countdown,
+      // The countdown is a deadline the viewer must be able to beat, not
+      // decoration: the OS remove-animations flag must not shrink it.
+      animationBehavior: AnimationBehavior.preserve,
+    )
       ..addStatusListener((s) {
         if (s == AnimationStatus.completed) _play();
       });
@@ -176,6 +187,7 @@ class _UpNextCardState extends State<UpNextCard>
                 tokens,
                 filled: true,
                 autofocus: widget.autofocusPlay,
+                focusNode: widget.playFocusNode,
               ),
               _button(l.playerUpNextCancel, _cancel, tokens),
             ],
@@ -203,7 +215,8 @@ class _UpNextCardState extends State<UpNextCard>
                 if (widget.auto)
                   Positioned.fill(
                     child: IgnorePointer(
-                      child: AnimatedBuilder(
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
                         animation: _c,
                         builder: (_, _) => CustomPaint(
                           key: const ValueKey('up-next-trace'),
@@ -213,8 +226,10 @@ class _UpNextCardState extends State<UpNextCard>
                             radius: radius,
                             glow: !reduce,
                             textDirection: dir,
+                            geometry: _geometry,
                           ),
                         ),
+                      ),
                       ),
                     ),
                   ),
@@ -252,6 +267,7 @@ class _UpNextCardState extends State<UpNextCard>
     ZplayTokens tokens, {
     bool filled = false,
     bool autofocus = false,
+    FocusNode? focusNode,
   }) => ConstrainedBox(
     constraints: const BoxConstraints(minHeight: 44),
     child: DecoratedBox(
@@ -262,6 +278,7 @@ class _UpNextCardState extends State<UpNextCard>
       child: FocusableInkWell(
         onTap: onTap,
         autofocus: autofocus,
+        focusNode: focusNode,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           child: Text(
@@ -285,8 +302,10 @@ class _EdgeTrace extends CustomPainter {
     required this.radius,
     required this.glow,
     required this.textDirection,
+    required this.geometry,
   });
 
+  final _TraceGeometry geometry;
   final double progress;
   final Color color;
   final double radius;
@@ -300,20 +319,7 @@ class _EdgeTrace extends CustomPainter {
       canvas.translate(size.width, 0);
       canvas.scale(-1, 1);
     }
-    final r = (Offset.zero & size).deflate(1.5);
-    final arc = Radius.circular(radius);
-    final path = Path()
-      ..moveTo(r.left + r.width / 2, r.top)
-      ..lineTo(r.right - radius, r.top)
-      ..arcToPoint(Offset(r.right, r.top + radius), radius: arc)
-      ..lineTo(r.right, r.bottom - radius)
-      ..arcToPoint(Offset(r.right - radius, r.bottom), radius: arc)
-      ..lineTo(r.left + radius, r.bottom)
-      ..arcToPoint(Offset(r.left, r.bottom - radius), radius: arc)
-      ..lineTo(r.left, r.top + radius)
-      ..arcToPoint(Offset(r.left + radius, r.top), radius: arc)
-      ..close();
-    final metric = path.computeMetrics().first;
+    final metric = geometry.metricFor(size, radius);
     final part = metric.extractPath(0, metric.length * progress.clamp(0.0, 1.0));
     if (glow) {
       canvas.drawPath(
@@ -341,4 +347,29 @@ class _EdgeTrace extends CustomPainter {
       o.color != color ||
       o.glow != glow ||
       o.textDirection != textDirection;
+}
+
+/// The rounded-rect path metric, rebuilt only when the card's size changes.
+class _TraceGeometry {
+  Size? _size;
+  ui.PathMetric? _metric;
+
+  ui.PathMetric metricFor(Size size, double radius) {
+    if (_metric != null && _size == size) return _metric!;
+    final r = (Offset.zero & size).deflate(1.5);
+    final arc = Radius.circular(radius);
+    final path = Path()
+      ..moveTo(r.left + r.width / 2, r.top)
+      ..lineTo(r.right - radius, r.top)
+      ..arcToPoint(Offset(r.right, r.top + radius), radius: arc)
+      ..lineTo(r.right, r.bottom - radius)
+      ..arcToPoint(Offset(r.right - radius, r.bottom), radius: arc)
+      ..lineTo(r.left + radius, r.bottom)
+      ..arcToPoint(Offset(r.left, r.bottom - radius), radius: arc)
+      ..lineTo(r.left, r.top + radius)
+      ..arcToPoint(Offset(r.left + radius, r.top), radius: arc)
+      ..close();
+    _size = size;
+    return _metric = path.computeMetrics().first;
+  }
 }

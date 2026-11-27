@@ -1045,78 +1045,111 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return null;
   }
 
+  final FocusNode _upNextPlayNode = FocusNode(debugLabel: 'up-next-play');
+  final FocusNode _upNextScope = FocusNode(
+    debugLabel: 'up-next-scope',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
   void _evaluateUpNext(Duration pos) {
     final Video? cur = _currentEpisode;
     final List<Video>? videos = widget.detail?.videos;
-    bool show = false;
-    Video? next;
-    if (cur != null &&
-        videos != null &&
-        videos.isNotEmpty &&
-        _currentSource.behaviorHints?['isLive'] != true &&
-        !_isLoading &&
-        !_streamStalled &&
-        _upNextDismissedFor != cur.id &&
+    final bool inWindow =
+        cur != null &&
         upNextWindow(
           position: pos,
           duration: _durationValue,
           creditsStart: _creditsStart,
-        )) {
-      next = nextEpisodeAfter(videos, cur);
-      show = next != null;
-    }
+        );
+    final Video? next = inWindow && videos != null
+        ? nextEpisodeAfter(videos, cur)
+        : null;
+    final bool show = shouldShowUpNext(
+      isSeries: cur != null && videos != null && videos.isNotEmpty,
+      isLive: _currentSource.behaviorHints?['isLive'] == true,
+      loading: _isLoading,
+      stalled: _streamStalled,
+      dismissed: cur != null && _upNextDismissedFor == cur.id,
+      inWindow: inWindow,
+      hasNext: next != null,
+    );
     if (show) {
       if (_upNext == null && mounted) {
         _upNextOpener = FocusManager.instance.primaryFocus;
         setState(() => _upNext = next);
+        // The first-focus path only fires while focus is provisional, so a
+        // remote has to be handed the card.
+        if (FormFactorService.hasRemoteInput && !_overlayIsOpen) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted &&
+                _upNext != null &&
+                !_overlayIsOpen &&
+                _upNextPlayNode.canRequestFocus) {
+              Dpad.giveFocus(_upNextPlayNode);
+            }
+          });
+        }
       }
     } else if (_upNext != null && mounted) {
-      setState(() => _upNext = null);
+      _hideUpNext();
     }
   }
 
-  bool get _upNextPaused =>
-      (!_isPlaying && (_durationValue - _position) > const Duration(seconds: 2)) ||
-      _overlayIsOpen ||
-      _isLoading;
+  bool get _upNextPaused => upNextPaused(
+    playing: _isPlaying,
+    remaining: _durationValue - _position,
+    overlayOpen: _overlayIsOpen,
+    loading: _isLoading,
+  );
+
+  /// The one way the card goes away. When it held focus, the ring returns to
+  /// where it was before (the dock play key as fallback), whatever the cause.
+  void _hideUpNext({bool restoreFocus = true}) {
+    if (_upNext == null) return;
+    final bool held = _upNextScope.hasFocus;
+    final FocusNode? opener = _upNextOpener;
+    _upNextOpener = null;
+    setState(() => _upNext = null);
+    if (restoreFocus && held) _restoreFocusAfterPanel(opener, null);
+  }
 
   void _cancelUpNext() {
     if (_upNext == null) return;
     _nextRun++;
-    final FocusNode? opener = _upNextOpener;
-    _upNextOpener = null;
-    setState(() {
-      _upNext = null;
-      _upNextDismissedFor = _currentEpisode?.id;
-    });
-    _restoreFocusAfterPanel(opener, null);
+    _upNextDismissedFor = _currentEpisode?.id;
+    _hideUpNext();
   }
 
   Future<void> _playNext() async {
     final Video? next = _upNext;
     if (next == null) return;
     final int run = ++_nextRun;
-    setState(() {
-      _upNext = null;
-      _upNextDismissedFor = _currentEpisode?.id;
-    });
-    final List<StreamSource> candidates = <StreamSource>[
-      ...?_cachedSourcesByEpisode[_sourceCacheKey(next)],
-    ];
-    if (candidates.length < 2) {
-      candidates.addAll(await _scrapeSourcesFor(next));
+    _upNextDismissedFor = _currentEpisode?.id;
+    _hideUpNext();
+    _showNotice('Finding the next episode…');
+    StreamSource? found;
+    try {
+      final List<StreamSource> candidates = <StreamSource>[
+        ...?_cachedSourcesByEpisode[_sourceCacheKey(next)],
+      ];
+      if (candidates.length < 2) {
+        candidates.addAll(await _scrapeSourcesFor(next));
+      }
+      if (!mounted || run != _nextRun) return;
+      final List<StreamSource> prepared = BestSourceFinder.prepare(
+        candidates,
+        exclude: _currentSource,
+      );
+      if (prepared.isNotEmpty) {
+        found = await BestSourceFinder.find(
+          prepared,
+          isCancelled: () => !mounted || run != _nextRun,
+        );
+      }
+    } catch (_) {
+      found = null;
     }
-    if (!mounted || run != _nextRun) return;
-    final List<StreamSource> prepared = BestSourceFinder.prepare(
-      candidates,
-      exclude: _currentSource,
-    );
-    final StreamSource? found = prepared.isEmpty
-        ? null
-        : await BestSourceFinder.find(
-            prepared,
-            isCancelled: () => !mounted || run != _nextRun,
-          );
     if (!mounted || run != _nextRun) return;
     if (found != null) {
       _playNewSource(found, next);
@@ -3495,6 +3528,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _resumeAdvanceTimer?.cancel();
     _fallbackNoticeTimer?.cancel();
     _fallbackNoticeText = null;
+    _hideUpNext();
     _savePlaybackProgress();
     _sendFinalScrobble();
 
@@ -3511,6 +3545,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _currentSource = newSource;
       if (newEpisode.id != _currentEpisode?.id) _upNextDismissedFor = null;
       _upNext = null;
+      _upNextOpener = null;
       _currentEpisode = newEpisode;
       final showName = widget.detail?.name ?? widget.title;
       _isLoading = true;
@@ -3779,6 +3814,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _brightnessHud.dispose();
     _unlockButtonTimer?.cancel();
     _upNextBackGuardTimer?.cancel();
+    _upNextPlayNode.dispose();
+    _upNextScope.dispose();
     _volumeSaveDebounceTimer?.cancel();
     _volumeHud.dispose();
     _audioHud.dispose();
@@ -5281,15 +5318,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           12
                     : (MediaQuery.sizeOf(context).width < 680 ? 22 : 36)),
             right: MediaQuery.sizeOf(context).width < 680 ? 16 : 28,
-            child: UpNextCard(
+            child: Focus(
+              focusNode: _upNextScope,
+              child: UpNextCard(
               key: ValueKey('up-next-${_upNext!.id}'),
               episode: _upNext!,
               auto: AutoplaySettings.enabled.value,
               paused: _upNextPaused,
-              countdown: const Duration(seconds: 5),
+              countdown: kUpNextCountdown,
+              playFocusNode: _upNextPlayNode,
               autofocusPlay: FormFactorService.hasRemoteInput,
               onPlay: _playNext,
               onCancel: _cancelUpNext,
+            ),
             ),
           ),
 

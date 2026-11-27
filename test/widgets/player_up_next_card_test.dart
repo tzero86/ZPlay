@@ -194,4 +194,23 @@ void main() {
     expect(painter.textDirection, TextDirection.rtl);
     await t.pump(const Duration(seconds: 5));
   });
+
+  testWidgets('OS remove-animations flag does not shrink the countdown', (t) async {
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    var plays = 0;
+    await t.pumpWidget(
+      _host(
+        _card(onPlay: () => plays++, countdown: const Duration(seconds: 5)),
+        reduce: true,
+      ),
+    );
+    await t.pump(const Duration(seconds: 1));
+    expect(plays, 0);
+    await t.pump(const Duration(seconds: 3));
+    expect(plays, 0);
+    await t.pump(const Duration(milliseconds: 1100));
+    expect(plays, 1);
+  });
 }

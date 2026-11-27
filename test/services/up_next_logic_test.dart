@@ -93,4 +93,56 @@ void main() {
   test('upNextWindow is false for a zero duration', () {
     expect(upNextWindow(position: Duration.zero, duration: Duration.zero), isFalse);
   });
+
+  test('upNextWindow is false for a runtime under 90 seconds', () {
+    expect(upNextWindow(position: d(0), duration: d(60)), isFalse);
+    expect(upNextWindow(position: d(59), duration: d(89)), isFalse);
+  });
+
+  test('shouldShowUpNext needs every condition', () {
+    bool show({
+      bool isSeries = true,
+      bool isLive = false,
+      bool loading = false,
+      bool stalled = false,
+      bool dismissed = false,
+      bool inWindow = true,
+      bool hasNext = true,
+    }) => shouldShowUpNext(
+      isSeries: isSeries,
+      isLive: isLive,
+      loading: loading,
+      stalled: stalled,
+      dismissed: dismissed,
+      inWindow: inWindow,
+      hasNext: hasNext,
+    );
+    expect(show(), isTrue);
+    expect(show(isSeries: false), isFalse);
+    expect(show(isLive: true), isFalse);
+    expect(show(loading: true), isFalse);
+    expect(show(stalled: true), isFalse);
+    expect(show(dismissed: true), isFalse);
+    expect(show(inWindow: false), isFalse);
+    expect(show(hasNext: false), isFalse);
+  });
+
+  test('upNextPaused freezes for a user pause, an overlay or a load', () {
+    bool p({
+      bool playing = true,
+      Duration remaining = const Duration(seconds: 40),
+      bool overlay = false,
+      bool loading = false,
+    }) => upNextPaused(
+      playing: playing,
+      remaining: remaining,
+      overlayOpen: overlay,
+      loading: loading,
+    );
+    expect(p(), isFalse);
+    expect(p(playing: false), isTrue);
+    expect(p(playing: false, remaining: d(1)), isFalse);
+    expect(p(overlay: true), isTrue);
+    expect(p(loading: true), isTrue);
+  });
 }
