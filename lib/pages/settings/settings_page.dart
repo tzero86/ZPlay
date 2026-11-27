@@ -36,6 +36,7 @@ import 'language_settings_page.dart';
 import 'about_settings_page.dart';
 import '../../services/player/player_settings.dart';
 import '../../services/p2p/p2p_settings_service.dart';
+import '../../services/playback/autoplay_settings.dart';
 import '../../services/playback/quick_play_settings.dart';
 import '../../services/scraper/builtin_providers_settings_service.dart';
 import '../../widgets/p2p/p2p_warning_dialog.dart';
@@ -898,6 +899,22 @@ class _SettingsPageState extends State<SettingsPage> {
                                     'Play starts the best source right away. You can still choose a source.',
                                 value: quickPlay,
                                 onChanged: QuickPlaySettings.setEnabled,
+                              );
+                            },
+                          ),
+                          ValueListenableBuilder<bool>(
+                            valueListenable: AutoplaySettings.enabled,
+                            builder: (context, autoplay, _) {
+                              final l = l10nOf(context);
+                              return _SettingsSwitchRow(
+                                icon: Icons.skip_next_rounded,
+                                iconColor: autoplay
+                                    ? tokens.accent
+                                    : tokens.textSecondary,
+                                title: l.settingsAutoplayNext,
+                                subtitle: l.settingsAutoplayNextHint,
+                                value: autoplay,
+                                onChanged: AutoplaySettings.setEnabled,
                               );
                             },
                           ),

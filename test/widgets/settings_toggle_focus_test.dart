@@ -24,6 +24,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zplay/pages/settings/settings_page.dart';
 import 'package:zplay/services/content/content_settings.dart';
 import 'package:zplay/services/layout/device_profile.dart';
+import 'package:zplay/services/playback/autoplay_settings.dart';
 import 'package:zplay/services/theme/design_tokens.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 
@@ -176,6 +177,24 @@ void main() {
       isTrue,
       reason: 'changing the value must not drop the focus indicator',
     );
+  });
+
+  testWidgets('the autoplay row toggles AutoplaySettings and a remote reaches it', (
+    tester,
+  ) async {
+    AutoplaySettings.enabled.value = false;
+    await _pumpSettings(tester);
+
+    final row = _row('Autoplay next episode');
+    expect(row, findsOneWidget, reason: 'the row is not a focusable card');
+    await _dpadToRow(tester, row);
+    expect(ringShown(tester, row), isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    await tester.pump();
+    expect(AutoplaySettings.enabled.value, isTrue);
+    expect(_switchValue(tester, row), isTrue);
   });
 
   testWidgets('a pointer tap toggles the row exactly once', (tester) async {
