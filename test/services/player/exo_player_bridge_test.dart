@@ -139,4 +139,37 @@ void main() {
     expect(engine.state.decodedWidth, isNull);
     expect(engine.state.decodedHeight, isNull);
   });
+
+  test('position, duration and buffer events from native reach EngineState', () async {
+    const MethodChannel events = MethodChannel(
+      'io.github.tzero86.zplay/exo_player/events',
+    );
+    final TestDefaultBinaryMessenger messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(events, (MethodCall call) async {
+      if (call.method != 'listen') return null;
+      for (final Map<String, Object?> e in <Map<String, Object?>>[
+        <String, Object?>{'type': 'duration', 'value': 60000},
+        <String, Object?>{'type': 'position', 'value': 5032},
+        <String, Object?>{'type': 'buffering', 'value': false, 'ms': 60000},
+      ]) {
+        await messenger.handlePlatformMessage(
+          events.name,
+          const StandardMethodCodec().encodeSuccessEnvelope(e),
+          (_) {},
+        );
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(events, null));
+
+    final ExoPlayerEngine engine = ExoPlayerEngine();
+    addTearDown(engine.dispose);
+    engine.start();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(engine.state.duration, const Duration(seconds: 60));
+    expect(engine.state.position, const Duration(milliseconds: 5032));
+    expect(engine.state.buffer, const Duration(seconds: 60));
+  });
 }

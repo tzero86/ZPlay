@@ -2,6 +2,8 @@ package io.github.tzero86.zplay
 
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -75,6 +77,35 @@ class ExoPlayerBridge(private val context: Context) {
     private var playWhenReady: Boolean = true
     private var subtitlesVisible: Boolean = true
     private var lastError: String? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var lastDurationMs: Long = -1L
+
+    /**
+     * Media3 has no position callback, so progress is polled while the player
+     * exists. Duration is sent only once known (HLS reports it after the
+     * playlist loads) and again when it changes.
+     */
+    private val progressTicker = object : Runnable {
+        override fun run() {
+            val p = player ?: return
+            if (p.playbackState != Player.STATE_IDLE) {
+                val duration = p.duration
+                if (duration != C.TIME_UNSET && duration != lastDurationMs) {
+                    lastDurationMs = duration
+                    emit(mapOf("type" to "duration", "value" to duration))
+                }
+                emit(mapOf("type" to "position", "value" to p.currentPosition))
+                emit(
+                    mapOf(
+                        "type" to "buffering",
+                        "value" to (p.playbackState == Player.STATE_BUFFERING),
+                        "ms" to p.bufferedPosition
+                    )
+                )
+            }
+            mainHandler.postDelayed(this, 500)
+        }
+    }
 
     fun register(flutterEngine: FlutterEngine) {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
@@ -209,6 +240,8 @@ class ExoPlayerBridge(private val context: Context) {
     }
 
     private fun release() {
+        mainHandler.removeCallbacks(progressTicker)
+        lastDurationMs = -1L
         player?.release()
         player = null
     }
@@ -325,6 +358,7 @@ class ExoPlayerBridge(private val context: Context) {
 
         player = exo
         attachSurfaceIfPossible()
+        mainHandler.post(progressTicker)
     }
 
     /**
