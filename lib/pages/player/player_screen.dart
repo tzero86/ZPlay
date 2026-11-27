@@ -26,6 +26,9 @@ import '../../services/debrid/debrid_rejection_store.dart';
 import '../../services/debrid/models/debrid_error.dart';
 import '../../services/layout/form_factor.dart';
 import '../../services/stream/best_source_finder.dart';
+import '../../services/player/up_next_logic.dart';
+import '../../services/playback/autoplay_settings.dart';
+import '../../widgets/player/player_up_next_card.dart';
 import '../../services/stream/stream_service.dart';
 import '../../services/stream/torrent_stream_service.dart';
 import '../../services/theme/design_tokens.dart';
@@ -1013,6 +1016,114 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// refused may refuse it again, and a mid-playback switch must not rewind).
   /// Null or zero means "open without a start position".
   Duration? _seekTarget;
+
+  // --- Up next (stage 3c) ---------------------------------------------------
+  /// The next episode while the card shows.
+  Video? _upNext;
+
+  /// Episode id the user cancelled (or that already started advancing).
+  String? _upNextDismissedFor;
+
+  /// Bumped by every manual pick, source switch and cancel, so a slower
+  /// autoplay resolution cannot override what the user did meanwhile.
+  int _nextRun = 0;
+
+  /// Where focus was before the card took it.
+  FocusNode? _upNextOpener;
+
+  /// True for a moment after a Back cancelled the card: Android delivers one
+  /// press twice, and the second must not pop the player.
+  bool _upNextBackGuard = false;
+  Timer? _upNextBackGuardTimer;
+
+  Duration? get _creditsStart {
+    for (final seg in _skipSegments) {
+      if (seg.type.toLowerCase() == 'credits' && seg.startMs != null) {
+        return seg.start;
+      }
+    }
+    return null;
+  }
+
+  void _evaluateUpNext(Duration pos) {
+    final Video? cur = _currentEpisode;
+    final List<Video>? videos = widget.detail?.videos;
+    bool show = false;
+    Video? next;
+    if (cur != null &&
+        videos != null &&
+        videos.isNotEmpty &&
+        _currentSource.behaviorHints?['isLive'] != true &&
+        !_isLoading &&
+        !_streamStalled &&
+        _upNextDismissedFor != cur.id &&
+        upNextWindow(
+          position: pos,
+          duration: _durationValue,
+          creditsStart: _creditsStart,
+        )) {
+      next = nextEpisodeAfter(videos, cur);
+      show = next != null;
+    }
+    if (show) {
+      if (_upNext == null && mounted) {
+        _upNextOpener = FocusManager.instance.primaryFocus;
+        setState(() => _upNext = next);
+      }
+    } else if (_upNext != null && mounted) {
+      setState(() => _upNext = null);
+    }
+  }
+
+  bool get _upNextPaused =>
+      (!_isPlaying && (_durationValue - _position) > const Duration(seconds: 2)) ||
+      _overlayIsOpen ||
+      _isLoading;
+
+  void _cancelUpNext() {
+    if (_upNext == null) return;
+    _nextRun++;
+    final FocusNode? opener = _upNextOpener;
+    _upNextOpener = null;
+    setState(() {
+      _upNext = null;
+      _upNextDismissedFor = _currentEpisode?.id;
+    });
+    _restoreFocusAfterPanel(opener, null);
+  }
+
+  Future<void> _playNext() async {
+    final Video? next = _upNext;
+    if (next == null) return;
+    final int run = ++_nextRun;
+    setState(() {
+      _upNext = null;
+      _upNextDismissedFor = _currentEpisode?.id;
+    });
+    final List<StreamSource> candidates = <StreamSource>[
+      ...?_cachedSourcesByEpisode[_sourceCacheKey(next)],
+    ];
+    if (candidates.length < 2) {
+      candidates.addAll(await _scrapeSourcesFor(next));
+    }
+    if (!mounted || run != _nextRun) return;
+    final List<StreamSource> prepared = BestSourceFinder.prepare(
+      candidates,
+      exclude: _currentSource,
+    );
+    final StreamSource? found = prepared.isEmpty
+        ? null
+        : await BestSourceFinder.find(
+            prepared,
+            isCancelled: () => !mounted || run != _nextRun,
+          );
+    if (!mounted || run != _nextRun) return;
+    if (found != null) {
+      _playNewSource(found, next);
+    } else {
+      _onEpisodeChosen(next);
+    }
+  }
 
   /// One-shot latch for the reopen-without-seek recovery in
   /// [_recoverFromRefusedSeek], reset on every stream open. A source that
@@ -3332,6 +3443,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     // Opens the sources tab for another episode: hand source choice back. The
     // Sources pane lands the ring on its first source as it slides in.
     _abandonResumeChain();
+    _nextRun++;
     setState(() {
       _sourcesEpisode = episode;
       _sourcesErrorMessage = null;
@@ -3347,6 +3459,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _playNewSource(StreamSource newSource, Video episode) {
     // The user picked a source: the recovery chain is over.
     _abandonResumeChain();
+    _nextRun++;
     _dismissPanel();
     setState(() => _sourcesErrorMessage = null);
     _switchStream(newSource, episode);
@@ -3396,6 +3509,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _dismissPanel();
     setState(() {
       _currentSource = newSource;
+      if (newEpisode.id != _currentEpisode?.id) _upNextDismissedFor = null;
+      _upNext = null;
       _currentEpisode = newEpisode;
       final showName = widget.detail?.name ?? widget.title;
       _isLoading = true;
@@ -3462,6 +3577,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _onPlaybackTick(Duration pos) {
+    _evaluateUpNext(pos);
     if (_skipSegments.isEmpty) return;
 
     final dur = _durationValue;
@@ -3662,6 +3778,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _fallbackNoticeTimer?.cancel();
     _brightnessHud.dispose();
     _unlockButtonTimer?.cancel();
+    _upNextBackGuardTimer?.cancel();
     _volumeSaveDebounceTimer?.cancel();
     _volumeHud.dispose();
     _audioHud.dispose();
@@ -3919,7 +4036,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
         child: PopScope(
           // BACK inside a floating overlay closes that overlay; the player
           // itself only sees the press once nothing is open.
-          canPop: !_isLocked && !_overlayIsOpen,
+          canPop:
+              !_isLocked &&
+              !_overlayIsOpen &&
+              _upNext == null &&
+              !_upNextBackGuard,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) {
               if (!_wasFullscreenBeforeEntering &&
@@ -3928,6 +4049,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
               }
             } else if (_overlayIsOpen) {
               _closeOverlaysAndRefocus();
+            } else if (_upNext != null) {
+              _upNextBackGuard = true;
+              _upNextBackGuardTimer?.cancel();
+              _upNextBackGuardTimer = Timer(
+                const Duration(milliseconds: 400),
+                () {
+                  if (mounted) setState(() => _upNextBackGuard = false);
+                },
+              );
+              _cancelUpNext();
+            } else if (_upNextBackGuard) {
+              // The second delivery of the press that just cancelled the card.
             } else if (_isLocked) {
               setState(() => _showUnlockButton = true);
               _startUnlockButtonTimer();
@@ -5102,6 +5235,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         // Floating Skip Button (Skip Intro, Skip Recap, Skip Credits, Skip Preview)
         if (_showSkipButton &&
             _activeSkipSegment != null &&
+            _upNext == null &&
             !_isLoading &&
             !_showTextSyncOverlay &&
             _panel.tab != PlayerPanelTab.episodes &&
@@ -5129,6 +5263,33 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 onSkip: () => _handleSkipSegment(_activeSkipSegment!),
                 onDismiss: () => _handleDismissSkipSegment(_activeSkipSegment!),
               ),
+            ),
+          ),
+
+        // Up next card: outside the chrome fade, so it shows with the HUD hidden.
+        if (_upNext != null && !_isLocked)
+          Positioned(
+            bottom:
+                MediaQuery.paddingOf(context).bottom +
+                ((_showControls || _panel.isOpen)
+                    ? math.max(
+                            PlayerTransport.reservedHeight(
+                              compact: MediaQuery.sizeOf(context).width < 680,
+                            ),
+                            _dockHeight ?? 0,
+                          ) +
+                          12
+                    : (MediaQuery.sizeOf(context).width < 680 ? 22 : 36)),
+            right: MediaQuery.sizeOf(context).width < 680 ? 16 : 28,
+            child: UpNextCard(
+              key: ValueKey('up-next-${_upNext!.id}'),
+              episode: _upNext!,
+              auto: AutoplaySettings.enabled.value,
+              paused: _upNextPaused,
+              countdown: const Duration(seconds: 5),
+              autofocusPlay: FormFactorService.hasRemoteInput,
+              onPlay: _playNext,
+              onCancel: _cancelUpNext,
             ),
           ),
 
