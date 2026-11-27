@@ -23,6 +23,8 @@ at the bottom.
 
 **Update (Stage 3c, feat/zplay-2.0):** Up Next. `up_next_logic.dart` decides when the card shows (`shouldShowUpNext`: series only, next episode released and not season 0, duration >= 90 s, inside the credits segment or the last 4% clamped to 30-90 s, not dismissed for this episode) and when the countdown is held (`upNextPaused`: user pause, overlay, loading). `UpNextCard` draws the edge-trace countdown (`kUpNextCountdown` = max(VyseTV, 5 s), `AnimationBehavior.preserve`) and takes the focus ring on Play now through `Dpad.giveFocus`; `_hideUpNext` restores focus. Autoplay is a Settings > Playback switch (default off). Back on the card cancels once (400 ms guard) and the episode is marked dismissed; playing the next one resolves the best source via `_playNewSource` and falls back to the Sources tab. Next: 3d chapters data, 3e cue sync.
 
+**Update (Stage 3d, feat/zplay-2.0):** chapters. `chapter_markers.dart` classifies chapter titles into intro, outro, recap, preview, credits or other (word lists original, inspired by VyseTV) and derives skip segments from them; they are merged with IntroDB per type, IntroDB wins. The tail rule (credits or preview must reach EOF or be <= 25% of duration and <= 6 min) gates a credits chapter starting Up Next. `mpv_chapter_reader.dart` reads the mpv chapter list behind the engine's chapters seam; Media3 gets synthetic Intro/Outro ticks from IntroDB. Chapters are cleared and re-read per episode and source. The Media3 position/duration/buffer polling fix (acc810d) is part of this stage. Next: 3e cue sync.
+
 Phases 1 to 4 of the plan below have landed. Phase 5 has not.
 
 **Phase 4, the token migration, landed across `lib/`.** Every page and shared widget now reads
