@@ -23,6 +23,8 @@ library;
 
 import 'dart:async';
 
+import '../chapter_markers.dart';
+
 /// One audio or subtitle track, as the player surfaces report them.
 class EngineTrack {
   const EngineTrack({
@@ -183,6 +185,10 @@ abstract class VideoEngine {
 
   /// State changes. A broadcast stream so a screen can take what it needs.
   Stream<EngineState> get events;
+
+  /// Chapters the container reports. Empty by default: Media3 has no chapter
+  /// API, see the 3d plan.
+  Stream<List<EngineChapter>> get chapters => const Stream.empty();
 
   /// Load [request] and start playing it.
   ///

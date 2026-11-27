@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../chapter_markers.dart';
 import 'video_engine.dart';
 
 /// [VideoEngine] backed by Android's ExoPlayer/Media3, rendering into a
@@ -60,6 +61,9 @@ class ExoPlayerEngine implements VideoEngine {
 
   @override
   Stream<EngineState> get events => _stateStream.stream;
+
+  @override
+  Stream<List<EngineChapter>> get chapters => const Stream.empty();
 
   /// The video surface. Mount this where the frames belong.
   ///
