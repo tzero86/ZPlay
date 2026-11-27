@@ -840,6 +840,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   /// The subtitle style modal, a separate overlay above the panel.
   bool _showStyleModal = false;
+  DateTime? _styleModalClosedAt;
   bool _showSubSyncBar = false;
   bool _showTextSyncOverlay = false;
 
@@ -2598,8 +2599,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// The player answers that here rather than in each overlay, because only
   /// the screen knows which overlays are open and which control to hand back to.
   void _closeOverlaysAndRefocus() {
+    final sinceModal = _styleModalClosedAt == null
+        ? null
+        : DateTime.now().difference(_styleModalClosedAt!);
+    // One BACK press reaches here twice on Android (the key and the back
+    // gesture commit). The first closes the style modal; the second must not
+    // go on to close the panel under it.
+    if (sinceModal != null && sinceModal < const Duration(milliseconds: 400)) {
+      return;
+    }
     if (_showStyleModal) {
       // The modal hands focus back to the Style row as it goes.
+      _styleModalClosedAt = DateTime.now();
       setState(() => _showStyleModal = false);
       return;
     }
