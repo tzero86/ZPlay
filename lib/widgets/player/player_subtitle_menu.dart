@@ -69,7 +69,6 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
   bool _filterForced = false;
   List<SubtitleLanguageGroup> _dynamicGroups = [];
   bool _isLoadingSearch = false;
-  String? _searchQuery;
   SubtitleVariant? _lastVariant;
   PlayerEmbeddedSubtitle? _lastEmbedded;
   bool _noTracksNotice = false;
@@ -221,9 +220,7 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
         if (yMatch != null) year = int.tryParse(yMatch.group(1)!);
       }
 
-      final query = _searchQuery?.isNotEmpty == true
-          ? _searchQuery!
-          : cleanMediaTitle(rawTitle);
+      final query = cleanMediaTitle(rawTitle);
 
       debugPrint(
         '[PlayerSubtitleMenu] Searching subtitles online for: "$query" (year: $year, imdb: ${widget.imdbId})',

@@ -2418,6 +2418,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _closePanel();
       return;
     }
+    // The user is choosing by hand: stop taking sources away from them.
+    _abandonResumeChain();
     _showPanelTab(tab, opener: opener);
   }
 

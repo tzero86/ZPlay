@@ -26,10 +26,13 @@ const _all = {
 };
 
 class _Rig {
-  _Rig({this.tabs = _all, this.rows = 3, this.listPane = false});
+  _Rig({Set<PlayerPanelTab> tabs = _all, this.rows = 3, this.listPane = false})
+    : tabsNotifier = ValueNotifier(tabs);
+
+  final ValueNotifier<Set<PlayerPanelTab>> tabsNotifier;
 
   final bool listPane;
-  final Set<PlayerPanelTab> tabs;
+  Set<PlayerPanelTab> get tabs => tabsNotifier.value;
   final int rows;
   final controller = PlayerPanelController();
   final opener = FocusNode(debugLabel: 'opener');
@@ -70,7 +73,9 @@ class _Rig {
             ),
           ),
         ),
-        PlayerPanel(
+        ValueListenableBuilder<Set<PlayerPanelTab>>(
+          valueListenable: tabsNotifier,
+          builder: (_, tabs, __) => PlayerPanel(
           controller: controller,
           tabs: tabs,
           heading: 'A heading',
@@ -80,6 +85,7 @@ class _Rig {
             closes++;
             controller.close();
           },
+        ),
         ),
       ],
     ),
@@ -413,6 +419,42 @@ void main() {
       },
     );
   }
+
+  testWidgets('a pointer-style select while the ring is in a pane row ends on the new tab', (
+    tester,
+  ) async {
+    final rig = _Rig();
+    addTearDown(rig.dispose);
+    await _pump(tester, rig);
+    await _open(tester, rig, PlayerPanelTab.speed);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focusedLabel(), 'speed-row-0');
+    rig.controller.select(PlayerPanelTab.audio);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+    expect(rig.controller.tab, PlayerPanelTab.audio);
+    expect(find.text('audio-row-0'), findsOneWidget);
+    expect(find.text('speed-row-0'), findsNothing);
+  });
+
+  testWidgets('the tab set shrinking under the open tab stays coherent', (
+    tester,
+  ) async {
+    final rig = _Rig();
+    addTearDown(rig.dispose);
+    await _pump(tester, rig);
+    await _open(tester, rig, PlayerPanelTab.speed);
+    rig.tabsNotifier.value = const {PlayerPanelTab.sources};
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+    expect(find.text('sources-row-0'), findsOneWidget);
+    expect(find.text('speed-row-0'), findsNothing);
+    rig.tabsNotifier.value = _all;
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('in RTL the close button is on the left and the tab order mirrors', (
     tester,

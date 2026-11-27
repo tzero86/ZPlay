@@ -214,7 +214,7 @@ class _PlayerPanelState extends State<PlayerPanel> {
   }
 
   /// A tab switched from code (a dock tool pressed while open) while the ring
-  /// stands on another tab: the ring moves to the selected one, so the strip
+  /// stands on another tab or in the outgoing pane: the ring moves to the selected one, so the strip
   /// never shows one tab selected and another focused.
   void _followSelectedTab() {
     final tab = _current;
@@ -222,7 +222,9 @@ class _PlayerPanelState extends State<PlayerPanel> {
     final strayTab = _tabNodes.entries.any(
       (e) => e.key != tab && e.value.hasPrimaryFocus,
     );
-    if (!strayTab) return;
+    // A row of the outgoing pane goes with it; leaving the ring there lets the
+    // D-pad layer heal it onto the old tab, which would select it again.
+    if (!strayTab && !_pane.hasFocus) return;
     final node = _tabNodes[tab]!;
     if (node.context != null) Dpad.giveFocus(node);
   }
