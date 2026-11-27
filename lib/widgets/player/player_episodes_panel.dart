@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../models/movie/video.dart';
 import '../../services/theme/design_tokens.dart';
 import 'player_glass.dart';
+import 'player_panel.dart';
 import '../../services/storage/app_image_cache.dart';
 import '../common/focusable_card.dart';
 
@@ -15,12 +16,27 @@ class PlayerEpisodesPanel extends StatefulWidget {
   final Function(Video selectedEpisode) onEpisodeSelected;
   final VoidCallback onClose;
 
+  /// Hosted in the side panel: no card, header or Close of its own, one
+  /// self-scrolling list sized to the box it is given.
+  final bool hosted;
+
+  /// The season (or 50-episode batch) to show first, when it exists; the one
+  /// holding [currentEpisode] otherwise.
+  final int? initialSeason;
+
+  /// Told each time the viewer picks another season, so a host can hand it
+  /// back as [initialSeason] when the pane is built again.
+  final ValueChanged<int>? onSeasonChanged;
+
   const PlayerEpisodesPanel({
     super.key,
     required this.videos,
     this.currentEpisode,
     required this.onEpisodeSelected,
     required this.onClose,
+    this.hosted = false,
+    this.initialSeason,
+    this.onSeasonChanged,
   });
 
   @override
@@ -32,6 +48,7 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
   final ScrollController _seasonScrollController = ScrollController();
   late int _selectedSeason;
   String? _selectedEpisodeId;
+  final FocusNode _currentNode = FocusNode(debugLabel: 'EpisodesCurrent');
 
   List<int> _seasons = [];
   Map<int, List<Video>> _seasonEpisodes = {};
@@ -60,13 +77,38 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
         }
       }
     }
+    if (widget.initialSeason != null &&
+        _seasons.contains(widget.initialSeason)) {
+      initialSeason = widget.initialSeason!;
+    }
     _selectedSeason = initialSeason;
 
     // Auto-scroll to currently playing episode and active season tab on open
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scrollToCurrentEpisode(immediate: true);
       _scrollToActiveSeason(immediate: true);
+      if (widget.hosted) _landHosted();
     });
+  }
+
+  /// Hosted, arriving puts the ring on the playing episode (the reveal scrolls
+  /// it into view), unless the viewer is walking the tab strip.
+  void _landHosted() {
+    if (!mounted || PlayerPanel.stripFocused(context)) return;
+    _focusCurrent(3);
+  }
+
+  /// A card far down the list is built only once the jump to it has laid the
+  /// list out again, so this waits up to [frames] frames for it.
+  void _focusCurrent(int frames) {
+    if (!mounted) return;
+    if (_currentNode.context != null && _currentNode.canRequestFocus) {
+      _currentNode.requestFocus();
+      return;
+    }
+    if (frames <= 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _focusCurrent(frames - 1));
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   void _organizeSeasons() {
@@ -201,6 +243,7 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
     });
 
     _scrollToActiveSeason();
+    widget.onSeasonChanged?.call(season);
 
     if (_scrollController.hasClients) {
       _scrollController.jumpTo(0.0);
@@ -251,11 +294,13 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
   void dispose() {
     _scrollController.dispose();
     _seasonScrollController.dispose();
+    _currentNode.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.hosted) return _buildHosted();
     final tokens = context.tokens;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompact = screenWidth < 680;
@@ -364,6 +409,70 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
     );
   }
 
+  bool _isCurrent(Video video) =>
+      widget.currentEpisode?.id == video.id ||
+      (widget.currentEpisode?.season == video.season &&
+          widget.currentEpisode?.episode == video.episode);
+
+  Widget _buildHosted() {
+    final tokens = context.tokens;
+    final episodes = _seasonEpisodes[_selectedSeason] ?? [];
+    final currentIdx = episodes.indexWhere(_isCurrent);
+    return LayoutBuilder(
+      builder: (context, c) {
+        final isCompact = c.maxWidth < 400;
+        return ListView(
+          controller: _scrollController,
+          padding: const EdgeInsets.symmetric(
+            horizontal: ZplaySpacing.s8,
+            vertical: ZplaySpacing.s8,
+          ),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: ZplaySpacing.s12,
+                vertical: ZplaySpacing.s4,
+              ),
+              child: Text(
+                '${_seasonLabels[_selectedSeason] ?? "Season $_selectedSeason"} • ${episodes.length} Episodes',
+                style: ZplayType.bodySmall
+                    .copyWith(weight: FontWeight.w500)
+                    .toStyle(color: tokens.textSecondary),
+              ),
+            ),
+            if (_seasons.length > 1)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: ZplaySpacing.s4,
+                  vertical: ZplaySpacing.s8,
+                ),
+                // Pills wrap rather than scroll sideways: one Scrollable, and
+                // every season a plain Left/Right/Down away.
+                child: Wrap(
+                  spacing: ZplaySpacing.s8,
+                  runSpacing: ZplaySpacing.s8,
+                  children: [for (final s in _seasons) _buildSeasonPill(s)],
+                ),
+              ),
+            for (var i = 0; i < episodes.length; i++)
+              Padding(
+                key: ValueKey('episode-${episodes[i].id}'),
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _buildEpisodeCard(
+                  video: episodes[i],
+                  index: i,
+                  isCurrentPlaying: _isCurrent(episodes[i]),
+                  isSelected: _selectedEpisodeId == episodes[i].id,
+                  isCompact: isCompact,
+                  focusNode: i == currentIdx ? _currentNode : null,
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildHeader(int episodeCount, bool isCompact) {
     final tokens = context.tokens;
     return Container(
@@ -465,62 +574,7 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                   const SizedBox(width: ZplaySpacing.s8),
               itemBuilder: (context, index) {
                 final season = _seasons[index];
-                final isActive = season == _selectedSeason;
-                final tabLabel = _seasonLabels[season] ?? 'Season $season';
-
-                return FocusableInkWell(
-                  onTap: () => _selectSeason(season),
-                  borderRadius: ZplayRadius.smAll,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isActive
-                          ? PlayerTheme.accent.withValues(alpha: 0.28)
-                          : tokens.textPrimary.withValues(
-                              alpha: ZplayOpacity.borderSubtle,
-                            ),
-                      borderRadius: ZplayRadius.smAll,
-                      border: Border.all(
-                        color: isActive
-                            ? PlayerTheme.accent.withValues(alpha: 0.80)
-                            : tokens.textPrimary.withValues(
-                                alpha: ZplayOpacity.borderMedium,
-                              ),
-                        width: 1.2,
-                      ),
-                      boxShadow: isActive
-                          ? [
-                              BoxShadow(
-                                color: PlayerTheme.accent.withValues(
-                                  alpha: 0.35,
-                                ),
-                                blurRadius: 10,
-                                offset: const Offset(0, 2),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      tabLabel,
-                      style: ZplayType.label
-                          .copyWith(
-                            weight: isActive
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          )
-                          .toStyle(
-                            color: isActive
-                                ? tokens.textPrimary
-                                : tokens.textEmphasis,
-                          ),
-                    ),
-                  ),
-                );
+                return _buildSeasonPill(season);
               },
             ),
           ),
@@ -536,6 +590,65 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSeasonPill(int season) {
+    final tokens = context.tokens;
+    final isActive = season == _selectedSeason;
+    final tabLabel = _seasonLabels[season] ?? 'Season $season';
+    return FocusableInkWell(
+      onTap: () => _selectSeason(season),
+      borderRadius: ZplayRadius.smAll,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 6,
+        ),
+        decoration: BoxDecoration(
+          color: isActive
+              ? PlayerTheme.accent.withValues(alpha: 0.28)
+              : tokens.textPrimary.withValues(
+                  alpha: ZplayOpacity.borderSubtle,
+                ),
+          borderRadius: ZplayRadius.smAll,
+          border: Border.all(
+            color: isActive
+                ? PlayerTheme.accent.withValues(alpha: 0.80)
+                : tokens.textPrimary.withValues(
+                    alpha: ZplayOpacity.borderMedium,
+                  ),
+            width: 1.2,
+          ),
+          boxShadow: isActive
+              ? [
+                  BoxShadow(
+                    color: PlayerTheme.accent.withValues(
+                      alpha: 0.35,
+                    ),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          tabLabel,
+          style: ZplayType.label
+              .copyWith(
+                weight: isActive
+                    ? FontWeight.w700
+                    : FontWeight.w500,
+              )
+              .toStyle(
+                color: isActive
+                    ? tokens.textPrimary
+                    : tokens.textEmphasis,
+              ),
+        ),
       ),
     );
   }
@@ -574,6 +687,7 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
     required bool isCurrentPlaying,
     required bool isSelected,
     required bool isCompact,
+    FocusNode? focusNode,
   }) {
     final tokens = context.tokens;
     final epNum = video.episode ?? (index + 1);
@@ -582,6 +696,7 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
         video.overview != null && video.overview!.trim().isNotEmpty;
 
     return FocusableCard(
+      focusNode: focusNode,
       onTap: () => _handleEpisodeTap(video),
       builder: (context, state) {
         final isHovered = state.highlighted;
@@ -729,7 +844,7 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          _metaLine(
                             children: [
                               // "NOW PLAYING" Badge
                               if (isCurrentPlaying) ...[
@@ -762,14 +877,18 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                                         ),
                                       ),
                                       const SizedBox(width: ZplaySpacing.s4),
-                                      Text(
-                                        'PLAYING',
-                                        style: ZplayType.overline
-                                            .copyWith(
-                                              weight: FontWeight.w800,
-                                              letterSpacing: 0.5,
-                                            )
-                                            .toStyle(color: tokens.success),
+                                      _flexibleIfHosted(
+                                        Text(
+                                          'PLAYING',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: ZplayType.overline
+                                              .copyWith(
+                                                weight: FontWeight.w800,
+                                                letterSpacing: 0.5,
+                                              )
+                                              .toStyle(color: tokens.success),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -848,7 +967,10 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                     onTap: () => widget.onEpisodeSelected(video),
                     borderRadius: ZplayRadius.smAll,
                     child: Container(
-                      height: 38,
+                      height: widget.hosted ? null : 38,
+                      constraints: widget.hosted
+                          ? const BoxConstraints(minHeight: 38)
+                          : null,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [PlayerTheme.accent, tokens.accentHover],
@@ -871,14 +993,18 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                             size: 18,
                           ),
                           const SizedBox(width: ZplaySpacing.s8),
-                          Text(
-                            'Select Sources',
-                            style: ZplayType.label
-                                .copyWith(
-                                  weight: FontWeight.w700,
-                                  letterSpacing: 0.1,
-                                )
-                                .toStyle(color: tokens.onAccent),
+                          _flexibleIfHosted(
+                            Text(
+                              'Select Sources',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ZplayType.label
+                                  .copyWith(
+                                    weight: FontWeight.w700,
+                                    letterSpacing: 0.1,
+                                  )
+                                  .toStyle(color: tokens.onAccent),
+                            ),
                           ),
                         ],
                       ),
@@ -892,6 +1018,17 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
       },
     );
   }
+
+  Widget _metaLine({required List<Widget> children}) => widget.hosted
+      ? Wrap(
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: children,
+        )
+      : Row(children: children);
+
+  Widget _flexibleIfHosted(Widget child) =>
+      widget.hosted ? Flexible(child: child) : child;
 
   Widget _buildThumbPlaceholder(int epNum) {
     final tokens = context.tokens;

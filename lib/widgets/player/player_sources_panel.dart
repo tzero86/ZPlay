@@ -11,6 +11,8 @@ import '../../services/anime_arabic/anime_arabic_service.dart';
 import '../../services/anime_arabic/anime_arabic_extractor.dart';
 import '../../services/theme/design_tokens.dart';
 import 'player_glass.dart';
+import 'player_panel.dart';
+import 'player_panel_kit.dart';
 import 'stream_bitrate_badge.dart';
 import '../common/focusable_card.dart';
 
@@ -49,6 +51,11 @@ class PlayerSourcesPanel extends StatefulWidget {
   final bool showBackToEpisodes;
   final VoidCallback onClose;
 
+  /// Hosted in the side panel: no card, header or Close of its own, just a
+  /// self-scrolling list sized to the box it is given. "Back to episodes"
+  /// stays as a row.
+  final bool hosted;
+
   const PlayerSourcesPanel({
     super.key,
     required this.episode,
@@ -61,6 +68,7 @@ class PlayerSourcesPanel extends StatefulWidget {
     required this.onBackToEpisodes,
     this.showBackToEpisodes = true,
     required this.onClose,
+    this.hosted = false,
   });
 
   @override
@@ -71,10 +79,15 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
   final List<StreamSource> _sources = [];
   bool _isLoading = false;
   StreamSubscription<StreamSource>? _streamSub;
+  final FocusNode _firstSourceNode = FocusNode(debugLabel: 'SourcesFirst');
+  final FocusNode _backNode = FocusNode(debugLabel: 'SourcesBack');
 
   @override
   void initState() {
     super.initState();
+    if (widget.hosted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _landHosted());
+    }
 
     if (widget.cachedSources != null && widget.cachedSources!.isNotEmpty) {
       _sources.addAll(widget.cachedSources!);
@@ -283,14 +296,29 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
         );
   }
 
+  /// Hosted, arriving puts the ring on the first source (or the back row while
+  /// the list is still empty), unless the viewer is walking the tab strip.
+  void _landHosted() {
+    if (!mounted || PlayerPanel.stripFocused(context)) return;
+    for (final node in [_firstSourceNode, _backNode]) {
+      if (node.context != null && node.canRequestFocus) {
+        node.requestFocus();
+        return;
+      }
+    }
+  }
+
   @override
   void dispose() {
     _streamSub?.cancel();
+    _firstSourceNode.dispose();
+    _backNode.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.hosted) return _buildHosted();
     final tokens = context.tokens;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompact = screenWidth < 680;
@@ -347,6 +375,82 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildHosted() {
+    final tokens = context.tokens;
+    final sNum = widget.episode.season ?? 1;
+    final eNum = widget.episode.episode ?? 1;
+    final epTitle = widget.episode.title.isNotEmpty
+        ? widget.episode.title
+        : 'Episode $eNum';
+    return LayoutBuilder(
+      builder: (context, c) {
+        final isCompact = c.maxWidth < 400;
+        return ListView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: ZplaySpacing.s8,
+            vertical: ZplaySpacing.s8,
+          ),
+          children: [
+            if (widget.showBackToEpisodes)
+              PanelRow(
+                label: 'Back to episodes',
+                icon: Icons.chevron_left_rounded,
+                focusNode: _backNode,
+                onTap: widget.onBackToEpisodes,
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: ZplaySpacing.s12,
+                vertical: ZplaySpacing.s8,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'S$sNum : E$eNum · $epTitle',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ZplayType.label
+                        .copyWith(weight: FontWeight.w700)
+                        .toStyle(color: tokens.textPrimary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'All providers · watching via ${widget.currentAddonName}',
+                    style: ZplayType.bodySmall
+                        .copyWith(weight: FontWeight.w500)
+                        .toStyle(color: tokens.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            if (widget.errorMessage != null && widget.errorMessage!.isNotEmpty)
+              _buildErrorBanner(widget.errorMessage!, true),
+            if (_sources.isEmpty && _isLoading)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: ZplaySpacing.s24),
+                child: _buildLoadingState(),
+              )
+            else if (_sources.isEmpty)
+              _buildEmptyState()
+            else ...[
+              for (var i = 0; i < _sources.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: ZplaySpacing.s8),
+                  child: _buildSourceCard(
+                    _sources[i],
+                    isCompact,
+                    focusNode: i == 0 ? _firstSourceNode : null,
+                  ),
+                ),
+              if (_isLoading) _buildMoreLoading(),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -559,7 +663,6 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
   }
 
   Widget _buildSourcesList(bool isCompact) {
-    final tokens = context.tokens;
     return ListView.separated(
       physics: const BouncingScrollPhysics(),
       padding: EdgeInsets.symmetric(
@@ -570,32 +673,7 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
       separatorBuilder: (_, __) => const SizedBox(height: ZplaySpacing.s8),
       itemBuilder: (context, index) {
         if (index == _sources.length && _isLoading) {
-          return Container(
-            padding: const EdgeInsets.all(12),
-            alignment: Alignment.center,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      PlayerTheme.accent,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  'Scraping additional sources...',
-                  style: ZplayType.bodySmall.toStyle(
-                    color: tokens.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          );
+          return _buildMoreLoading();
         }
 
         final source = _sources[index];
@@ -605,7 +683,41 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
     );
   }
 
-  Widget _buildSourceCard(StreamSource source, bool isCompact) {
+  Widget _buildMoreLoading() {
+    final tokens = context.tokens;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      alignment: Alignment.center,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation<Color>(
+                PlayerTheme.accent,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            'Scraping additional sources...',
+            style: ZplayType.bodySmall.toStyle(
+              color: tokens.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSourceCard(
+    StreamSource source,
+    bool isCompact, {
+    FocusNode? focusNode,
+  }) {
     final tokens = context.tokens;
     final title = source.title ?? source.name ?? 'Stream Source';
     final isTorrent = source.infoHash != null && source.infoHash!.isNotEmpty;
@@ -613,6 +725,7 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
     final runtimeMinutes = int.tryParse(widget.detail?.runtime ?? '');
 
     return FocusableCard(
+      focusNode: focusNode,
       onTap: () => widget.onPlaySource(source, widget.episode),
       builder: (context, state) {
         final isHovered = state.highlighted;
@@ -673,8 +786,9 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Badges Row (Resolution, Type, Provider)
-                      Row(
+                      // Badges Row (Resolution, Type, Provider). Hosted in
+                      // the narrower panel it wraps instead of overflowing.
+                      _badgeLine(
                         children: [
                           if (resolution.isNotEmpty) ...[
                             Container(
@@ -727,8 +841,8 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
 
                           if (source.name != null &&
                               source.name!.isNotEmpty) ...[
-                            Flexible(
-                              child: Text(
+                            _flexibleUnlessHosted(
+                              Text(
                                 source.name!,
                                 style: ZplayType.caption.toStyle(
                                   color: tokens.textSecondary,
@@ -835,6 +949,17 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
       },
     );
   }
+
+  Widget _badgeLine({required List<Widget> children}) => widget.hosted
+      ? Wrap(
+          runSpacing: ZplaySpacing.s4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: children,
+        )
+      : Row(children: children);
+
+  Widget _flexibleUnlessHosted(Widget child) =>
+      widget.hosted ? child : Flexible(child: child);
 
   String _extractResolution(String title) {
     final lower = title.toLowerCase();

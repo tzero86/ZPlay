@@ -132,6 +132,14 @@ class PlayerPanel extends StatefulWidget {
   final String? subheading;
   final VoidCallback onClose;
 
+  /// Whether the ring is on the tab strip of the panel around [context]. A pane
+  /// that lands focus on an inner row when it arrives leaves it alone if so:
+  /// the viewer is walking the strip.
+  static bool stripFocused(BuildContext context) {
+    final state = context.findAncestorStateOfType<_PlayerPanelState>();
+    return state != null && state._tabNodes.values.any((n) => n.hasFocus);
+  }
+
   @override
   State<PlayerPanel> createState() => _PlayerPanelState();
 }

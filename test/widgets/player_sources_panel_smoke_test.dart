@@ -129,6 +129,48 @@ void main() {
       contains('Addon B'),
     );
   });
+
+  testWidgets('hosted in the side panel the pane scrapes every provider and '
+      'lists them in its own box', (tester) async {
+    List<StreamSource>? reported;
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 400,
+                height: 600,
+                child: PlayerSourcesPanel(
+                  hosted: true,
+                  episode: Video(id: 'tt0903747:1:1', title: 'Pilot', season: 1, episode: 1),
+                  detail: MovieDetail(id: 'tt0903747', type: 'tv', name: 'Breaking Bad', year: '2008'),
+                  currentAddonName: 'Addon A',
+                  onSourcesLoaded: (sources) => reported = sources,
+                  onPlaySource: (_, __) {},
+                  onBackToEpisodes: () {},
+                  onClose: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final deadline = DateTime.now().add(const Duration(seconds: 60));
+      while (reported == null && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
+
+    await tester.pump();
+
+    expect(reported!.map((s) => s.addonName), containsAll(['Addon A', 'Addon B']));
+    expect(find.text('Addon A 1080p 8.5 Mb/s'), findsOneWidget);
+    expect(find.text('Addon B 720p 4.2 Mb/s'), findsOneWidget);
+    expect(find.byTooltip('Close'), findsNothing);
+    expect(tester.getSize(find.byType(PlayerSourcesPanel)), const Size(400, 600));
+  });
 }
 
 Map<String, dynamic> _entry(String url, String name) => {
