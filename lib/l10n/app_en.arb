@@ -359,5 +359,12 @@
   "languageArabic": "Arabic",
   "a11yResumePlayback": "Resume playback",
   "playerPlaybackPosition": "Playback position",
-  "playerVolumeLabel": "Volume"
+  "playerVolumeLabel": "Volume",
+  "playerPanelSpeed": "Speed",
+  "playerPanelAudio": "Audio",
+  "playerPanelSubtitles": "Subtitles",
+  "playerPanelSources": "Sources",
+  "playerPanelEpisodes": "Episodes",
+  "playerPanelPicture": "Picture",
+  "playerPanelClose": "Close"
 }

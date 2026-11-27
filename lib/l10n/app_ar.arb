@@ -214,5 +214,12 @@
   "languageArabic": "العربية",
   "a11yResumePlayback": "متابعة التشغيل",
   "playerPlaybackPosition": "موضع التشغيل",
-  "playerVolumeLabel": "مستوى الصوت"
+  "playerVolumeLabel": "مستوى الصوت",
+  "playerPanelSpeed": "السرعة",
+  "playerPanelAudio": "الصوت",
+  "playerPanelSubtitles": "الترجمة",
+  "playerPanelSources": "المصادر",
+  "playerPanelEpisodes": "الحلقات",
+  "playerPanelPicture": "الصورة",
+  "playerPanelClose": "إغلاق"
 }

@@ -726,4 +726,25 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get playerVolumeLabel => 'مستوى الصوت';
+
+  @override
+  String get playerPanelSpeed => 'السرعة';
+
+  @override
+  String get playerPanelAudio => 'الصوت';
+
+  @override
+  String get playerPanelSubtitles => 'الترجمة';
+
+  @override
+  String get playerPanelSources => 'المصادر';
+
+  @override
+  String get playerPanelEpisodes => 'الحلقات';
+
+  @override
+  String get playerPanelPicture => 'الصورة';
+
+  @override
+  String get playerPanelClose => 'إغلاق';
 }

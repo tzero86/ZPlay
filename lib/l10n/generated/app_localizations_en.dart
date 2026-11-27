@@ -729,4 +729,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerVolumeLabel => 'Volume';
+
+  @override
+  String get playerPanelSpeed => 'Speed';
+
+  @override
+  String get playerPanelAudio => 'Audio';
+
+  @override
+  String get playerPanelSubtitles => 'Subtitles';
+
+  @override
+  String get playerPanelSources => 'Sources';
+
+  @override
+  String get playerPanelEpisodes => 'Episodes';
+
+  @override
+  String get playerPanelPicture => 'Picture';
+
+  @override
+  String get playerPanelClose => 'Close';
 }

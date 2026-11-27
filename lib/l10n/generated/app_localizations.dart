@@ -1387,6 +1387,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Volume'**
   String get playerVolumeLabel;
+
+  /// No description provided for @playerPanelSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get playerPanelSpeed;
+
+  /// No description provided for @playerPanelAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get playerPanelAudio;
+
+  /// No description provided for @playerPanelSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles'**
+  String get playerPanelSubtitles;
+
+  /// No description provided for @playerPanelSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get playerPanelSources;
+
+  /// No description provided for @playerPanelEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes'**
+  String get playerPanelEpisodes;
+
+  /// No description provided for @playerPanelPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get playerPanelPicture;
+
+  /// No description provided for @playerPanelClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get playerPanelClose;
 }
 
 class _AppLocalizationsDelegate
