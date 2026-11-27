@@ -4881,6 +4881,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
             setState(() => _showSubSyncBar = true);
             _focusOverlayAfterFrame(_subSyncKey);
           },
+          // Media3 never attaches the sidecar file (see _requestExternalSubtitle), so
+          // shifting its cues would change nothing on screen: no cues, no row.
+          cues: _engine != null ? const [] : _currentCues,
+          positionListenable: _positionNotifier,
+          onDelayChanged: _applyLiveDelay,
           onOpenStyleBar: _openStyleModal,
           onOpenStyleInPlace: _openStyleModal,
           styleRowFocusNode: _styleRowFocusNode,
