@@ -360,7 +360,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _setDuration(Duration dur) {
     if (mounted) {
-      final bool firstKnown = _duration <= Duration.zero && dur > Duration.zero;
+      final bool firstKnown = durationFirstKnown(_duration, dur);
       setState(() => _duration = dur);
       _updateDiscordRpc();
       if (firstKnown) {
@@ -382,7 +382,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
         (name) async => (await platform.getProperty(name)).toString(),
       );
       final raw = await reader.read();
-      if (!mounted || epoch != _chapterEpoch || url != _activeStreamUrl) return;
+      if (!mounted ||
+          !chapterReadStillValid(epoch, url, _chapterEpoch, _activeStreamUrl)) {
+        return;
+      }
       _rawChapters = raw;
       _rebuildChapters();
     } catch (e) {
@@ -3625,6 +3628,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _rawChapters = [];
       _railChapters = [];
       _chapterEpoch++;
+      _duration = Duration.zero;
       _subtitleGroups = [];
       _currentSubtitlePath = null;
       _activeStreamUrl = null;
@@ -3644,6 +3648,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _fetchSkipSegments() async {
+    final int epoch = _chapterEpoch;
     try {
       final detail = widget.detail;
       final showName = widget.detail?.name ?? widget.title;
@@ -3660,7 +3665,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         durationMs: _durationValue.inMilliseconds,
       );
 
-      if (skipData != null && mounted) {
+      if (skipData != null && mounted && epoch == _chapterEpoch) {
         setState(() {
           _dbSegments = skipData.segments;
           _skipSegments = skipData.segments;

@@ -32,7 +32,7 @@ void main() {
   test('read skips an entry whose time is not a number', () async {
     final r = MpvChapterReader(fake({
       'chapter-list/count': '2',
-      'chapter-list/0/time': 'nan?',
+      'chapter-list/0/time': 'nan',
       'chapter-list/1/time': '5',
     }));
     expect((await r.read()).single.start, const Duration(seconds: 5));

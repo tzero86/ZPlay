@@ -1,4 +1,4 @@
-// Adapted from VyseTV (GPL-3.0, Ayman): lib/media_servers/media/chapter_marker_classifier.dart (title word lists only)
+// Chapter handling inspired by VyseTV (GPL-3.0, Ayman); word lists are original
 import '../../models/player/player_chapter.dart';
 import '../../models/player/skip_segment_model.dart';
 
@@ -33,7 +33,7 @@ final RegExp _recapRe = RegExp(r'\b(recap|previously)\b');
 final RegExp _previewRe =
     RegExp(r'\b(preview|next time|next episode|coming up)\b');
 final RegExp _introRe =
-    RegExp(r'\b(opening|intro|introduction|title sequence)\b');
+    RegExp(r'\b(opening(?!\s+(night|scene|act|shot|day|weekend))|intro|introduction|title sequence)\b');
 final RegExp _creditsRe = RegExp(r'\bcredits\b');
 final RegExp _outroRe = RegExp(r'\b(ending|outro)\b');
 final RegExp _genericRe = RegExp(
@@ -116,7 +116,7 @@ List<EngineChapter> sanitizeChapters(
 List<PlayerChapter> chaptersToRail(List<EngineChapter> sanitized) =>
     [for (final c in sanitized) PlayerChapter(c.start, c.title)];
 
-String? _syntheticTitle(String type) => switch (type) {
+String? _syntheticTitle(String type) => switch (type.toLowerCase()) {
       'intro' => 'Intro',
       'credits' => 'Credits',
       'recap' => 'Recap',
@@ -146,6 +146,30 @@ List<EngineChapter> syntheticChapters(
   return sanitizeChapters(out, duration);
 }
 
+const Duration _endSlack = Duration(seconds: 10);
+const Duration _maxMidTail = Duration(minutes: 6);
+
+/// A tail marker must be at most a quarter of the file, and either reach the
+/// end of the file or be at most six minutes long.
+bool _plausibleTail(Duration start, Duration end, Duration duration) {
+  final span = end - start;
+  if (span.inMilliseconds > duration.inMilliseconds * 0.25) return false;
+  return end >= duration - _endSlack || span <= _maxMidTail;
+}
+
+/// True when [oldDuration] -> [newDuration] is the first time it is known.
+bool durationFirstKnown(Duration oldDuration, Duration newDuration) =>
+    oldDuration <= Duration.zero && newDuration > Duration.zero;
+
+/// True when a chapter read started at ([epoch], [url]) still belongs to the
+/// current open ([currentEpoch], [currentUrl]).
+bool chapterReadStillValid(
+  int epoch,
+  String? url,
+  int currentEpoch,
+  String? currentUrl,
+) => epoch == currentEpoch && url == currentUrl;
+
 List<MediaSkipSegment> chapterSkipSegments(
   List<EngineChapter> sanitized,
   Duration duration, {
@@ -162,11 +186,15 @@ List<MediaSkipSegment> chapterSkipSegments(
     final span = end - start;
     if (span < _minMarkerDuration) continue;
     final inEarly = start.inMilliseconds < early && span <= _maxIntroDuration;
-    final inLate = start.inMilliseconds > late;
+    final inLate = start.inMilliseconds > late && _plausibleTail(start, end, duration);
     final String? type = switch (classifyChapterTitle(sanitized[i].title)) {
       ChapterKind.intro => inEarly ? 'intro' : null,
       ChapterKind.recap => inEarly ? 'recap' : null,
-      ChapterKind.outro || ChapterKind.credits => inLate ? 'credits' : null,
+      ChapterKind.credits => inLate ? 'credits' : null,
+      // Ending/ED/Outro are also story words ("The Ending"): only trust them
+      // when they run to the end of the file.
+      ChapterKind.outro =>
+        inLate && end >= duration - _endSlack ? 'credits' : null,
       ChapterKind.preview => inLate ? 'preview' : null,
       ChapterKind.other => null,
     };

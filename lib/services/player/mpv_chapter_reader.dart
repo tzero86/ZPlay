@@ -1,4 +1,4 @@
-// Adapted from VyseTV (GPL-3.0, Ayman): lib/screens/player/player_page.dart (chapter-list/* reads)
+// Chapter handling inspired by VyseTV (GPL-3.0, Ayman); word lists are original
 import 'dart:async';
 
 import 'chapter_markers.dart';

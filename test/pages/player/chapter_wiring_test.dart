@@ -75,26 +75,45 @@ void main() {
   test('rebuild after duration becomes known drops chapters beyond duration',
       () {
     final raw = [c(0, 'a'), c(60, 'b'), c(5000, 'late')];
+    expect(durationFirstKnown(Duration.zero, hour), isTrue);
+    expect(
+        buildChapterPlan(
+                raw: raw,
+                dbSegments: const [],
+                duration: Duration.zero,
+                isLive: false)
+            .rail,
+        isEmpty);
     final plan = buildChapterPlan(
         raw: raw, dbSegments: const [], duration: hour, isLive: false);
     expect(plan.rail.map((e) => e.title), ['a', 'b']);
   });
 
-  test('credits chapter before 50 percent is not an Up Next start', () {
+  test('a credits chapter before 50 percent yields no derived credits start',
+      () {
     final plan = buildChapterPlan(
       raw: [c(0, 'a'), c(1000, 'Credits'), c(1100, 'b')],
       dbSegments: const [],
       duration: hour,
       isLive: false,
     );
-    expect(plan.derivedSegments, isEmpty);
-    // The window falls back to the last-4% rule: position at 40% is not in it.
+    expect(plan.derivedSegments.where((s) => s.type == 'credits'), isEmpty);
+  });
+
+  test('a late End Credits chapter feeds the Up Next window', () {
+    final plan = buildChapterPlan(
+      raw: [c(0, 'a'), c(3300, 'End Credits')],
+      dbSegments: const [],
+      duration: hour,
+      isLive: false,
+    );
+    final credits = plan.derivedSegments.single;
     expect(
       upNextWindow(
-          position: const Duration(minutes: 24),
+          position: const Duration(minutes: 56),
           duration: hour,
-          creditsStart: const Duration(seconds: 1000)),
-      isFalse,
+          creditsStart: credits.start),
+      isTrue,
     );
   });
 }

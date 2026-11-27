@@ -133,4 +133,74 @@ void main() {
     expect(r.map((e) => e.title), ['a', 'b']);
     expect(r[1].start, const Duration(seconds: 5));
   });
+
+  const film = Duration(minutes: 120);
+  int m(int min) => min * 60;
+
+  test('a mid-file story chapter called The Ending is not credits', () {
+    final out = chapterSkipSegments(
+        [c(0, 'a'), c(m(66), 'The Ending'), c(m(100), 'b')], film,
+        haveTypes: {});
+    expect(out, isEmpty);
+    final toEnd = chapterSkipSegments(
+        [c(0, 'a'), c(m(66), 'The Ending')], film,
+        haveTypes: {});
+    expect(toEnd, isEmpty);
+  });
+
+  test('End Credits as the last 8 percent is credits', () {
+    final out = chapterSkipSegments(
+        [c(0, 'a'), c(m(110), 'End Credits')], film,
+        haveTypes: {});
+    expect(out.single.type, 'credits');
+  });
+
+  test('Ending running to the end of the file is credits', () {
+    final out = chapterSkipSegments([c(0, 'a'), c(m(112), 'Ending')], film,
+        haveTypes: {});
+    expect(out.single.type, 'credits');
+  });
+
+  test('Opening Night is not an intro and Opening Credits is not credits', () {
+    expect(classifyChapterTitle('Opening Night'), ChapterKind.other);
+    final out = chapterSkipSegments(
+        [c(0, 'Opening Credits'), c(90, 'a')], film,
+        haveTypes: {});
+    expect(out.single.type, 'intro');
+  });
+
+  test('Next Episode Preview at the end is a preview', () {
+    final out = chapterSkipSegments(
+        [c(0, 'a'), c(m(118), 'Next Episode Preview')], film,
+        haveTypes: {});
+    expect(out.single.type, 'preview');
+  });
+
+  test('durationFirstKnown only fires on the zero to known edge', () {
+    expect(durationFirstKnown(Duration.zero, hour), isTrue);
+    expect(durationFirstKnown(hour, hour * 2), isFalse);
+    expect(durationFirstKnown(Duration.zero, Duration.zero), isFalse);
+    // A reset to zero on source change re-arms it.
+    expect(durationFirstKnown(Duration.zero, hour), isTrue);
+  });
+
+  test('chapterReadStillValid discards reads from another open', () {
+    expect(chapterReadStillValid(1, 'u', 1, 'u'), isTrue);
+    expect(chapterReadStillValid(1, 'u', 2, 'u'), isFalse);
+    expect(chapterReadStillValid(1, 'u', 1, 'v'), isFalse);
+  });
+
+  test('syntheticChapters accepts any case of segment type', () {
+    final out = syntheticChapters(const [
+      MediaSkipSegment(type: 'Intro', startMs: 1000, endMs: 5000),
+    ], hour);
+    expect(out.first.title, 'Intro');
+  });
+
+  test('a lone segment without an end gives one chapter, so no rail ticks', () {
+    expect(
+        syntheticChapters(
+            const [MediaSkipSegment(type: 'intro', startMs: 1000)], hour),
+        isEmpty);
+  });
 }
