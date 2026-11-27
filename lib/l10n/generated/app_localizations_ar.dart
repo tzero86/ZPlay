@@ -773,4 +773,42 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get settingsAutoplayNextHint =>
       'تبدأ الحلقة التالية عند انتهاء الحالية. يمكنك الإلغاء من بطاقة التالي.';
+
+  @override
+  String get playerSyncToLine => 'مزامنة مع سطر';
+
+  @override
+  String get playerSyncToLineHint => 'اختر السطر الذي تسمعه الآن';
+
+  @override
+  String get playerSyncToLineSearch => 'ابحث في السطور';
+
+  @override
+  String get playerSyncToLineNoCues => 'لا توجد سطور للمزامنة في هذه الترجمة.';
+
+  @override
+  String get playerSyncToLineNoMatch => 'لا توجد سطور مطابقة';
+
+  @override
+  String get playerSyncToLineDone => 'تمت المزامنة مع السطر المحدد';
+
+  @override
+  String get playerSyncToLineUndo => 'تراجع';
+
+  @override
+  String get playerSyncToLineNow => 'الآن';
+
+  @override
+  String get playerSyncNudgeEarlier => 'أبكر 0.1 ث';
+
+  @override
+  String get playerSyncNudgeLater => 'أبطأ 0.1 ث';
+
+  @override
+  String playerSyncOffset(String seconds) {
+    return 'الإزاحة $seconds';
+  }
+
+  @override
+  String get playerSyncEmptyLine => '(بدون نص)';
 }

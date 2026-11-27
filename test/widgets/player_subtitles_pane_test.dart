@@ -2,10 +2,12 @@
 /// menu, kit rows, one scrolling column, Tools rows reachable first.
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zplay/models/subtitle/subtitle_model.dart';
+import 'package:zplay/services/subtitles/subtitle_parser.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/player/player_panel_kit.dart';
 import 'package:zplay/widgets/player/player_sub_style_modal.dart';
@@ -50,7 +52,13 @@ PlayerSubtitleMenu _menu(
   List<PlayerEmbeddedSubtitle> embedded = const [],
   int? embeddedIndex,
   SubtitleVariant? selected,
+  List<SubCue> cues = const [],
+  ValueListenable<Duration>? position,
+  ValueChanged<double>? onDelay,
 }) => PlayerSubtitleMenu(
+  cues: cues,
+  positionListenable: position,
+  onDelayChanged: onDelay,
   groups: groups ?? _groups(),
   embeddedSubtitles: embedded,
   selectedEmbeddedIndex: embeddedIndex,
@@ -443,5 +451,68 @@ void main() {
     await tester.tap(find.text('English'));
     await tester.pump();
     expect(tester.takeException(), isNull);
+  });
+
+  group('Sync to a line', () {
+    final cues = [
+      for (var i = 0; i < 10; i++) SubCue(start: i * 4.0, end: i * 4.0 + 3, text: 'Line $i'),
+    ];
+    final pos = ValueNotifier(const Duration(seconds: 9));
+
+    PlayerSubtitleMenu menu(_Calls c, {List<SubCue>? cs, int? embeddedIndex, ValueChanged<double>? onDelay}) =>
+        _menu(
+          c,
+          embedded: _embedded,
+          embeddedIndex: embeddedIndex,
+          selected: embeddedIndex == null ? _groups().first.variants.first : null,
+          cues: cs ?? cues,
+          position: pos,
+          onDelay: onDelay ?? (_) {},
+        );
+
+    testWidgets('Sync to a line row appears under Subtitle sync for an external subtitle with cues', (tester) async {
+      await _mount(tester, menu(_Calls()));
+      expect(find.text('Sync to a line'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Sync to a line')).dy,
+        greaterThan(tester.getTopLeft(find.text('Subtitle sync')).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text('Sync to a line')).dy,
+        lessThan(tester.getTopLeft(find.text('Subtitle appearance')).dy),
+      );
+    });
+
+    testWidgets('Sync to a line row is hidden for an embedded track and when cues are empty', (tester) async {
+      await _mount(tester, menu(_Calls(), embeddedIndex: 0));
+      expect(find.text('Sync to a line'), findsNothing);
+      await _mount(tester, menu(_Calls(), cs: const []));
+      expect(find.text('Sync to a line'), findsNothing);
+    });
+
+    testWidgets('selecting Sync to a line swaps the body and Back returns focus to the row', (tester) async {
+      final calls = <double>[];
+      await _mount(tester, menu(_Calls(), onDelay: calls.add));
+      await tester.tap(find.text('Sync to a line'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Subtitle sync'), findsNothing);
+      expect(find.text('Line 2'), findsOneWidget);
+      await tester.tap(find.text('Line 3'));
+      await tester.pump();
+      expect(calls.single, -3.0);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Subtitle sync'), findsOneWidget);
+      expect(_focusedText(), contains('Sync to a line'));
+    });
+
+    testWidgets('existing Sync, Style and Speech sync rows still call their callbacks', (tester) async {
+      final c = _Calls();
+      await _mount(tester, menu(c));
+      await tester.tap(find.text('Subtitle sync'));
+      await tester.tap(find.text('Subtitle appearance'));
+      await tester.tap(find.text('Speech text sync'));
+      expect((c.sync, c.style, c.speech), (1, 1, 1));
+    });
   });
 }

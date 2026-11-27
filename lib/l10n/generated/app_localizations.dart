@@ -1471,6 +1471,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start the next episode when one ends. You can cancel from the Up next card.'**
   String get settingsAutoplayNextHint;
+
+  /// No description provided for @playerSyncToLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync to a line'**
+  String get playerSyncToLine;
+
+  /// No description provided for @playerSyncToLineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the line you are hearing right now'**
+  String get playerSyncToLineHint;
+
+  /// No description provided for @playerSyncToLineSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search lines'**
+  String get playerSyncToLineSearch;
+
+  /// No description provided for @playerSyncToLineNoCues.
+  ///
+  /// In en, this message translates to:
+  /// **'No lines to sync to for this subtitle.'**
+  String get playerSyncToLineNoCues;
+
+  /// No description provided for @playerSyncToLineNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No lines match'**
+  String get playerSyncToLineNoMatch;
+
+  /// No description provided for @playerSyncToLineDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced to the selected line'**
+  String get playerSyncToLineDone;
+
+  /// No description provided for @playerSyncToLineUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get playerSyncToLineUndo;
+
+  /// No description provided for @playerSyncToLineNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get playerSyncToLineNow;
+
+  /// No description provided for @playerSyncNudgeEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier 0.1 s'**
+  String get playerSyncNudgeEarlier;
+
+  /// No description provided for @playerSyncNudgeLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later 0.1 s'**
+  String get playerSyncNudgeLater;
+
+  /// No description provided for @playerSyncOffset.
+  ///
+  /// In en, this message translates to:
+  /// **'Offset {seconds}'**
+  String playerSyncOffset(String seconds);
+
+  /// No description provided for @playerSyncEmptyLine.
+  ///
+  /// In en, this message translates to:
+  /// **'(no text)'**
+  String get playerSyncEmptyLine;
 }
 
 class _AppLocalizationsDelegate

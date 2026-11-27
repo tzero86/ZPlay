@@ -1,10 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:zplay/models/subtitle/subtitle_model.dart';
+import 'package:zplay/services/subtitles/subtitle_parser.dart';
 import 'package:zplay/services/subtitles/subtitle_service.dart';
+import '../../dpad/dpad_traversal.dart';
+import '../../l10n/l10n.dart';
 import '../../services/theme/app_theme_service.dart';
 import '../../services/theme/design_tokens.dart';
 import 'player_glass.dart';
 import 'player_panel_kit.dart';
+import 'subtitle_cue_sync_panel.dart';
 
 /// The side panel's Subtitles pane: the on/off toggle, sync and style tools,
 /// language pills, filters and the subtitle list, with online search.
@@ -35,6 +40,16 @@ class PlayerSubtitleMenu extends StatefulWidget {
   /// The Style row's node, so the modal can hand focus back to it.
   final FocusNode? styleRowFocusNode;
 
+  /// The loaded external subtitle's lines, for "Sync to a line". Empty hides
+  /// the row, as does an embedded track (its text never reaches the app).
+  final List<SubCue> cues;
+
+  /// The playback position, read when a line is picked.
+  final ValueListenable<Duration>? positionListenable;
+
+  /// Applies a new subtitle delay in seconds (live), from the cue panel.
+  final ValueChanged<double>? onDelayChanged;
+
   const PlayerSubtitleMenu({
     super.key,
     required this.groups,
@@ -57,6 +72,9 @@ class PlayerSubtitleMenu extends StatefulWidget {
     required this.onClose,
     this.onOpenStyleInPlace,
     this.styleRowFocusNode,
+    this.cues = const [],
+    this.positionListenable,
+    this.onDelayChanged,
   });
 
   @override
@@ -72,6 +90,20 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
   SubtitleVariant? _lastVariant;
   PlayerEmbeddedSubtitle? _lastEmbedded;
   bool _noTracksNotice = false;
+  bool _syncView = false;
+  final FocusNode _syncRowNode = FocusNode(debugLabel: 'syncToLineRow');
+
+  bool get _canSyncToLine =>
+      widget.selectedEmbeddedIndex == null &&
+      widget.cues.isNotEmpty &&
+      widget.positionListenable != null &&
+      widget.onDelayChanged != null;
+
+  @override
+  void dispose() {
+    _syncRowNode.dispose();
+    super.dispose();
+  }
 
   void _remember() {
     if (widget.selectedVariant != null) {
@@ -356,6 +388,20 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
     int totalVariantsCount,
   ) {
     final embeddedSelected = widget.selectedEmbeddedIndex != null;
+    if (_syncView && _canSyncToLine) {
+      return SubtitleCueSyncPanel(
+        cues: widget.cues,
+        position: widget.positionListenable!,
+        delaySec: widget.delaySec,
+        onDelayChanged: widget.onDelayChanged!,
+        onBack: () {
+          setState(() => _syncView = false);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) Dpad.giveFocus(_syncRowNode);
+          });
+        },
+      );
+    }
     final entries = _languageEntries(totalVariantsCount: totalVariantsCount);
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: ZplaySpacing.s8),
@@ -404,6 +450,13 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
                 ? '${widget.delaySec.toStringAsFixed(1)}s'
                 : null,
             onTap: () => _closeThen(widget.onOpenSyncBar),
+          ),
+        if (_canSyncToLine)
+          PanelRow(
+            icon: Icons.format_list_bulleted_rounded,
+            label: l10nOf(context).playerSyncToLine,
+            focusNode: _syncRowNode,
+            onTap: () => setState(() => _syncView = true),
           ),
         PanelRow(
           icon: Icons.tune_rounded,
