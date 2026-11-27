@@ -180,3 +180,36 @@ List<MediaSkipSegment> chapterSkipSegments(
   }
   return out;
 }
+
+/// What the screen shows for chapters: the rail ticks and the skip segments
+/// derived from them (never of a type IntroDB already supplied).
+class ChapterPlan {
+  const ChapterPlan(this.rail, this.derivedSegments);
+
+  static const empty = ChapterPlan([], []);
+
+  final List<PlayerChapter> rail;
+  final List<MediaSkipSegment> derivedSegments;
+}
+
+/// Composes the sanitizer, synthetic ticks and chapter-derived skips the way
+/// the player screen uses them. Live streams and unknown durations get nothing.
+ChapterPlan buildChapterPlan({
+  required List<EngineChapter> raw,
+  required List<MediaSkipSegment> dbSegments,
+  required Duration duration,
+  required bool isLive,
+}) {
+  if (isLive || duration <= Duration.zero) return ChapterPlan.empty;
+  final real = sanitizeChapters(raw, duration);
+  final chapters = real.isNotEmpty ? real : syntheticChapters(dbSegments, duration);
+  if (chapters.isEmpty) return ChapterPlan.empty;
+  final derived = real.isEmpty
+      ? const <MediaSkipSegment>[]
+      : chapterSkipSegments(
+          real,
+          duration,
+          haveTypes: {for (final s in dbSegments) s.type.toLowerCase()},
+        );
+  return ChapterPlan(chaptersToRail(chapters), derived);
+}

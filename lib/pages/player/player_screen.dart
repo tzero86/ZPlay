@@ -27,6 +27,9 @@ import '../../services/debrid/models/debrid_error.dart';
 import '../../services/layout/form_factor.dart';
 import '../../services/stream/best_source_finder.dart';
 import '../../services/player/up_next_logic.dart';
+import '../../services/player/chapter_markers.dart';
+import '../../services/player/mpv_chapter_reader.dart';
+import '../../models/player/player_chapter.dart';
 import '../../services/playback/autoplay_settings.dart';
 import '../../widgets/player/player_up_next_card.dart';
 import '../../services/stream/stream_service.dart';
@@ -357,8 +360,55 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _setDuration(Duration dur) {
     if (mounted) {
+      final bool firstKnown = _duration <= Duration.zero && dur > Duration.zero;
       setState(() => _duration = dur);
       _updateDiscordRpc();
+      if (firstKnown) {
+        _loadMpvChapters();
+        _rebuildChapters();
+      }
+    }
+  }
+
+  /// Reads the container's chapters from mpv. Media3 has none (see the 3d
+  /// plan), so this is a no-op there. Any failure leaves the rail empty.
+  Future<void> _loadMpvChapters() async {
+    if (_engine != null) return;
+    final int epoch = _chapterEpoch;
+    final String? url = _activeStreamUrl;
+    try {
+      final dynamic platform = _player.platform;
+      final reader = MpvChapterReader(
+        (name) async => (await platform.getProperty(name)).toString(),
+      );
+      final raw = await reader.read();
+      if (!mounted || epoch != _chapterEpoch || url != _activeStreamUrl) return;
+      _rawChapters = raw;
+      _rebuildChapters();
+    } catch (e) {
+      debugPrint('[PlayerScreen] chapters unavailable: $e');
+    }
+  }
+
+  /// Recomputes the rail ticks and chapter-derived skips from the raw chapters,
+  /// the IntroDB segments and the duration. IntroDB always wins.
+  void _rebuildChapters() {
+    if (!mounted) return;
+    try {
+      final plan = buildChapterPlan(
+        raw: _rawChapters,
+        dbSegments: _dbSegments,
+        duration: _duration,
+        isLive: _currentSource.behaviorHints?['isLive'] == true,
+      );
+      final merged = [..._dbSegments, ...plan.derivedSegments]
+        ..sort((a, b) => (a.startMs ?? 0).compareTo(b.startMs ?? 0));
+      setState(() {
+        _railChapters = plan.rail;
+        _skipSegments = merged;
+      });
+    } catch (e) {
+      debugPrint('[PlayerScreen] chapter rebuild failed: $e');
     }
   }
 
@@ -964,6 +1014,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   // Skip Segments State (IntroDB)
   List<MediaSkipSegment> _skipSegments = [];
+  // IntroDB/service segments alone; _skipSegments is these plus chapter-derived.
+  List<MediaSkipSegment> _dbSegments = [];
+  List<EngineChapter> _rawChapters = [];
+  List<PlayerChapter> _railChapters = [];
+  int _chapterEpoch = 0;
   MediaSkipSegment? _activeSkipSegment;
   bool _showSkipButton = false;
   final Set<String> _dismissedSegmentKeys = {};
@@ -3566,6 +3621,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _showSkipButton = false;
       _activeSkipSegment = null;
       _skipSegments = [];
+      _dbSegments = [];
+      _rawChapters = [];
+      _railChapters = [];
+      _chapterEpoch++;
       _subtitleGroups = [];
       _currentSubtitlePath = null;
       _activeStreamUrl = null;
@@ -3603,8 +3662,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
       if (skipData != null && mounted) {
         setState(() {
+          _dbSegments = skipData.segments;
           _skipSegments = skipData.segments;
         });
+        _rebuildChapters();
       }
     } catch (e) {
       debugPrint('[PlayerScreen] Error loading skip segments: $e');
@@ -5067,7 +5128,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         return PlayerTransport(
                           key: _transportKey,
                           ticking: transportVisible,
-                          chapters: const [],
+                          chapters: _railChapters,
                           onScrubbingChanged: (s) {
                             // The bar also reports false when it is torn
                             // down mid-drag (a load replaces the dock), so
