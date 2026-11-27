@@ -66,13 +66,24 @@ class _PlayerSubStyleModalState extends State<PlayerSubStyleModal>
     _tabController = TabController(length: 5, vsync: this);
   }
 
+  bool _returned = false;
+
   void _close() {
+    _returned = true;
     widget.onClose();
     widget.returnFocus?.requestFocus();
   }
 
   @override
   void dispose() {
+    // Dismissed some other way (Back): the caller drops the modal, and focus
+    // still goes home once the frame is done.
+    final back = widget.returnFocus;
+    if (!_returned && back != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (back.context != null && back.canRequestFocus) back.requestFocus();
+      });
+    }
     _tabController.dispose();
     super.dispose();
   }

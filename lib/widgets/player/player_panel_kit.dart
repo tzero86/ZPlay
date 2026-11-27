@@ -22,6 +22,7 @@ class PanelRow extends StatelessWidget {
     this.value,
     this.icon,
     this.selected = false,
+    this.focusNode,
     required this.onTap,
   });
 
@@ -29,6 +30,9 @@ class PanelRow extends StatelessWidget {
   final String? value;
   final IconData? icon;
   final bool selected;
+
+  /// To send focus back to this row from code (a modal it opened closing).
+  final FocusNode? focusNode;
   final VoidCallback onTap;
 
   @override
@@ -41,6 +45,7 @@ class PanelRow extends StatelessWidget {
       label: value == null ? label : '$label, $value',
       onTap: onTap,
       child: FocusableInkWell(
+        focusNode: focusNode,
         borderRadius: ZplayRadius.mdAll,
         onTap: onTap,
         child: Container(
@@ -295,6 +300,13 @@ class PanelStepper extends StatelessWidget {
                 ),
               ),
               _StepButton(icon: Icons.add_rounded, onTap: onPlus),
+              // Touch and mouse reset; a remote resets with Enter, so this is
+              // not a focus stop.
+              if (onReset != null)
+                _StepButton(
+                  icon: Icons.restart_alt_rounded,
+                  onTap: onReset!,
+                ),
             ],
           ),
         ),

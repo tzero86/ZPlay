@@ -114,6 +114,31 @@ void main() {
     expect((minus, plus), (1, 2), reason: 'Up and Down never moved the value');
   });
 
+  testWidgets('PanelStepper shows a tappable reset only when it can reset', (
+    tester,
+  ) async {
+    var reset = 0;
+    await _pump(tester, [
+      PanelStepper(
+        label: 'A',
+        valueText: '1',
+        onMinus: () {},
+        onPlus: () {},
+        onReset: () => reset++,
+      ),
+      PanelStepper(label: 'B', valueText: '0', onMinus: () {}, onPlus: () {}),
+    ]);
+    expect(find.byIcon(Icons.restart_alt_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.restart_alt_rounded));
+    expect(reset, 1);
+    await enterRemoteMode(tester);
+    await _focusFirst(tester, find.text('A'));
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    await _key(tester, LogicalKeyboardKey.arrowUp);
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(reset, 2, reason: 'the reset button adds no focus stop');
+  });
+
   testWidgets('PanelToggle flips on Enter', (tester) async {
     final seen = <bool>[];
     await _pump(tester, [

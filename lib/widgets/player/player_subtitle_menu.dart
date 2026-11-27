@@ -33,6 +33,13 @@ class PlayerSubtitleMenu extends StatefulWidget {
   /// rows, no card or header of its own.
   final bool hosted;
 
+  /// Hosted only: opens the Style modal while the panel stays mounted under
+  /// it. Null falls back to closing the panel and calling [onOpenStyleBar].
+  final VoidCallback? onOpenStyleInPlace;
+
+  /// Hosted only: the Style row's node, so the modal can hand focus back to it.
+  final FocusNode? styleRowFocusNode;
+
   const PlayerSubtitleMenu({
     super.key,
     required this.groups,
@@ -54,6 +61,8 @@ class PlayerSubtitleMenu extends StatefulWidget {
     required this.onOpenTextSync,
     required this.onClose,
     this.hosted = false,
+    this.onOpenStyleInPlace,
+    this.styleRowFocusNode,
   });
 
   @override
@@ -68,6 +77,49 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
   List<SubtitleLanguageGroup> _dynamicGroups = [];
   bool _isLoadingSearch = false;
   String? _searchQuery;
+  SubtitleVariant? _lastVariant;
+  PlayerEmbeddedSubtitle? _lastEmbedded;
+  bool _noTracksNotice = false;
+
+  void _remember() {
+    if (widget.selectedVariant != null) {
+      _lastVariant = widget.selectedVariant;
+      _lastEmbedded = null;
+    }
+    final at = widget.selectedEmbeddedIndex;
+    if (at != null) {
+      for (final t in widget.embeddedSubtitles) {
+        if (t.index == at) {
+          _lastEmbedded = t;
+          _lastVariant = null;
+        }
+      }
+    }
+  }
+
+  /// Turns subtitles back on from the toggle: the track last used, else the
+  /// first one there is. False when there is nothing to turn on.
+  bool _turnOn() {
+    if (_lastVariant != null) {
+      widget.onSelectVariant(_lastVariant);
+      return true;
+    }
+    if (_lastEmbedded != null) {
+      widget.onSelectEmbedded(_lastEmbedded!);
+      return true;
+    }
+    for (final g in _dynamicGroups) {
+      if (g.variants.isNotEmpty) {
+        widget.onSelectVariant(g.variants.first);
+        return true;
+      }
+    }
+    if (widget.embeddedSubtitles.isNotEmpty) {
+      widget.onSelectEmbedded(widget.embeddedSubtitles.first);
+      return true;
+    }
+    return false;
+  }
 
   static String cleanMediaTitle(String raw) {
     var name = raw;
@@ -91,6 +143,7 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
   void initState() {
     super.initState();
     _dynamicGroups = List.from(widget.groups);
+    _remember();
     if (widget.selectedEmbeddedIndex != null) {
       _selectedLanguage = '__embedded__';
     } else if (widget.selectedVariant != null) {
@@ -120,6 +173,7 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
   @override
   void didUpdateWidget(PlayerSubtitleMenu oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _remember();
     if (widget.groups.isNotEmpty && widget.groups != oldWidget.groups) {
       setState(() {
         _dynamicGroups = _mergeGroups(_dynamicGroups, widget.groups);
@@ -494,20 +548,6 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
 
   static void _noop() {}
 
-  /// Scrolls a row into view when it takes focus, so a remote walking a long
-  /// list keeps the focused row on screen.
-  Widget _reveal(Widget row) => Focus(
-    canRequestFocus: false,
-    skipTraversal: true,
-    onFocusChange: (focused) {
-      final ctx = primaryFocus?.context;
-      if (focused && ctx != null && ctx.mounted) {
-        Scrollable.ensureVisible(ctx, alignment: 0.5);
-      }
-    },
-    child: row,
-  );
-
   Widget _buildHosted(
     bool isOff,
     List<SubtitleVariant> filteredVariants,
@@ -535,11 +575,29 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
           label: 'Subtitles',
           value: !isOff,
           onChanged: (_) {
-            if (isOff) return;
-            widget.onToggleOff();
-            widget.onClose();
+            if (!isOff) {
+              widget.onToggleOff();
+              widget.onClose();
+            } else if (_turnOn()) {
+              widget.onClose();
+            } else {
+              setState(() => _noTracksNotice = true);
+            }
           },
         ),
+        if (_noTracksNotice && isOff)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: ZplaySpacing.s12,
+              vertical: ZplaySpacing.s4,
+            ),
+            child: Text(
+              'No subtitles available.',
+              style: ZplayType.bodySmall
+                  .copyWith(size: 12.5)
+                  .toStyle(color: PlayerTheme.inkMuted),
+            ),
+          ),
         const PanelCaption('TOOLS'),
         if (!embeddedSelected)
           PanelRow(
@@ -553,7 +611,10 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
         PanelRow(
           icon: Icons.tune_rounded,
           label: 'Subtitle appearance',
-          onTap: () => _closeThen(widget.onOpenStyleBar),
+          focusNode: widget.styleRowFocusNode,
+          onTap: () => widget.onOpenStyleInPlace != null
+              ? widget.onOpenStyleInPlace!()
+              : _closeThen(widget.onOpenStyleBar),
         ),
         if (!embeddedSelected)
           PanelRow(
@@ -594,8 +655,7 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
         const PanelCaption('SUBTITLES'),
         if (_selectedLanguage == '__embedded__')
           for (final track in widget.embeddedSubtitles)
-            _reveal(
-              PanelRow(
+            PanelRow(
                 label: track.title,
                 value: [
                   if (track.language != null && track.language!.isNotEmpty)
@@ -610,8 +670,7 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
                   widget.onSelectEmbedded(track);
                   widget.onClose();
                 },
-              ),
-            )
+              )
         else if (_isLoadingSearch && filteredVariants.isEmpty)
           Padding(
             padding: const EdgeInsets.all(ZplaySpacing.s16),
@@ -653,8 +712,7 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
               onTap: _noop,
             ),
           for (final variant in filteredVariants)
-            _reveal(
-              PanelRow(
+            PanelRow(
                 label: variant.title,
                 value: [
                   variant.providerName.toUpperCase(),
@@ -671,7 +729,6 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
                   widget.onClose();
                 },
               ),
-            ),
         ],
       ],
     );

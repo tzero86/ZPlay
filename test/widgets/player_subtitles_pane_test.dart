@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zplay/models/subtitle/subtitle_model.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
+import 'package:zplay/widgets/player/player_panel_kit.dart';
 import 'package:zplay/widgets/player/player_sub_style_modal.dart';
 import 'package:zplay/widgets/player/player_subtitle_menu.dart';
 
@@ -237,6 +238,151 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('No subtitles available.'), findsOneWidget);
     expect(find.text('Refresh online subtitles'), findsOneWidget);
+  });
+
+  PlayerSubtitleMenu custom(
+    _Calls c, {
+    required bool enabled,
+    List<SubtitleLanguageGroup>? groups,
+    SubtitleVariant? selected,
+    VoidCallback? inPlace,
+    FocusNode? styleNode,
+  }) => PlayerSubtitleMenu(
+    groups: groups ?? _groups(),
+    selectedVariant: selected,
+    isSubtitleEnabled: enabled,
+    movieTitle: 'A title',
+    delaySec: 0,
+    onSelectVariant: c.selected.add,
+    onSelectEmbedded: c.embedded.add,
+    onToggleOff: () => c.off++,
+    onOpenSyncBar: () => c.sync++,
+    onOpenStyleBar: () => c.style++,
+    onOpenTextSync: () => c.speech++,
+    onClose: () => c.closed++,
+    onOpenStyleInPlace: inPlace,
+    styleRowFocusNode: styleNode,
+    hosted: true,
+  );
+
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  testWidgets('toggling on re-selects the last used track', (tester) async {
+    final c = _Calls();
+    final last = _v('Variant 1');
+    final on = ValueNotifier(true);
+    addTearDown(on.dispose);
+    await _mount(
+      tester,
+      ValueListenableBuilder<bool>(
+        valueListenable: on,
+        builder: (_, v, _) =>
+            custom(c, enabled: v, selected: v ? last : null),
+      ),
+    );
+    await settle(tester);
+    on.value = false;
+    await tester.pump();
+    await tester.tap(find.byType(PanelToggle));
+    await tester.pump();
+    expect(c.selected.single?.title, 'Variant 1');
+    expect(c.closed, 1);
+  });
+
+  testWidgets('toggling on with no history picks the first available track', (
+    tester,
+  ) async {
+    final c = _Calls();
+    await _mount(tester, custom(c, enabled: false));
+    await settle(tester);
+    await tester.tap(find.byType(PanelToggle));
+    await tester.pump();
+    expect(c.selected.single?.title, 'Variant 0');
+  });
+
+  testWidgets('toggling on with nothing available stays off and says so', (
+    tester,
+  ) async {
+    final c = _Calls();
+    await _mount(tester, custom(c, enabled: false, groups: const []));
+    await settle(tester);
+    await tester.tap(find.byType(PanelToggle));
+    await tester.pump();
+    expect(c.selected, isEmpty);
+    expect(c.embedded, isEmpty);
+    expect(c.closed, 0);
+    expect(find.text('No subtitles available.'), findsWidgets);
+  });
+
+  testWidgets('the Style row opens in place without closing the panel', (
+    tester,
+  ) async {
+    final c = _Calls();
+    var inPlace = 0;
+    await _mount(tester, custom(c, enabled: true, inPlace: () => inPlace++));
+    await settle(tester);
+    await tester.tap(find.text('Subtitle appearance'));
+    await tester.pump();
+    expect(inPlace, 1);
+    expect(c.closed, 0);
+    expect(c.style, 0);
+    await tester.tap(find.text('Subtitle sync'));
+    await tester.pump();
+    expect(c.closed, 1, reason: 'Sync still closes the panel');
+    expect(c.sync, 1);
+  });
+
+  testWidgets('style modal returns focus to the Style row when dropped by Back', (
+    tester,
+  ) async {
+    final onError = FlutterError.onError;
+    FlutterError.onError = (d) {
+      if (!d.exceptionAsString().contains('overflowed')) onError?.call(d);
+    };
+    addTearDown(() => FlutterError.onError = onError);
+    final row = FocusNode();
+    addTearDown(row.dispose);
+    final showModal = ValueNotifier(false);
+    addTearDown(showModal.dispose);
+    final c = _Calls();
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      dpadHost(
+        Scaffold(
+          body: Stack(
+            children: [
+              SizedBox(
+                width: 400,
+                child: custom(c, enabled: true, styleNode: row),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: showModal,
+                builder: (_, on, _) => on
+                    ? PlayerSubStyleModal(onClose: () {}, returnFocus: row)
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await enterRemoteMode(tester);
+    await settle(tester);
+    expect(row.hasFocus, isFalse);
+    showModal.value = true;
+    await tester.pump();
+    showModal.value = false;
+    await tester.pump();
+    await tester.pump();
+    expect(row.hasFocus, isTrue);
   });
 
   testWidgets('style modal restores focus to returnFocus on close', (

@@ -84,7 +84,7 @@ class _PanelSlideState extends State<PanelSlide> {
         clipBehavior: Clip.hardEdge,
         children: [
           for (final p in previous)
-            Positioned(top: 0, left: 0, right: 0, child: p),
+            Positioned.fill(child: p),
           ?current,
         ],
       ),

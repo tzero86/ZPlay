@@ -26,8 +26,9 @@ const _all = {
 };
 
 class _Rig {
-  _Rig({this.tabs = _all, this.rows = 3});
+  _Rig({this.tabs = _all, this.rows = 3, this.listPane = false});
 
+  final bool listPane;
   final Set<PlayerPanelTab> tabs;
   final int rows;
   final controller = PlayerPanelController();
@@ -40,8 +41,14 @@ class _Rig {
     opener.dispose();
   }
 
-  Widget pane(BuildContext context, PlayerPanelTab tab) =>
-      SingleChildScrollView(
+  Widget pane(BuildContext context, PlayerPanelTab tab) => listPane
+      ? ListView(
+          children: [
+            for (var i = 0; i < rows; i++)
+              PanelRow(label: '${tab.name}-row-$i', onTap: () {}),
+          ],
+        )
+      : SingleChildScrollView(
         child: Column(
           children: [
             for (var i = 0; i < rows; i++)
@@ -360,6 +367,25 @@ void main() {
       },
     );
   }
+
+  testWidgets('a ListView pane switches tabs mid-animation without an exception', (
+    tester,
+  ) async {
+    final rig = _Rig(listPane: true, rows: 20);
+    addTearDown(rig.dispose);
+    await _pump(tester, rig);
+    await _open(tester, rig, PlayerPanelTab.speed);
+    rig.controller.select(PlayerPanelTab.audio);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('speed-row-0'), findsOneWidget, reason: 'still leaving');
+    expect(find.text('audio-row-0'), findsOneWidget);
+    rig.controller.select(PlayerPanelTab.subtitles);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
   test('panelWidthFor follows the side menu rule', () {
     expect(panelWidthFor(const Size(960, 540)), closeTo(393.6, 0.01));
