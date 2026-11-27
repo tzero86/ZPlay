@@ -420,6 +420,40 @@ void main() {
     );
   }
 
+  for (final c in const [
+    (Size(1920, 1080), 1.0),
+    (Size(360, 640), 1.0),
+    (Size(360, 640), 2.0),
+    (Size(1280, 720), 2.0),
+  ]) {
+    testWidgets(
+      'every tab fits the panel and Right reaches the last (${c.$1.width.toInt()} text ${c.$2})',
+      (tester) async {
+        final rig = _Rig();
+        addTearDown(rig.dispose);
+        await _pump(tester, rig, size: c.$1, textScale: c.$2);
+        await _open(tester, rig, PlayerPanelTab.speed);
+        final panel = tester.getRect(find.byKey(const ValueKey('player-panel')));
+        for (final t in PlayerPanelTab.values) {
+          final r = tester.getRect(_tab(t));
+          expect(panel.contains(r.topLeft) && panel.contains(r.bottomRight),
+              isTrue, reason: '${t.name} $r outside $panel');
+          expect(r.height, greaterThanOrEqualTo(44));
+          expect(r.width, greaterThanOrEqualTo(44));
+        }
+        for (var i = 0; i < PlayerPanelTab.values.length - 1; i++) {
+          await _key(tester, LogicalKeyboardKey.arrowRight);
+        }
+        expect(tester.takeException(), isNull);
+        expect(FocusManager.instance.primaryFocus,
+            _tabNode(tester, PlayerPanelTab.values.last));
+        final r = tester.getRect(_tab(PlayerPanelTab.values.last));
+        expect(panel.contains(r.topLeft) && panel.contains(r.bottomRight),
+            isTrue);
+      },
+    );
+  }
+
   testWidgets('a pointer-style select while the ring is in a pane row ends on the new tab', (
     tester,
   ) async {

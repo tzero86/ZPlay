@@ -417,15 +417,18 @@ class _PlayerPanelState extends State<PlayerPanel> {
             ],
           ),
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: ZplaySpacing.s8,
             vertical: ZplaySpacing.s4,
           ),
           child: Row(
             children: [
-              for (final t in visible) _tabChip(context, t, selected: t == tab),
+              for (final t in visible)
+                if (t == tab)
+                  Flexible(child: _tabChip(context, t, selected: true))
+                else
+                  _tabChip(context, t, selected: false),
             ],
           ),
         ),
@@ -471,9 +474,14 @@ class _PlayerPanelState extends State<PlayerPanel> {
           selected: selected,
           excludeSemantics: true,
           label: t.label(context),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s12),
+          child: Tooltip(
+            message: selected ? '' : t.label(context),
+            excludeFromSemantics: true,
+            child: Container(
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            padding: EdgeInsets.symmetric(
+              horizontal: selected ? ZplaySpacing.s12 : ZplaySpacing.s8,
+            ),
             decoration: BoxDecoration(
               color: selected ? PlayerTheme.raised : Colors.transparent,
               borderRadius: ZplayRadius.fullAll,
@@ -483,16 +491,19 @@ class _PlayerPanelState extends State<PlayerPanel> {
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
                   t.icon,
                   size: 18,
                   color: selected ? PlayerTheme.ink : PlayerTheme.inkMuted,
                 ),
+                if (selected) ...[
                 const SizedBox(width: ZplaySpacing.s8),
-                Text(
+                Flexible(child: Text(
                   t.label(context),
                   maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: ZplayType.label
                       .copyWith(
                         weight: selected ? FontWeight.w600 : FontWeight.w500,
@@ -502,9 +513,11 @@ class _PlayerPanelState extends State<PlayerPanel> {
                             ? PlayerTheme.ink
                             : PlayerTheme.inkMuted,
                       ),
-                ),
+                )),
+                ],
               ],
             ),
+          ),
           ),
         ),
       ),
