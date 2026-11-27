@@ -34,7 +34,45 @@ abstract final class HeroArtQuality {
   /// (or a square) cropped into it is both upscaled and cut to a sliver.
   static const double minAspect = 1.3;
 
+  /// How long the mid-size stand-in may take to answer before it is given up.
+  static const Duration previewTimeout = Duration(seconds: 8);
+
+  /// How long one candidate's probe/download may take in total.
+  static const Duration fullTimeout = Duration(seconds: 12);
+
   static final Map<String, Future<ui.Size?>> _sizes = {};
+
+  /// Runs [run] but answers null once [limit] has passed, so a download that
+  /// connects and then stalls cannot hold the hero's chain forever. The timer
+  /// is registered in [timers] so its owner can cancel it on dispose (a pending
+  /// timer outliving the widget is a leak and fails widget tests).
+  static Future<ui.Size?> bounded(
+    String url,
+    Future<ui.Size?> Function() run,
+    Duration limit,
+    Set<Timer> timers,
+  ) {
+    final done = Completer<ui.Size?>();
+    late final Timer timer;
+    timer = Timer(limit, () {
+      timers.remove(timer);
+      if (!done.isCompleted) done.complete(null);
+    });
+    timers.add(timer);
+    void finish(ui.Size? size) {
+      timer.cancel();
+      timers.remove(timer);
+      if (!done.isCompleted) done.complete(size);
+    }
+
+    run().then(finish, onError: (Object _) => finish(null));
+    // A probe that came back empty (timed out or failed) must not pin its hung
+    // future in the memo: the next attempt starts fresh.
+    done.future.then((size) {
+      if (size == null) _sizes.remove(url);
+    });
+    return done.future;
+  }
 
   /// Whether a still of [size] is sharp enough for the hero band.
   static bool isSharp(ui.Size? size) {

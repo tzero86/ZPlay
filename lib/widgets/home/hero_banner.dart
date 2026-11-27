@@ -162,6 +162,12 @@ class HeroArtwork extends StatefulWidget {
   /// for the band, so the carousel drops it rather than show it soft.
   final VoidCallback? onRejected;
 
+  /// Called once when the chain is exhausted and nothing was measured too
+  /// small: every candidate failed to load, or hung past its time budget. The
+  /// slide has no usable art at all, so the carousel drops it (or, if it is the
+  /// only slide, shows a fallback instead of a black band).
+  final VoidCallback? onUnavailable;
+
   /// Reads a candidate's real pixel size before it may paint. Defaults to
   /// [HeroArtQuality.probe] over [cacheManager]; tests script it.
   final HeroArtProbe probe;
@@ -171,6 +177,7 @@ class HeroArtwork extends StatefulWidget {
     required this.candidates,
     this.onActiveUrlChanged,
     this.onRejected,
+    this.onUnavailable,
     BaseCacheManager? cacheManager,
     HeroArtProbe? probe,
   }) : cacheManager = cacheManager ?? AppImageCache.manager,
@@ -202,6 +209,23 @@ class _HeroArtworkState extends State<HeroArtwork> {
   /// Candidates that loaded but measured below [HeroArtQuality]'s bar.
   final Set<String> _tooSmall = {};
   bool _rejectionReported = false;
+  bool _unavailableReported = false;
+
+  /// Time budgets of the probes in flight, cancelled on dispose.
+  final Set<Timer> _timers = {};
+
+  /// Candidates whose full-size probe timed out while their mid-size twin was
+  /// already on screen: the band keeps the twin rather than going blank.
+  final Set<String> _stalled = {};
+
+  @override
+  void dispose() {
+    for (final t in _timers.toList()) {
+      t.cancel();
+    }
+    _timers.clear();
+    super.dispose();
+  }
 
   /// The last value reported through [HeroArtwork.onActiveUrlChanged], so the
   /// callback is a change report rather than one call per rebuild.
@@ -269,7 +293,12 @@ class _HeroArtworkState extends State<HeroArtwork> {
 
   void _probePreview(String url) {
     if (_previewSharp.contains(url) || !_previewProbing.add(url)) return;
-    widget.probe(url).then(
+    HeroArtQuality.bounded(
+      url,
+      () => widget.probe(url),
+      HeroArtQuality.previewTimeout,
+      _timers,
+    ).then(
       (size) {
         if (!mounted || !HeroArtQuality.isSharp(size)) return;
         setState(() => _previewSharp.add(url));
@@ -298,12 +327,25 @@ class _HeroArtworkState extends State<HeroArtwork> {
   /// Reads [url]'s real size and either clears it to paint or fails it.
   void _probe(String url) {
     if (!_probing.add(url)) return;
-    widget
-        .probe(url)
+    HeroArtQuality.bounded(
+          url,
+          () => widget.probe(url),
+          HeroArtQuality.fullTimeout,
+          _timers,
+        )
         .then(
           (size) {
             _probing.remove(url);
             if (!mounted) return;
+            if (size == null) {
+              // Timed out or failed. A mid-size twin that is already painting
+              // stays on screen; otherwise the chain moves on.
+              final preview = ArtQuality.heroPreview(url);
+              if (preview != null && _previewSharp.contains(preview)) {
+                setState(() => _stalled.add(url));
+                return;
+              }
+            }
             if (HeroArtQuality.isSharp(size)) {
               setState(() => _sharp.add(url));
               _report();
@@ -332,6 +374,12 @@ class _HeroArtworkState extends State<HeroArtwork> {
       if (active == null && _tooSmall.isNotEmpty && !_rejectionReported) {
         _rejectionReported = true;
         widget.onRejected?.call();
+      } else if (active == null &&
+          _tooSmall.isEmpty &&
+          widget.candidates.isNotEmpty &&
+          !_unavailableReported) {
+        _unavailableReported = true;
+        widget.onUnavailable?.call();
       }
       if (active != null && !_sharp.contains(active)) return;
       if (_hasReported && active == _lastReported) return;
@@ -359,6 +407,7 @@ class _HeroArtworkState extends State<HeroArtwork> {
       // Not measured yet. Nothing unmeasured paints - a soft still flashing in
       // and being replaced is the defect this gate exists to stop - but a
       // stand-in that itself passed the gate may.
+      if (_stalled.contains(active) && stand != null) return stand;
       _probe(active);
       if (preview != null) _probePreview(preview);
       return stand ?? const SizedBox.shrink();
@@ -368,6 +417,9 @@ class _HeroArtworkState extends State<HeroArtwork> {
     return _paint(active, placeholder: stand);
   }
 }
+
+/// What [_HeroBannerState._qualifies] learned about a slide's art.
+enum _ArtVerdict { sharp, tooSmall, unreachable }
 
 class HeroBanner extends StatefulWidget {
   final List<Movie> movies;
@@ -555,18 +607,61 @@ class _HeroBannerState extends State<HeroBanner> {
       final verdicts = await Future.wait(batch.map(_qualifies));
       if (!mounted || generation != _qualifyGeneration) return;
       for (var i = 0; i < batch.length; i++) {
-        if (verdicts[i]) {
-          accepted++;
-        } else {
-          _reject(batch[i].id);
+        switch (verdicts[i]) {
+          case _ArtVerdict.sharp:
+            accepted++;
+          case _ArtVerdict.tooSmall:
+            _reject(batch[i].id);
+          case _ArtVerdict.unreachable:
+            _dropUnreachable(batch[i].id);
         }
       }
     }
   }
 
+  /// Slides whose art could not be fetched in time: dropped while another slide
+  /// remains, and re-qualified after [_retryDelay].
+  final Set<String> _unreachable = {};
+
+  /// Slides on screen with no usable art and no other slide to hand over to:
+  /// they show the poster-on-surface fallback instead of a black band.
+  final Set<String> _artFailed = {};
+  final Set<Timer> _timers = {};
+  Timer? _retryTimer;
+
+  static const Duration _retryDelay = Duration(seconds: 60);
+
+  /// A slide whose art failed or hung. Dropped when another slide remains;
+  /// the only slide stays with a fallback. Either way it is retried later.
+  void _dropUnreachable(String movieId) {
+    if (!mounted || _rejected.contains(movieId)) return;
+    _unreachable.add(movieId);
+    if (_slides.length > 1) {
+      _reject(movieId);
+    } else if (_artFailed.add(movieId)) {
+      setState(() {});
+    }
+    _retryTimer ??= Timer(_retryDelay, _retryUnreachable);
+  }
+
+  void _retryUnreachable() {
+    _retryTimer = null;
+    if (!mounted || _unreachable.isEmpty) return;
+    final back = _unreachable.toList();
+    _unreachable.clear();
+    _rejected.removeAll(back);
+    final retryStage = _artFailed.isNotEmpty;
+    setState(() {
+      _setSlides(_resolved);
+      if (retryStage) _stageEpoch++;
+    });
+    _syncStage();
+    unawaited(_qualify(_resolved));
+  }
+
   /// False only when [movie] has artwork and every piece of it measured too
   /// small for the band.
-  Future<bool> _qualifies(Movie movie) async {
+  Future<_ArtVerdict> _qualifies(Movie movie) async {
     final candidates = heroWideArtworkCandidates(
       _detailsCache[movie.id]?.background,
       movie.backdrop,
@@ -574,25 +669,36 @@ class _HeroBannerState extends State<HeroBanner> {
     );
     var tooSmall = false;
     for (final url in candidates) {
+      var previewHung = false;
       // The mid-size twin is enough to qualify: it is what the slide paints
       // first, and measuring it costs a fifth of the bytes. The full still is
       // fetched when the slide is next up (see [_warmNext]), not for all six
       // slides at start-up, where it queued ahead of the rails' posters.
       final preview = ArtQuality.heroPreview(url);
       if (preview != null) {
-        try {
-          if (HeroArtQuality.isSharp(await HeroArtQuality.probe(preview))) {
-            return true;
-          }
-        } catch (_) {}
+        final size = await HeroArtQuality.bounded(
+          preview,
+          () => HeroArtQuality.probe(preview),
+          HeroArtQuality.previewTimeout,
+          _timers,
+        );
+        if (HeroArtQuality.isSharp(size)) return _ArtVerdict.sharp;
+        previewHung = size == null;
       }
-      try {
-        final size = await HeroArtQuality.probe(url);
-        if (HeroArtQuality.isSharp(size)) return true;
-        if (size != null) tooSmall = true;
-      } catch (_) {}
+      // About 12 s in all per candidate: a hung twin leaves the full still 4 s.
+      final size = await HeroArtQuality.bounded(
+        url,
+        () => HeroArtQuality.probe(url),
+        previewHung
+            ? HeroArtQuality.fullTimeout - HeroArtQuality.previewTimeout
+            : HeroArtQuality.fullTimeout,
+        _timers,
+      );
+      if (HeroArtQuality.isSharp(size)) return _ArtVerdict.sharp;
+      if (size != null) tooSmall = true;
     }
-    return !tooSmall;
+    if (tooSmall) return _ArtVerdict.tooSmall;
+    return candidates.isEmpty ? _ArtVerdict.sharp : _ArtVerdict.unreachable;
   }
 
   /// The exact list [_slides] was resolved from, so an unchanged rebuild does
@@ -759,6 +865,7 @@ class _HeroBannerState extends State<HeroBanner> {
   void _onArtworkChanged(String movieId, String? url) {
     if (!mounted) return;
     _artworkByMovie[movieId] = url;
+    if (url != null && _artFailed.remove(movieId)) setState(() {});
     if (_index < _slides.length && _slides[_index].id == movieId) {
       _reportBackdrop();
     }
@@ -828,6 +935,8 @@ class _HeroBannerState extends State<HeroBanner> {
       // `_totalSlideCount` counts `_slides` and a stale empty list renders an
       // empty band.
       _rejected.clear();
+      _unreachable.clear();
+      _artFailed.clear();
       _qualifyGeneration++;
       _keepFocusAcrossChange();
       _setSlides(List<Movie>.of(widget.movies));
@@ -857,6 +966,10 @@ class _HeroBannerState extends State<HeroBanner> {
     AppThemeService.currentPalette.removeListener(_onSettingsChanged);
     FocusManager.instance.removeListener(_onFocusChanged);
     _timer?.cancel();
+    _retryTimer?.cancel();
+    for (final t in _timers.toList()) {
+      t.cancel();
+    }
     _hoveredSlideId.dispose();
     _stagedId.dispose();
     _playFocus.dispose();
@@ -1022,7 +1135,7 @@ class _HeroBannerState extends State<HeroBanner> {
         baseUrl: movie.addonBaseUrl,
         type: movie.type,
         imdbId: movie.id,
-      );
+      ).timeout(_detailTimeout);
       if (mounted) {
         setState(() => _detailsCache[movie.id] = detail);
         // A detail landing upgrades `movie.backdrop` to `detail.background`, so
@@ -1034,9 +1147,13 @@ class _HeroBannerState extends State<HeroBanner> {
         }
       }
     } catch (_) {
-      // Not critical — falls back to basic Movie data / title text.
+      // Not critical — falls back to basic Movie data / title text. Forgotten
+      // so the next time the slide comes up the lookup is tried again.
+      if (_detailsCache[movie.id] == null) _detailsCache.remove(movie.id);
     }
   }
+
+  static const Duration _detailTimeout = Duration(seconds: 12);
 
   /// Vertical space below the hero that the first content rail needs in order to
   /// read as a rail rather than as a suggestion to scroll.
@@ -1266,6 +1383,8 @@ class _HeroBannerState extends State<HeroBanner> {
                   // again.
                   onArtworkChanged: (url) => _onArtworkChanged(movie.id, url),
                   onArtworkRejected: () => _reject(movie.id),
+                  onArtworkUnavailable: () => _dropUnreachable(movie.id),
+                  artworkFailed: _artFailed.contains(movie.id),
                 ),
               ),
             ),
@@ -1547,6 +1666,13 @@ class HeroSlide extends StatefulWidget {
   /// The slide's artwork exists but none of it is sharp enough for the band.
   final VoidCallback? onArtworkRejected;
 
+  /// The slide's art failed to load or hung; see [HeroArtwork.onUnavailable].
+  final VoidCallback? onArtworkUnavailable;
+
+  /// No usable art and no other slide to hand over to: draw a surface gradient
+  /// and the poster card instead of a black band.
+  final bool artworkFailed;
+
   /// Whether the hero's action row should stand down because focus is elsewhere
   /// on the page.
   ///
@@ -1588,6 +1714,8 @@ class HeroSlide extends StatefulWidget {
     this.hovered = false,
     this.onArtworkChanged,
     this.onArtworkRejected,
+    this.onArtworkUnavailable,
+    this.artworkFailed = false,
     this.playFocusNode,
     this.spotlight = false,
   });
@@ -1824,6 +1952,7 @@ class _HeroSlideState extends State<HeroSlide>
     // preview or collapsed after a failed load, so the column gets it back.
     final centred =
         widget.spotlight &&
+        !widget.artworkFailed &&
         !isCompact &&
         (formFactor == FormFactor.medium || formFactor == FormFactor.expanded);
     final morph = ZplayMotion.of(context, ZplayMotion.heroMorph);
@@ -1859,7 +1988,17 @@ class _HeroSlideState extends State<HeroSlide>
       clipBehavior: Clip.none,
       children: [
         // ── Background ──
-        ColoredBox(color: tokens.bg),
+        widget.artworkFailed
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [tokens.surface, tokens.bg],
+                  ),
+                ),
+              )
+            : ColoredBox(color: tokens.bg),
         if (artwork.isNotEmpty)
           Positioned(
             left: 0,
@@ -1875,6 +2014,7 @@ class _HeroSlideState extends State<HeroSlide>
                   candidates: artwork,
                   onActiveUrlChanged: widget.onArtworkChanged,
                   onRejected: widget.onArtworkRejected,
+                  onUnavailable: widget.onArtworkUnavailable,
                 ),
                 builder: (context, child) => Transform.scale(
                   // 1.0 -> 1.06 across the slide's lifetime. The `ClipRect`
