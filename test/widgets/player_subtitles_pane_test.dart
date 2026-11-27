@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zplay/models/subtitle/subtitle_model.dart';
 import 'package:zplay/services/subtitles/subtitle_parser.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
+import 'package:zplay/widgets/player/player_panel_controller.dart';
 import 'package:zplay/widgets/player/player_panel_kit.dart';
 import 'package:zplay/widgets/player/player_sub_style_modal.dart';
 import 'package:zplay/widgets/player/player_subtitle_menu.dart';
@@ -55,7 +56,9 @@ PlayerSubtitleMenu _menu(
   List<SubCue> cues = const [],
   ValueListenable<Duration>? position,
   ValueChanged<double>? onDelay,
+  PlayerPanelController? panelController,
 }) => PlayerSubtitleMenu(
+  panelController: panelController,
   cues: cues,
   positionListenable: position,
   onDelayChanged: onDelay,
@@ -459,7 +462,7 @@ void main() {
     ];
     final pos = ValueNotifier(const Duration(seconds: 9));
 
-    PlayerSubtitleMenu menu(_Calls c, {List<SubCue>? cs, int? embeddedIndex, ValueChanged<double>? onDelay}) =>
+    PlayerSubtitleMenu menu(_Calls c, {List<SubCue>? cs, int? embeddedIndex, ValueChanged<double>? onDelay, PlayerPanelController? pc}) =>
         _menu(
           c,
           embedded: _embedded,
@@ -468,6 +471,7 @@ void main() {
           cues: cs ?? cues,
           position: pos,
           onDelay: onDelay ?? (_) {},
+          panelController: pc,
         );
 
     testWidgets('Sync to a line row appears under Subtitle sync for an external subtitle with cues', (tester) async {
@@ -504,6 +508,51 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Subtitle sync'), findsOneWidget);
       expect(_focusedText(), contains('Sync to a line'));
+    });
+
+    testWidgets('system Back leaves the sub-view first and keeps the panel open', (tester) async {
+      final pc = PlayerPanelController();
+      var closed = 0;
+      await _mount(
+        tester,
+        PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (_, _) {
+            if (!pc.handleBack()) closed++;
+          },
+          child: menu(_Calls(), pc: pc),
+        ),
+      );
+      await tester.tap(find.text('Sync to a line'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Line 2'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(closed, 0);
+      expect(find.text('Subtitle sync'), findsOneWidget);
+      expect(_focusedText(), contains('Sync to a line'));
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(closed, 1);
+    });
+
+    testWidgets('the sub-view resets when the cues become empty', (tester) async {
+      var cs = cues;
+      late StateSetter set;
+      await _mount(
+        tester,
+        StatefulBuilder(builder: (context, s) {
+          set = s;
+          return menu(_Calls(), cs: cs);
+        }),
+      );
+      await tester.tap(find.text('Sync to a line'));
+      await tester.pump(const Duration(milliseconds: 100));
+      set(() => cs = const []);
+      await tester.pump();
+      set(() => cs = cues);
+      await tester.pump();
+      expect(find.text('Subtitle sync'), findsOneWidget);
     });
 
     testWidgets('existing Sync, Style and Speech sync rows still call their callbacks', (tester) async {

@@ -14,11 +14,13 @@ List<SubCue> _cues(int n, {double step = 4}) => [
 ];
 
 class _Host {
-  _Host(this.cues, {Duration pos = Duration.zero, this.delay = 0})
-    : position = ValueNotifier(pos);
+  _Host(this.cues, {Duration pos = Duration.zero, double delay = 0})
+    : position = ValueNotifier(pos),
+      delayN = ValueNotifier(delay);
   List<SubCue> cues;
   final ValueNotifier<Duration> position;
-  double delay;
+  final ValueNotifier<double> delayN;
+  double get delay => delayN.value;
   final changes = <double>[];
   var backs = 0;
   late StateSetter set;
@@ -29,10 +31,10 @@ class _Host {
       return SubtitleCueSyncPanel(
         cues: cues,
         position: position,
-        delaySec: delay,
+        delay: delayN,
         onDelayChanged: (v) {
           changes.add(v);
-          setState(() => delay = v);
+          delayN.value = v;
         },
         onBack: () => backs++,
       );
@@ -134,7 +136,7 @@ void main() {
     final h = _Host(_cues(50), pos: const Duration(seconds: 20));
     await _mount(t, h);
     // Line 3 starts at 12 s: picking it sets the delay to 8.0 from 0.
-    expect(find.text('+8.0s'), findsOneWidget);
+    expect(find.text('+8.0'), findsOneWidget);
   });
 
   testWidgets('search filters rows and shows the no-match text', (t) async {
@@ -169,6 +171,48 @@ void main() {
     expect(find.text('Offset 0.1'), findsOneWidget);
   });
 
+  testWidgets('two plus nudges with no host setState give 0.2', (t) async {
+    final h = _Host(_cues(5));
+    await _mount(t, h);
+    await t.tap(find.byIcon(Icons.add_rounded));
+    await t.pump();
+    await t.tap(find.byIcon(Icons.add_rounded));
+    await t.pump();
+    expect(h.changes, [0.1, 0.2]);
+    expect(find.text('Offset 0.2'), findsOneWidget);
+  });
+
+  testWidgets('chips follow the position about once a second', (t) async {
+    final h = _Host(_cues(50), pos: const Duration(seconds: 20));
+    await _mount(t, h);
+    expect(find.text('+8.0'), findsOneWidget);
+    h.position.value = const Duration(milliseconds: 20400);
+    await t.pump();
+    expect(find.text('+8.0'), findsOneWidget);
+    h.position.value = const Duration(seconds: 22);
+    await t.pump();
+    expect(find.text('+10.0'), findsOneWidget);
+  });
+
+  testWidgets('Undo puts focus on the nudge button and a nudge clears the undo', (t) async {
+    final h = _Host(_cues(50), pos: const Duration(seconds: 20));
+    await _mount(t, h);
+    await t.tap(find.text('Line 3'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Undo'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(h.delay, 0);
+    final f = FocusManager.instance.primaryFocus!.context!;
+    expect(find.descendant(of: find.byWidget(f.widget), matching: find.byIcon(Icons.remove_rounded)), findsOneWidget);
+    await t.tap(find.text('Line 3'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byIcon(Icons.add_rounded));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Undo'), findsNothing);
+  });
+
   testWidgets('a far pick shows the confirmation with Undo and Undo restores the previous delay', (t) async {
     final h = _Host(_cues(50), pos: const Duration(seconds: 700), delay: 1.5);
     await _mount(t, h);
@@ -194,7 +238,7 @@ void main() {
         for (var i = 0; i < 50; i++)
           SubCue(start: i * 4.0 + 8, end: i * 4.0 + 11, text: 'New $i'),
       ];
-      h.delay = 0;
+      h.delayN.value = 0;
     });
     await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(milliseconds: 300));

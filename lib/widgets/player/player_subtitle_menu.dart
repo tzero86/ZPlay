@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../services/theme/app_theme_service.dart';
 import '../../services/theme/design_tokens.dart';
 import 'player_glass.dart';
+import 'player_panel_controller.dart';
 import 'player_panel_kit.dart';
 import 'subtitle_cue_sync_panel.dart';
 
@@ -50,6 +51,13 @@ class PlayerSubtitleMenu extends StatefulWidget {
   /// Applies a new subtitle delay in seconds (live), from the cue panel.
   final ValueChanged<double>? onDelayChanged;
 
+  /// The live delay, so the cue panel follows changes the pane's own
+  /// [delaySec] would only show on the next rebuild. Null uses [delaySec].
+  final ValueListenable<double>? delayListenable;
+
+  /// Lets Back leave the cue sub-view before the panel closes.
+  final PlayerPanelController? panelController;
+
   const PlayerSubtitleMenu({
     super.key,
     required this.groups,
@@ -75,6 +83,8 @@ class PlayerSubtitleMenu extends StatefulWidget {
     this.cues = const [],
     this.positionListenable,
     this.onDelayChanged,
+    this.delayListenable,
+    this.panelController,
   });
 
   @override
@@ -99,8 +109,30 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
       widget.positionListenable != null &&
       widget.onDelayChanged != null;
 
+  late final ValueNotifier<double> _fallbackDelay = ValueNotifier(widget.delaySec);
+
+  void _enterSyncView() {
+    setState(() => _syncView = true);
+    widget.panelController?.backClaim = _leaveSyncView;
+  }
+
+  void _leaveSyncView() {
+    if (widget.panelController?.backClaim == _leaveSyncView) {
+      widget.panelController?.backClaim = null;
+    }
+    if (!_syncView) return;
+    setState(() => _syncView = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Dpad.giveFocus(_syncRowNode);
+    });
+  }
+
   @override
   void dispose() {
+    if (widget.panelController?.backClaim == _leaveSyncView) {
+      widget.panelController?.backClaim = null;
+    }
+    _fallbackDelay.dispose();
     _syncRowNode.dispose();
     super.dispose();
   }
@@ -198,6 +230,13 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
   void didUpdateWidget(PlayerSubtitleMenu oldWidget) {
     super.didUpdateWidget(oldWidget);
     _remember();
+    _fallbackDelay.value = widget.delaySec;
+    if (_syncView && !_canSyncToLine) {
+      _syncView = false;
+      if (widget.panelController?.backClaim == _leaveSyncView) {
+        widget.panelController?.backClaim = null;
+      }
+    }
     if (widget.groups.isNotEmpty && widget.groups != oldWidget.groups) {
       setState(() {
         _dynamicGroups = _mergeGroups(_dynamicGroups, widget.groups);
@@ -392,14 +431,9 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
       return SubtitleCueSyncPanel(
         cues: widget.cues,
         position: widget.positionListenable!,
-        delaySec: widget.delaySec,
+        delay: widget.delayListenable ?? _fallbackDelay,
         onDelayChanged: widget.onDelayChanged!,
-        onBack: () {
-          setState(() => _syncView = false);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) Dpad.giveFocus(_syncRowNode);
-          });
-        },
+        onBack: _leaveSyncView,
       );
     }
     final entries = _languageEntries(totalVariantsCount: totalVariantsCount);
@@ -456,7 +490,7 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
             icon: Icons.format_list_bulleted_rounded,
             label: l10nOf(context).playerSyncToLine,
             focusNode: _syncRowNode,
-            onTap: () => setState(() => _syncView = true),
+            onTap: _enterSyncView,
           ),
         PanelRow(
           icon: Icons.tune_rounded,

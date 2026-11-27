@@ -22,7 +22,7 @@ class SubtitleCueSyncPanel extends StatefulWidget {
     super.key,
     required this.cues,
     required this.position,
-    required this.delaySec,
+    required this.delay,
     required this.onDelayChanged,
     required this.onBack,
     this.backFocusNode,
@@ -30,7 +30,8 @@ class SubtitleCueSyncPanel extends StatefulWidget {
 
   final List<SubCue> cues;
   final ValueListenable<Duration> position;
-  final double delaySec;
+  /// The live subtitle delay in seconds; every change reaches the panel.
+  final ValueListenable<double> delay;
   final ValueChanged<double> onDelayChanged;
   final VoidCallback onBack;
   final FocusNode? backFocusNode;
@@ -54,7 +55,8 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
   int _active = -1;
   int _highlight = -1;
   int _initialIndex = -1;
-  double _posSnap = 0;
+  late final ValueNotifier<double> _chipPos;
+  final _nudgeNode = FocusNode(debugLabel: 'cueSyncNudge');
   List<int>? _shown;
   bool _follow = true;
   double? _undoDelay;
@@ -62,6 +64,8 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
 
   FocusNode get _backNode =>
       widget.backFocusNode ?? (_ownBack ??= FocusNode(debugLabel: 'cueSyncBack'));
+
+  double get _delaySec => widget.delay.value;
 
   double get _posSec => widget.position.value.inMilliseconds / 1000.0;
 
@@ -71,13 +75,14 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
     _sorted = sortedCues(widget.cues);
     _recompute();
     _initialIndex = _highlight;
-    _posSnap = _posSec;
+    _chipPos = ValueNotifier(_posSec);
     _scroll = ScrollController(
       initialScrollOffset: _highlight < 0
           ? 0
           : math.max(0, (_highlight - 2) * _rowExtent),
     );
     widget.position.addListener(_onPosition);
+    widget.delay.addListener(_onDelay);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       Dpad.giveFocus(_highlight >= 0 ? _initialRowNode : _backNode);
@@ -91,6 +96,10 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
       old.position.removeListener(_onPosition);
       widget.position.addListener(_onPosition);
     }
+    if (old.delay != widget.delay) {
+      old.delay.removeListener(_onDelay);
+      widget.delay.addListener(_onDelay);
+    }
     if (!identical(old.cues, widget.cues)) {
       _sorted = sortedCues(widget.cues);
       _shown = null;
@@ -99,16 +108,17 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
       _undoDelay = null;
       _follow = true;
       _recompute();
-      _posSnap = _posSec;
+      _chipPos.value = _posSec;
       _followScroll();
-    } else if (old.delaySec != widget.delaySec) {
-      _onPosition();
     }
   }
 
   @override
   void dispose() {
     widget.position.removeListener(_onPosition);
+    widget.delay.removeListener(_onDelay);
+    _chipPos.dispose();
+    _nudgeNode.dispose();
     _debounce?.cancel();
     _scroll.dispose();
     _search.dispose();
@@ -119,17 +129,26 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
   }
 
   void _recompute() {
-    final t = _posSec - widget.delaySec;
+    final t = _posSec - _delaySec;
     _active = cueIndexAt(_sorted, t);
     _highlight = _active >= 0 ? _active : nearestCueIndex(_sorted, t);
   }
 
   void _onPosition() {
+    // Chips follow the position about once a second, without a list rebuild.
+    if ((_posSec - _chipPos.value).abs() >= 1) _chipPos.value = _posSec;
     final before = _highlight;
     final beforeActive = _active;
     _recompute();
     if (before == _highlight && beforeActive == _active) return;
-    setState(() => _posSnap = _posSec);
+    setState(() {});
+    _followScroll();
+  }
+
+  void _onDelay() {
+    _chipPos.value = _posSec;
+    _recompute();
+    setState(() {});
     _followScroll();
   }
 
@@ -163,13 +182,16 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
   }
 
   void _pick(SubCue cue) {
-    _undoDelay = widget.delaySec;
+    _undoDelay = _delaySec;
     setState(() => _confirm = true);
     widget.onDelayChanged(delayToSyncCue(cue, _posSec, maxAbsSec: _maxDelay));
   }
 
   void _nudge(double by) {
-    final v = ((widget.delaySec + by) * 10).round() / 10;
+    // A nudge supersedes the pick, so Undo would silently drop it.
+    if (_confirm) setState(() => _confirm = false);
+    _undoDelay = null;
+    final v = ((_delaySec + by) * 10).round() / 10;
     widget.onDelayChanged(v.clamp(-_maxDelay, _maxDelay).toDouble());
   }
 
@@ -177,6 +199,9 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
     final prev = _undoDelay;
     setState(() => _confirm = false);
     if (prev != null) widget.onDelayChanged(prev);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Dpad.giveFocus(_nudgeNode);
+    });
   }
 
   static String _clock(double s) {
@@ -189,7 +214,7 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
 
   static String _signed(double v) {
     final r = (v * 10).round() / 10;
-    return '${r > 0 ? '+' : ''}${r.toStringAsFixed(1)}s';
+    return '${r > 0 ? '+' : ''}${r.toStringAsFixed(1)}';
   }
 
   @override
@@ -281,8 +306,6 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
     final isNow = index == _active;
     final isHi = index == _highlight;
     final text = cueDisplayText(cue);
-    final change =
-        delayToSyncCue(cue, _posSnap, maxAbsSec: _maxDelay) - widget.delaySec;
     return FocusableInkWell(
       key: ValueKey('cue-$index'),
       focusNode: index == _initialIndex ? _initialRowNode : null,
@@ -323,12 +346,21 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
               ),
             ),
             const SizedBox(width: ZplaySpacing.s8),
-            Text(
-              isNow ? l10n.playerSyncToLineNow : _signed(change),
-              maxLines: 1,
-              style: ZplayType.caption.toStyle(
-                color: isNow ? PlayerTheme.accent : PlayerTheme.inkSubtle,
-                tabular: true,
+            ListenableBuilder(
+              listenable: _chipPos,
+              builder: (context, _) => Text(
+                isNow
+                    ? l10n.playerSyncToLineNow
+                    : _signed(
+                        delayToSyncCue(cue, _chipPos.value,
+                                maxAbsSec: _maxDelay) -
+                            _delaySec,
+                      ),
+                maxLines: 1,
+                style: ZplayType.caption.toStyle(
+                  color: isNow ? PlayerTheme.accent : PlayerTheme.inkSubtle,
+                  tabular: true,
+                ),
               ),
             ),
           ],
@@ -385,12 +417,14 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
   }
 
   Widget _nudgeRow(BuildContext context, AppLocalizations l10n) {
-    Widget btn(IconData icon, String label, double by) => Expanded(
+    Widget btn(IconData icon, String label, double by, [FocusNode? node]) =>
+        Expanded(
       child: Semantics(
         label: label,
         button: true,
         excludeSemantics: true,
         child: FocusableInkWell(
+          focusNode: node,
           borderRadius: ZplayRadius.mdAll,
           onTap: () => _nudge(by),
           child: Container(
@@ -408,11 +442,11 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
       ),
       child: Row(
         children: [
-          btn(Icons.remove_rounded, l10n.playerSyncNudgeEarlier, -0.1),
+          btn(Icons.remove_rounded, l10n.playerSyncNudgeEarlier, -0.1, _nudgeNode),
           Expanded(
             flex: 2,
             child: Text(
-              l10n.playerSyncOffset(widget.delaySec.toStringAsFixed(1)),
+              l10n.playerSyncOffset(_delaySec.toStringAsFixed(1)),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

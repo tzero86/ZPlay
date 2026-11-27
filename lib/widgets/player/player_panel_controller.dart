@@ -15,6 +15,17 @@ class PlayerPanelController extends ChangeNotifier {
   PlayerPanelTab? get tab => _tab;
   bool get isOpen => _tab != null;
 
+  /// Set by a pane that holds a sub-view, so Back leaves that first.
+  VoidCallback? backClaim;
+
+  /// Gives Back to the pane's sub-view if it claimed it; false when nothing did.
+  bool handleBack() {
+    final claim = backClaim;
+    if (claim == null) return false;
+    claim();
+    return true;
+  }
+
   /// The node [takeOpener] would return, without clearing it.
   FocusNode? get opener => _opener;
 

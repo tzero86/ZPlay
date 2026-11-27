@@ -1013,6 +1013,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   List<SubCue> _currentCues = [];
   SubFormat _currentSubFormat = SubFormat.srt;
   double _subtitleDelayMs = 0;
+  final ValueNotifier<double> _subtitleDelayN = ValueNotifier(0);
   double _subtitleScale = 1.0;
 
   // Skip Segments State (IntroDB)
@@ -2824,6 +2825,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _restoreFocusAfterPanel(null, PlayerPanelTab.subtitles);
       return;
     }
+    if (_panel.handleBack()) return;
     _closePanel();
   }
 
@@ -2987,6 +2989,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// cues instead, which is the only route that survives an engine change.
   Future<void> _applyLiveDelay(double delaySec) async {
     _subtitleDelayMs = delaySec * 1000.0;
+    _subtitleDelayN.value = delaySec;
+    if (mounted) setState(() {});
     if (_engine != null) return;
     final np = _player.platform as dynamic;
     try {
@@ -3001,6 +3005,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     double offsetSec,
   ) async {
     _currentCues = syncedCues;
+    _subtitleDelayN.value = 0;
     _subtitleDelayMs =
         0.0; // Reset live delay since timestamps are now permanently baked into cues
     if (_currentSubtitlePath != null) {
@@ -3899,6 +3904,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     ]);
     PlayerSettings.changeNotifier.removeListener(_onPlayerSettingsChanged);
     _positionNotifier.dispose();
+    _subtitleDelayN.dispose();
     _bufferNotifier.dispose();
     _pageFocusNode.dispose();
     _hudEntryFocusNode.dispose();
@@ -4886,6 +4892,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
           cues: _engine != null ? const [] : _currentCues,
           positionListenable: _positionNotifier,
           onDelayChanged: _applyLiveDelay,
+          delayListenable: _subtitleDelayN,
+          panelController: _panel,
           onOpenStyleBar: _openStyleModal,
           onOpenStyleInPlace: _openStyleModal,
           styleRowFocusNode: _styleRowFocusNode,
