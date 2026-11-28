@@ -464,6 +464,11 @@ class IptvAliveChecker {
   static const Duration _timeout = Duration(seconds: 8);
   static const int _concurrency = 24;
 
+  /// Test seam: a fake verdict instead of a network request. Production probes
+  /// are unchanged; tests never touch a live portal.
+  @visibleForTesting
+  static Future<bool> Function(String url)? probeOverride;
+
   static Future<void> launchCheck({
     required List<MapEntry<String, String>> streams,
     required Future<void> Function(String id, bool alive) onResult,
@@ -496,6 +501,8 @@ class IptvAliveChecker {
   }
 
   static Future<bool> _isAlive(String url) async {
+    final override = probeOverride;
+    if (override != null) return override(url);
     final client = http.Client();
     try {
       final req = http.Request('GET', Uri.parse(url))

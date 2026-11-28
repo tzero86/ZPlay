@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../models/iptv/iptv_models.dart';
 import '../../services/theme/design_tokens.dart';
 import '../../services/iptv/hardcoded_channels.dart';
 import '../../services/iptv/iptv_controller.dart';
+import '../../services/iptv/iptv_network.dart';
 import '../../services/iptv/iptv_storage.dart';
 import '../../services/iptv/live_health_ordering.dart';
 import '../../utils/navigation/route_transitions.dart';
@@ -43,6 +46,13 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
   /// which is where most hits start out.
   final Map<String, AliveSnapshot?> _snapshots = {};
   final Set<String> _loadingSnapshots = {};
+
+  /// Portals whose saved verdict was re-checked in this sheet. A snapshot the
+  /// app wrote itself is fresh, so this only stops a second pass in the same
+  /// session when a probe found nothing.
+  final Set<String> _checkedPortalKeys = {};
+  bool _healthCheckRunning = false;
+  String _healthStatus = '';
 
   @override
   void initState() {
@@ -91,6 +101,82 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
       _loadingSnapshots.removeAll(keys);
       _snapshots.addAll(loaded);
     });
+    unawaited(_refreshStaleHealth());
+  }
+
+  /// A snapshot older than [IptvAliveStore.ttl] is no evidence, so a channel's
+  /// saved feeds would all read UNCHECKED however live they still are. Re-probe
+  /// those feeds once and write fresh snapshots for their portals; the verdicts
+  /// then flow through the same health logic a portal browser's probe uses.
+  Future<void> _refreshStaleHealth() async {
+    if (!mounted || _healthCheckRunning || _ctrl.channelIsRunning) return;
+
+    final staleKeys = <String>{};
+    for (final hit in _ctrl.channelResults) {
+      final key = hit.portal.portal.key;
+      if (_checkedPortalKeys.contains(key)) continue;
+      if (!IptvAliveStore.isFresh(_snapshots[key])) staleKeys.add(key);
+    }
+    if (staleKeys.isEmpty) return;
+
+    final candidates = <ChannelHit>[
+      for (final hit in _ctrl.channelResults)
+        if (staleKeys.contains(hit.portal.portal.key)) hit,
+    ].take(80).toList();
+    if (candidates.isEmpty) return;
+
+    final byUrl = {for (final hit in candidates) hit.streamUrl: hit};
+    final aliveIds = <String, Set<String>>{};
+    setState(() {
+      _healthCheckRunning = true;
+      _healthStatus = 'Re-checking saved feeds · 0/${candidates.length}';
+    });
+
+    await IptvAliveChecker.launchCheck(
+      streams: [
+        for (final hit in candidates) MapEntry(hit.streamUrl, hit.streamUrl),
+      ],
+      isCancelled: () => !mounted,
+      onResult: (id, alive) async {
+        if (!alive || !mounted) return;
+        final hit = byUrl[id];
+        if (hit == null) return;
+        aliveIds
+            .putIfAbsent(hit.portal.portal.key, () => <String>{})
+            .add(hit.stream.streamId);
+      },
+      onProgress: (progress) async {
+        if (!mounted) return;
+        setState(() {
+          _healthStatus =
+              'Re-checking saved feeds · ${progress.checked}/${progress.total}';
+        });
+      },
+      onDone: () async {
+        final checkedAt = DateTime.now().millisecondsSinceEpoch;
+        for (final key in staleKeys) {
+          await IptvAliveStore.save(
+            key,
+            AliveSnapshot(
+              checkedAt: checkedAt,
+              aliveIds: aliveIds[key]?.toSet() ?? const <String>{},
+            ),
+          );
+        }
+        if (!mounted) return;
+        setState(() {
+          for (final key in staleKeys) {
+            _snapshots[key] = AliveSnapshot(
+              checkedAt: checkedAt,
+              aliveIds: aliveIds[key]?.toSet() ?? const <String>{},
+            );
+            _checkedPortalKeys.add(key);
+          }
+          _healthCheckRunning = false;
+          _healthStatus = '';
+        });
+      },
+    );
   }
 
   IptvHitHealth _healthOf(ChannelHit hit) => IptvHitHealth.resolve(
@@ -462,7 +548,7 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                   ),
                   child: Row(
                     children: [
-                      if (isScanning)
+                      if (isScanning || _healthCheckRunning)
                         SizedBox(
                           width: 14,
                           height: 14,
@@ -476,7 +562,9 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          status.isNotEmpty
+                          _healthCheckRunning
+                              ? _healthStatus
+                              : status.isNotEmpty
                               ? status
                               : (_searchQuery.trim().isNotEmpty
                                   ? 'Found ${filteredResults.length} of ${results.length} feeds'
