@@ -35,6 +35,10 @@ const _glyphShadow = Shadow(
 class IptvPage extends StatefulWidget {
   const IptvPage({super.key});
 
+  /// The tab is remembered for the session; tests clear it between cases.
+  @visibleForTesting
+  static void resetSessionTab() => _IptvPageState.resetTab();
+
   @override
   State<IptvPage> createState() => _IptvPageState();
 }
@@ -48,6 +52,7 @@ class _IptvPageState extends State<IptvPage> {
   /// The last tab shown in this session. Matches is where a viewer lands; the
   /// other three tabs are one tap away and the choice sticks while navigating.
   static int _lastTab = LiveTvTab.matches.index;
+  static void resetTab() => _lastTab = LiveTvTab.matches.index;
   int _tab = _lastTab;
 
   @override

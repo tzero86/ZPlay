@@ -10,11 +10,15 @@ import 'package:zplay/pages/iptv/iptv_playlists_tab.dart';
 import 'package:zplay/pages/iptv/iptv_portals_tab.dart';
 import 'package:zplay/pages/iptv/iptv_page.dart';
 import 'package:zplay/pages/iptv/matches/matches_tab.dart';
+import 'package:zplay/pages/iptv/widgets/iptv_tab_strip.dart';
 import 'package:zplay/services/iptv/iptv_settings.dart';
 import 'package:zplay/services/theme/glass_settings.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 
-Future<void> _pumpPage(WidgetTester tester) async {
+Future<void> _pumpPage(
+  WidgetTester tester, {
+  Size size = const Size(1280, 2000),
+}) async {
   SharedPreferences.setMockInitialValues(<String, Object>{
     'pt_iptv_verified_portals': jsonEncode([
       {
@@ -36,7 +40,7 @@ Future<void> _pumpPage(WidgetTester tester) async {
   final glassWasEnabled = GlassSettings.enabled.value;
   GlassSettings.enabled.value = false;
   tester.view.devicePixelRatio = 1.0;
-  tester.view.physicalSize = const Size(1280, 2000);
+  tester.view.physicalSize = size;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(() {
@@ -66,6 +70,8 @@ Future<void> _pickTab(WidgetTester tester, String label) async {
 }
 
 void main() {
+  setUp(IptvPage.resetSessionTab);
+
   testWidgets('Matches is the landing tab', (tester) async {
     await _pumpPage(tester);
 
@@ -92,6 +98,14 @@ void main() {
 
     await _pickTab(tester, 'Playlists');
     expect(find.byType(IptvPlaylistsTab), findsOneWidget);
+  });
+
+  testWidgets('the four-tab chrome fits a 1280x720 window', (tester) async {
+    await _pumpPage(tester, size: const Size(1280, 720));
+
+    expect(find.byType(IptvTabStrip), findsOneWidget);
+    expect(find.byType(MatchesTab), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the app bar Sources button selects the Portals tab',
