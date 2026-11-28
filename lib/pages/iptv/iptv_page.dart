@@ -19,6 +19,7 @@ import '../multinutz/multinutz_page.dart';
 import 'iptv_channel_sheet.dart';
 import 'iptv_channels_tab.dart';
 import 'iptv_search_page.dart';
+import 'matches/matches_tab.dart';
 import 'widgets/iptv_tab_strip.dart';
 
 /// Glyph shadow for a bare control sitting on the canvas. Constant rather than
@@ -120,10 +121,9 @@ class _IptvPageState extends State<IptvPage> {
     final topInset = _topInsetFor(context);
 
     final tabs = <Widget>[
-      _LiveTvPlaceholder(
-        key: const ValueKey('live-tv-tab-matches'),
-        tab: LiveTvTab.matches,
+      MatchesTab(
         topInset: topInset,
+        onChannelTap: _openChannel,
       ),
       IptvChannelsTab(
         scrollController: _scrollController,

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zplay/pages/iptv/iptv_channels_tab.dart';
 import 'package:zplay/pages/iptv/iptv_page.dart';
+import 'package:zplay/pages/iptv/matches/matches_tab.dart';
 import 'package:zplay/services/iptv/iptv_settings.dart';
 import 'package:zplay/services/theme/glass_settings.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
@@ -66,7 +67,7 @@ void main() {
   testWidgets('Matches is the landing tab', (tester) async {
     await _pumpPage(tester);
 
-    expect(find.byKey(const ValueKey('live-tv-tab-matches')), findsOneWidget);
+    expect(find.byType(MatchesTab), findsOneWidget);
     expect(find.byType(IptvChannelsTab), findsNothing);
   });
 
@@ -76,7 +77,7 @@ void main() {
     await _pickTab(tester, 'Channels');
 
     expect(find.byType(IptvChannelsTab), findsOneWidget);
-    expect(find.byKey(const ValueKey('live-tv-tab-matches')), findsNothing);
+    expect(find.byType(MatchesTab, skipOffstage: false), findsOneWidget);
 
     await _pickTab(tester, 'Portals');
     expect(find.byKey(const ValueKey('live-tv-tab-portals')), findsOneWidget);
