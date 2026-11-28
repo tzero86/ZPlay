@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zplay/pages/iptv/iptv_channels_tab.dart';
+import 'package:zplay/pages/iptv/iptv_portals_tab.dart';
 import 'package:zplay/pages/iptv/iptv_page.dart';
 import 'package:zplay/pages/iptv/matches/matches_tab.dart';
 import 'package:zplay/services/iptv/iptv_settings.dart';
@@ -80,7 +81,7 @@ void main() {
     expect(find.byType(MatchesTab, skipOffstage: false), findsOneWidget);
 
     await _pickTab(tester, 'Portals');
-    expect(find.byKey(const ValueKey('live-tv-tab-portals')), findsOneWidget);
+    expect(find.byType(IptvPortalsTab), findsOneWidget);
     // IndexedStack keeps the heavy Channels tab mounted so its health snapshot
     // and rails do not reload on every tab switch.
     expect(
@@ -107,6 +108,6 @@ void main() {
     await tester.tap(button);
     await tester.pump();
 
-    expect(find.byKey(const ValueKey('live-tv-tab-portals')), findsOneWidget);
+    expect(find.byType(IptvPortalsTab), findsOneWidget);
   });
 }

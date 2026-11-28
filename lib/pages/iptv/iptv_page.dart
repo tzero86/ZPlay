@@ -18,6 +18,7 @@ import '../../widgets/common/focusable_card.dart';
 import '../multinutz/multinutz_page.dart';
 import 'iptv_channel_sheet.dart';
 import 'iptv_channels_tab.dart';
+import 'iptv_portals_tab.dart';
 import 'iptv_search_page.dart';
 import 'matches/matches_tab.dart';
 import 'widgets/iptv_tab_strip.dart';
@@ -139,11 +140,7 @@ class _IptvPageState extends State<IptvPage> {
         ),
         onRemoveQuickChannel: _removeQuickChannel,
       ),
-      _LiveTvPlaceholder(
-        key: const ValueKey('live-tv-tab-portals'),
-        tab: LiveTvTab.portals,
-        topInset: topInset,
-      ),
+      IptvPortalsTab(topInset: topInset),
       _LiveTvPlaceholder(
         key: const ValueKey('live-tv-tab-playlists'),
         tab: LiveTvTab.playlists,
