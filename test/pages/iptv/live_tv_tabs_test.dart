@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zplay/pages/iptv/iptv_channels_tab.dart';
+import 'package:zplay/pages/iptv/iptv_playlists_tab.dart';
 import 'package:zplay/pages/iptv/iptv_portals_tab.dart';
 import 'package:zplay/pages/iptv/iptv_page.dart';
 import 'package:zplay/pages/iptv/matches/matches_tab.dart';
@@ -90,10 +91,7 @@ void main() {
     );
 
     await _pickTab(tester, 'Playlists');
-    expect(
-      find.byKey(const ValueKey('live-tv-tab-playlists')),
-      findsOneWidget,
-    );
+    expect(find.byType(IptvPlaylistsTab), findsOneWidget);
   });
 
   testWidgets('the app bar Sources button selects the Portals tab',

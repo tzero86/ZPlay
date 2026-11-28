@@ -18,6 +18,7 @@ import '../../widgets/common/focusable_card.dart';
 import '../multinutz/multinutz_page.dart';
 import 'iptv_channel_sheet.dart';
 import 'iptv_channels_tab.dart';
+import 'iptv_playlists_tab.dart';
 import 'iptv_portals_tab.dart';
 import 'iptv_search_page.dart';
 import 'matches/matches_tab.dart';
@@ -141,11 +142,7 @@ class _IptvPageState extends State<IptvPage> {
         onRemoveQuickChannel: _removeQuickChannel,
       ),
       IptvPortalsTab(topInset: topInset),
-      _LiveTvPlaceholder(
-        key: const ValueKey('live-tv-tab-playlists'),
-        tab: LiveTvTab.playlists,
-        topInset: topInset,
-      ),
+      IptvPlaylistsTab(topInset: topInset),
     ];
 
     final tabStack = IndexedStack(index: _tab, children: tabs);
@@ -206,43 +203,6 @@ class _IptvPageState extends State<IptvPage> {
           );
         },
       ),
-    );
-  }
-}
-
-/// A tab body used until its task lands. Keeps the four-tab shell runnable at
-/// every step of the restructure.
-class _LiveTvPlaceholder extends StatelessWidget {
-  const _LiveTvPlaceholder({
-    super.key,
-    required this.tab,
-    required this.topInset,
-  });
-
-  final LiveTvTab tab;
-  final double topInset;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return ListView(
-      padding: EdgeInsets.only(top: topInset),
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(ZplaySpacing.s32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(tab.icon, size: 40, color: tokens.textMuted),
-              const SizedBox(height: ZplaySpacing.s12),
-              Text(
-                tab.label,
-                style: ZplayType.title.toStyle(color: tokens.textPrimary),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
