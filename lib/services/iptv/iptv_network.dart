@@ -546,7 +546,12 @@ class IptvAliveChecker {
         return headStr.contains('#EXTM3U');
       }
       if (ended && buf.length < _minBytes) return false;
-      if (cl >= 1 && cl <= 5000000) return false;
+      // A 206 answers the Range above: Content-Length is the size of that
+      // slice (typically 64 KB), not the size of an error page. Rejecting a
+      // small length there threw out every live portal stream before the
+      // MPEG-TS/MP4 signature checks below could accept it. Only an unranged
+      // response uses length as a "too small to be a stream" signal.
+      if (code != 206 && cl >= 1 && cl <= 5000000) return false;
 
       // MPEG-TS sync byte (0x47)
       if (buf.isNotEmpty && buf[0] == 0x47) {
