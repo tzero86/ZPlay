@@ -96,6 +96,9 @@ Future<void> _pumpLivePage(
 
   await tester.pumpWidget(const MaterialApp(home: IptvPage()));
   await tester.pump();
+  // Live TV opens on Matches now; the category rails live in Channels.
+  await tester.tap(find.text('Channels').first);
+  await tester.pump();
 }
 
 void main() {
