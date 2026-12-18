@@ -144,6 +144,22 @@ abstract final class ZplayRadius {
   );
 }
 
+/// VyseTV's radius scale (lib/core/look.dart, GPL-3.0, Ayman): big soft corners,
+/// bigger the bigger the thing. Kept beside [ZplayRadius] until the existing
+/// call sites migrate; [ZplayRadius.card] stays 10 for now.
+abstract final class ZplayLookRadius {
+  static const double tag = 8.0;
+  static const double chip = 12.0;
+  static const double control = 16.0;
+  static const double card = 18.0;
+  static const double panel = 26.0;
+  static const double sheet = 34.0;
+
+  /// The radius of something [gap] inside a corner of [outer].
+  static double inside(double outer, double gap) =>
+      (outer - gap).clamp(4.0, outer);
+}
+
 // ══════════════════════════════════════════════════════════════════════════════
 // 4. TYPE SCALE
 // ══════════════════════════════════════════════════════════════════════════════
@@ -388,14 +404,16 @@ abstract final class ZplayMotion {
 /// - surfaces come from the palette's `scaffoldBackgroundColor` (bg),
 ///   `cardBackgroundColor` (surface) and `appBarBackgroundColor` (surfaceRaised);
 ///   [surfaceOverlay] is the lighter of the two raised surfaces, lifted 8% toward
-///   white — menus and dialogs sit above cards.
+///   white — menus and dialogs sit above cards. The page background is emitted
+///   as given, so a pure-black palette stays pure black.
 /// - the accent family comes from `primaryColor`; [accentHover] and [accentPressed]
 ///   are a lighten/darken of it, [accentSubtle] is the surface blended 16% toward
 ///   it (opaque, so it composites once instead of every frame).
-/// - text and border colours are white at the [ZplayOpacity] scale — no new greys.
-/// - pure black is never emitted: a pure-black input is remapped to a near-black
-///   floor tinted toward the accent (halation on OLED; the audit flags the 20
-///   literal `#000000`s in `lib/`).
+/// - text colours are white at the [ZplayOpacity] scale — no new greys; outlines
+///   are transparent (VyseTV's `VyseColors.stroke` trick), so [borderSubtle],
+///   [borderDefault], [borderStrong] and the hairline getters paint nothing.
+/// - [fill], [fillHover] and [fillStrong] are steps of light on a surface, cut
+///   from the ambient `onSurface` at alpha 0.07 / 0.13 / 0.18.
 ///
 /// `AppThemePalette.accentColor` is deliberately **not** surfaced here: the audit
 /// found three competing accents, and a token layer that ships two would keep the
@@ -408,6 +426,9 @@ class ZplayTokens extends ThemeExtension<ZplayTokens> {
     required this.surface,
     required this.surfaceRaised,
     required this.surfaceOverlay,
+    required this.fill,
+    required this.fillHover,
+    required this.fillStrong,
     required this.borderSubtle,
     required this.borderDefault,
     required this.borderStrong,
@@ -438,6 +459,12 @@ class ZplayTokens extends ThemeExtension<ZplayTokens> {
 
   /// Menus, dialogs and popovers above [surface]/[surfaceRaised].
   final Color surfaceOverlay;
+
+  /// Steps of light on a surface — VyseTV Look.fill/fillHover/fillStrong
+  /// (GPL-3.0, Ayman) — cut from onSurface at alpha 0.07 / 0.13 / 0.18.
+  final Color fill;
+  final Color fillHover;
+  final Color fillStrong;
 
   final Color borderSubtle;
   final Color borderDefault;
@@ -474,8 +501,8 @@ class ZplayTokens extends ThemeExtension<ZplayTokens> {
   static const Color _dangerHue = Color(0xFFEF4444);
   static const Color _infoHue = Color(0xFF00D2EF);
 
-  /// Near-black floor for pressed states and remapped pure black. Cool, slightly
-  /// above true black so it survives OLED smearing.
+  /// Near-black floor for pressed states. Cool, slightly above true black so it
+  /// survives OLED smearing.
   static const Color _shadowFloor = Color(0xFF05070A);
 
   /// How far [accentHover] lifts off the accent and [accentPressed] sinks into it.
@@ -495,24 +522,25 @@ class ZplayTokens extends ThemeExtension<ZplayTokens> {
     required Color surfaceRaised,
     Color? accentHover,
     Color? accentPressed,
+    Color? onSurface,
+    Color? surfaceOverlay,
   }) {
-    final cleanBg = _neutral(bg, accent);
-    final cleanSurface = _neutral(surface, accent);
-    final cleanRaised = _neutral(surfaceRaised, accent);
-    final overlay = Color.lerp(
-      _lighterOf(cleanSurface, cleanRaised),
-      Colors.white,
-      0.08,
-    )!;
+    final ink = onSurface ?? Colors.white;
+    final overlay = surfaceOverlay ??
+        Color.lerp(_lighterOf(surface, surfaceRaised), Colors.white, 0.08)!;
 
     return ZplayTokens(
-      bg: cleanBg,
-      surface: cleanSurface,
-      surfaceRaised: cleanRaised,
-      surfaceOverlay: _neutral(overlay, accent),
-      borderSubtle: Colors.white.withValues(alpha: ZplayOpacity.borderSubtle),
-      borderDefault: Colors.white.withValues(alpha: ZplayOpacity.borderDefault),
-      borderStrong: Colors.white.withValues(alpha: ZplayOpacity.borderStrong),
+      bg: bg,
+      surface: surface,
+      surfaceRaised: surfaceRaised,
+      surfaceOverlay: overlay,
+      fill: ink.withValues(alpha: 0.07),
+      fillHover: ink.withValues(alpha: 0.13),
+      fillStrong: ink.withValues(alpha: 0.18),
+      // Transparent outlines — VyseTV `VyseColors.stroke` (lib/core/theme.dart).
+      borderSubtle: Colors.transparent,
+      borderDefault: Colors.transparent,
+      borderStrong: Colors.transparent,
       textPrimary: Colors.white.withValues(alpha: ZplayOpacity.textPrimary),
       textEmphasis: Colors.white.withValues(alpha: ZplayOpacity.textEmphasis),
       textSecondary: Colors.white.withValues(alpha: ZplayOpacity.textSecondary),
@@ -523,7 +551,7 @@ class ZplayTokens extends ThemeExtension<ZplayTokens> {
           accentHover ?? _shadeAccent(accent, Colors.white, _accentLift),
       accentPressed:
           accentPressed ?? _shadeAccent(accent, _shadowFloor, _accentSink),
-      accentSubtle: Color.lerp(cleanSurface, accent, _accentSubtleMix)!,
+      accentSubtle: Color.lerp(surface, accent, _accentSubtleMix)!,
       onAccent: _onAccentFor(accent),
       success: _successHue,
       warning: _warningHue,
@@ -555,6 +583,7 @@ class ZplayTokens extends ThemeExtension<ZplayTokens> {
       bg: bg,
       surface: theme.cardTheme.color ?? bg,
       surfaceRaised: theme.appBarTheme.backgroundColor ?? bg,
+      onSurface: theme.colorScheme.onSurface,
     );
   }
 
@@ -566,7 +595,7 @@ class ZplayTokens extends ThemeExtension<ZplayTokens> {
   /// effectively unreadable on buttons and chips — where dark text scores
   /// ~10.9:1. Comparing both candidates is correct for every accent hue.
   static Color _onAccentFor(Color accent) {
-    final dark = _neutral(_shadowFloor, accent);
+    const dark = _shadowFloor;
     return _contrastRatio(accent, dark) > _contrastRatio(accent, Colors.white)
         ? dark
         : Colors.white;
@@ -586,12 +615,6 @@ class ZplayTokens extends ThemeExtension<ZplayTokens> {
   static Color _shadeAccent(Color accent, Color target, double amount) =>
       Color.lerp(accent, target, amount)!.withValues(alpha: accent.a);
 
-  /// Pure black halates and smears on OLED, so any pure-black input is remapped
-  /// onto [_shadowFloor] tinted toward the accent. Every other colour passes
-  /// through untouched, which is what keeps the shipped presets pixel-identical.
-  static Color _neutral(Color base, Color accent) =>
-      base == Colors.black ? Color.lerp(_shadowFloor, accent, 0.06)! : base;
-
   static Color _lighterOf(Color a, Color b) =>
       a.computeLuminance() >= b.computeLuminance() ? a : b;
 
@@ -601,6 +624,9 @@ class ZplayTokens extends ThemeExtension<ZplayTokens> {
     Color? surface,
     Color? surfaceRaised,
     Color? surfaceOverlay,
+    Color? fill,
+    Color? fillHover,
+    Color? fillStrong,
     Color? borderSubtle,
     Color? borderDefault,
     Color? borderStrong,
@@ -623,6 +649,9 @@ class ZplayTokens extends ThemeExtension<ZplayTokens> {
     surface: surface ?? this.surface,
     surfaceRaised: surfaceRaised ?? this.surfaceRaised,
     surfaceOverlay: surfaceOverlay ?? this.surfaceOverlay,
+    fill: fill ?? this.fill,
+    fillHover: fillHover ?? this.fillHover,
+    fillStrong: fillStrong ?? this.fillStrong,
     borderSubtle: borderSubtle ?? this.borderSubtle,
     borderDefault: borderDefault ?? this.borderDefault,
     borderStrong: borderStrong ?? this.borderStrong,
@@ -642,7 +671,7 @@ class ZplayTokens extends ThemeExtension<ZplayTokens> {
     info: info ?? this.info,
   );
 
-  /// Interpolates all 21 colour fields, so a palette switch animates instead of
+  /// Interpolates all 24 colour fields, so a palette switch animates instead of
   /// snapping. A no-op lerp here would freeze `ThemeData.lerp` mid-transition.
   @override
   ZplayTokens lerp(covariant ZplayTokens? other, double t) {
@@ -652,6 +681,9 @@ class ZplayTokens extends ThemeExtension<ZplayTokens> {
       surface: Color.lerp(surface, other.surface, t)!,
       surfaceRaised: Color.lerp(surfaceRaised, other.surfaceRaised, t)!,
       surfaceOverlay: Color.lerp(surfaceOverlay, other.surfaceOverlay, t)!,
+      fill: Color.lerp(fill, other.fill, t)!,
+      fillHover: Color.lerp(fillHover, other.fillHover, t)!,
+      fillStrong: Color.lerp(fillStrong, other.fillStrong, t)!,
       borderSubtle: Color.lerp(borderSubtle, other.borderSubtle, t)!,
       borderDefault: Color.lerp(borderDefault, other.borderDefault, t)!,
       borderStrong: Color.lerp(borderStrong, other.borderStrong, t)!,

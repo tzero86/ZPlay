@@ -875,7 +875,7 @@ void main() {
           reason: 'ZPlay: the ring is the theme primary',
         );
         expect(w.radius, BorderRadius.circular(12));
-        expect(w.width, 2);
+        expect(w.width, 3);
       },
     );
   });

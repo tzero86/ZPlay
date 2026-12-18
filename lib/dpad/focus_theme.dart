@@ -13,8 +13,9 @@ class FocusTheme {
   /// Round 40px player controls: the card scale is imperceptible on a
   /// control that small, so the focused disc grows enough to be seen move.
   static const double playerControlFocusScale = 1.12;
-  // VyseTV: 2 px (upstream: 2.5) and a tighter glow, to sit with VyseTV's thin outlines.
-  static const double focusBorderWidth = 2;
+  // VyseTV: 3 px (upstream: 2.5). With no outlines and no glow on the page the ring is the only
+  // line there is, which is what makes it easy to find.
+  static const double focusBorderWidth = 3;
   static const double defaultBorderRadius = 8.0;
   static const double focusGlowInnerBlurRadius = 12;
   static const double focusGlowOuterBlurRadius = 26;

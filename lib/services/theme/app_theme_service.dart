@@ -8,17 +8,33 @@ import 'design_tokens.dart';
 /// The picker moves the accent and nothing else, so the surfaces are declared
 /// once here rather than per preset: no accent can put the app back on the
 /// fork's near-blacks, and the raw [ThemeData] and the derived [ZplayTokens]
-/// read the same three values so they cannot disagree. The ramp is Signal
-/// Teal's original, not upstream's.
+/// read the same values so they cannot disagree. The ramp is a neutral black
+/// ramp, with every surface separated by lightness alone.
+// Adapted from VyseTV lib/core/theme.dart blackScheme (GPL-3.0, Ayman).
 abstract final class ZplaySurfaces {
   /// Page background.
-  static const Color bg = Color(0xFF0A0D12);
+  static const Color bg = Color(0xFF000000);
+
+  /// Low container surface, just above the page.
+  static const Color containerLow = Color(0xFF0D0D0F);
 
   /// Cards, tiles, sheets.
-  static const Color surface = Color(0xFF111621);
+  static const Color surface = Color(0xFF141416);
 
   /// Bars on top of the page (app bar, dock).
-  static const Color raised = Color(0xFF161C29);
+  static const Color raised = Color(0xFF1D1D20);
+
+  /// Highest container surface (overlays, menus, dialogs).
+  static const Color containerHighest = Color(0xFF29292D);
+
+  /// Primary text on the neutral surfaces.
+  static const Color onSurface = Color(0xFFF6F6F8);
+
+  /// Secondary text on the neutral surfaces.
+  static const Color onSurfaceVariant = Color(0xFFB1B1B8);
+
+  /// Outline / hairline colour on the neutral surfaces.
+  static const Color outline = Color(0xFF85858D);
 }
 
 /// A preset is an accent choice, never a colour scheme. The backgrounds
@@ -200,6 +216,8 @@ abstract final class AppThemeService {
     bg: palette.scaffoldBackgroundColor,
     surface: palette.cardBackgroundColor,
     surfaceRaised: palette.appBarBackgroundColor,
+    surfaceOverlay: ZplaySurfaces.containerHighest,
+    onSurface: ZplaySurfaces.onSurface,
   );
 
   /// Tokens for the active palette, for code without a `BuildContext`. Memoised
@@ -254,12 +272,27 @@ abstract final class AppThemeService {
 
   static ThemeData createThemeData(AppThemePalette palette) {
     final tokens = tokensFor(palette);
+    final seeded = ColorScheme.fromSeed(
+      seedColor: palette.primaryColor,
+      brightness: Brightness.dark,
+    );
+    final scheme = seeded.copyWith(
+      surface: ZplaySurfaces.bg,
+      onSurface: ZplaySurfaces.onSurface,
+      onSurfaceVariant: ZplaySurfaces.onSurfaceVariant,
+      surfaceContainerLowest: ZplaySurfaces.bg,
+      surfaceContainerLow: ZplaySurfaces.containerLow,
+      surfaceContainer: ZplaySurfaces.surface,
+      surfaceContainerHigh: ZplaySurfaces.raised,
+      surfaceContainerHighest: ZplaySurfaces.containerHighest,
+      outline: ZplaySurfaces.outline,
+    );
 
     return ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: palette.scaffoldBackgroundColor,
       useMaterial3: true,
-      colorSchemeSeed: palette.primaryColor,
+      colorScheme: scheme,
       fontFamily: _fontFamily,
       textTheme: _textThemeFor(tokens),
       extensions: [tokens],
@@ -282,7 +315,9 @@ abstract final class AppThemeService {
       dialogTheme: DialogThemeData(
         backgroundColor: tokens.surfaceOverlay,
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.lgAll),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(30)),
+        ),
         titleTextStyle: ZplayType.title.toStyle(
           color: tokens.textPrimary,
           fontFamily: _fontFamily,
@@ -363,7 +398,11 @@ abstract final class AppThemeService {
         backgroundColor: tokens.surfaceOverlay,
         modalBackgroundColor: tokens.surfaceOverlay,
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.sheetTop),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(ZplayLookRadius.sheet),
+          ),
+        ),
       ),
       switchTheme: SwitchThemeData(
         trackColor: WidgetStateProperty.resolveWith((states) {
@@ -417,6 +456,10 @@ abstract final class AppThemeService {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) return tokens.fill;
+            return null;
+          }),
           overlayColor: WidgetStatePropertyAll(tokens.accent),
           side: WidgetStateBorderSide.resolveWith((states) {
             if (states.contains(WidgetState.focused)) {
@@ -449,7 +492,7 @@ abstract final class AppThemeService {
         ),
         decoration: BoxDecoration(
           color: tokens.surfaceRaised,
-          borderRadius: ZplayRadius.xsAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
           border: Border.fromBorderSide(tokens.hairline),
         ),
       ),
@@ -457,7 +500,7 @@ abstract final class AppThemeService {
         color: tokens.surfaceOverlay,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: ZplayRadius.mdAll,
+          borderRadius: BorderRadius.circular(22),
           side: tokens.hairline,
         ),
         textStyle: ZplayType.body.toStyle(
