@@ -10,8 +10,8 @@ import 'poster_skeleton.dart';
 // Card Poster Frame — the image container every content card draws.
 //
 // `MovieCard`, `AnimeCard` and `MangaCard` had each grown their own copy of
-// this box: the same drop shadow, the same accent bloom on hover, the same
-// corner radius and clip, the same bottom vignette, the same decode arithmetic.
+// this box: the same corner radius and clip, the same bottom vignette, the
+// same decode arithmetic.
 // What genuinely differs between the three is what sits *on* the artwork - a
 // movie's rating, an anime's episode count, a manga's content-type pill - and
 // how each card reads hover versus focus. Those are slots here; the box itself
@@ -70,8 +70,8 @@ class CardPosterDecode {
   });
 }
 
-/// The artwork box of a card: shadow, image, vignette and the overlays that sit
-/// on the picture.
+/// The artwork box of a card: image, vignette and the overlays that sit on the
+/// picture. Flat: no shadow or outline.
 ///
 /// It fills whatever box its caller gives it - the movie and anime cards wrap
 /// it in an `AspectRatio`, the manga card in an `Expanded` - so the shape of
@@ -90,22 +90,12 @@ class CardPosterFrame extends StatelessWidget {
   /// knowledge, not frame geometry.
   final String? imageUrl;
 
-  /// Pointer state. Drives the accent bloom and nothing else: the bloom is a
-  /// pointer affordance, and a focused card has the ring as its one mark.
-  final bool hovered;
-
-  /// Brightness state: lifts the drop shadow and fades in the highlight
-  /// gradient.
+  /// Brightness state: fades in the highlight gradient.
   ///
-  /// Separate from [hovered] because the cards answer it differently - the
-  /// movie card follows either input, so a D-pad user still sees which poster
-  /// they are on, while the anime and manga cards answer the pointer only and
-  /// leave focus to the ring.
+  /// The movie card follows either input, so a D-pad user still sees which
+  /// poster they are on, while the anime and manga cards answer the pointer
+  /// only and leave focus to the ring.
   final bool highlighted;
-
-  /// Focus state. Only ever raises the card (see [raisedOnFocus]); it moves
-  /// nothing.
-  final bool focused;
 
   /// Artwork alignment inside its box, for a picture cropped to a shape it was
   /// not drawn at.
@@ -114,24 +104,8 @@ class CardPosterFrame extends StatelessWidget {
   /// Decode sizing for this card's shape.
   final CardPosterDecode decode;
 
-  /// Alpha of the accent bloom painted under a hovered frame, or null for no
-  /// bloom at all.
-  ///
-  /// A number rather than a palette token because the cards measured theirs
-  /// separately; the manga card additionally gates it on its ambient-glow
-  /// setting and passes null when that is off.
-  final double? accentBloomAlpha;
-
-  /// Whether a focused frame paints the second, wider drop that reads as the
-  /// card being *raised* rather than merely enlarged.
-  ///
-  /// A focused card is lifted off the rail by a painted copy - it never moves -
-  /// so the extra shadow is what makes the copy read as above the row. Only the
-  /// card that pops asks for it.
-  final bool raisedOnFocus;
-
   /// Whether to paint the hover/focus highlight gradient. False for a card
-  /// whose own overlays already carry the lift.
+  /// whose own overlays already mark the state.
   final bool showHighlight;
 
   /// Painted full-bleed directly over the artwork and under the vignette - the
@@ -152,10 +126,6 @@ class CardPosterFrame extends StatelessWidget {
   final Widget? bottomCenter;
   final Widget? cornerTopLeft;
 
-  /// Painted full-bleed and pointer-transparent, above the badges and below the
-  /// play affordance: the manga card's hover border.
-  final Widget? border;
-
   /// The play affordance, bottom-right. See [CardPlayDisc] and [CardPlayChip]
   /// for the two the cards draw.
   final Widget? playDisc;
@@ -163,13 +133,9 @@ class CardPosterFrame extends StatelessWidget {
   const CardPosterFrame({
     super.key,
     required this.imageUrl,
-    required this.hovered,
     required this.highlighted,
-    required this.focused,
     this.alignment = Alignment.center,
     this.decode = const CardPosterDecode(),
-    this.accentBloomAlpha,
-    this.raisedOnFocus = false,
     this.showHighlight = true,
     this.overlay,
     this.topLeft,
@@ -177,7 +143,6 @@ class CardPosterFrame extends StatelessWidget {
     this.bottomLeft,
     this.bottomCenter,
     this.cornerTopLeft,
-    this.border,
     this.playDisc,
   });
 
@@ -186,40 +151,7 @@ class CardPosterFrame extends StatelessWidget {
     final tokens = context.tokens;
     final hasArtwork = imageUrl != null && imageUrl!.isNotEmpty;
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 170),
-      curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        borderRadius: ZplayRadius.cardAll,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: highlighted ? 0.60 : 0.34),
-            blurRadius: highlighted ? 32 : 20,
-            offset: Offset(0, highlighted ? 18 : 10),
-          ),
-          // The card is raised by a painted copy, never by moving this box, so
-          // the second drop is what carries the height. Focus only - the hover
-          // bloom below stays a pointer affordance, and these shadows follow the
-          // existing black-drop convention rather than a palette colour.
-          if (focused && raisedOnFocus)
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.42),
-              blurRadius: 48,
-              offset: const Offset(0, 26),
-            ),
-          // The accent bloom is a pointer affordance only. On focus the ring is
-          // the single mark; an accent shadow under a crisp 2 dp border reads as
-          // a second, softer edge around it.
-          if (hovered && accentBloomAlpha != null)
-            BoxShadow(
-              color: tokens.accent.withValues(alpha: accentBloomAlpha!),
-              blurRadius: 34,
-              spreadRadius: 1,
-              offset: const Offset(0, 8),
-            ),
-        ],
-      ),
-      child: ClipRRect(
+    return ClipRRect(
         borderRadius: ZplayRadius.cardAll,
         child: Stack(
           fit: StackFit.expand,
@@ -346,9 +278,6 @@ class CardPosterFrame extends StatelessWidget {
             if (cornerTopLeft != null)
               Positioned(left: 0, top: 0, child: cornerTopLeft!),
 
-            if (border != null)
-              Positioned.fill(child: IgnorePointer(child: border!)),
-
             if (playDisc != null)
               Positioned(
                 right: ZplaySpacing.s8,
@@ -357,7 +286,6 @@ class CardPosterFrame extends StatelessWidget {
               ),
           ],
         ),
-      ),
     );
   }
 }
@@ -393,13 +321,6 @@ class CardPlayDisc extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: tokens.textPrimary.withValues(alpha: 0.95),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.40),
-                blurRadius: 16,
-                offset: const Offset(0, 7),
-              ),
-            ],
           ),
           child: Icon(Icons.play_arrow_rounded, color: tokens.bg, size: 29),
         ),

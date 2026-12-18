@@ -53,6 +53,7 @@ class AnimeCard extends StatelessWidget {
       onTap: onTap,
       child: FocusableCard(
         onTap: onTap,
+        focusRadius: ZplayRadius.card,
         builder: (context, state) => AnimatedScale(
           duration: ZplayMotion.fast,
           curve: ZplayMotion.standard,
@@ -77,16 +78,12 @@ class AnimeCard extends StatelessWidget {
                     child: CardPosterFrame(
                       imageUrl: anime.coverUrl,
                       // The anime card answers the pointer only: on a
-                      // television the ring over the poster is the one mark,
-                      // so the shadow never brightens on focus.
-                      hovered: state.hovered,
+                      // television the ring over the poster is the one mark.
                       highlighted: state.hovered,
-                      focused: state.focused,
                       // This frame never drew the highlight gradient; its
                       // badges and the episode chip are the overlays it
                       // carries.
                       showHighlight: false,
-                      accentBloomAlpha: 0.28,
                       // Type badge (top-left). Revealed on focus, and only
                       // when the title is a series - an anime *film* is a film
                       // and carries no badge.

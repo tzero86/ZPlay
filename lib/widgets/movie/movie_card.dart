@@ -375,6 +375,7 @@ class MovieCard extends StatelessWidget {
     // the whole card changed the constraints that portal was laid out under.
     return FocusableCard(
       onTap: openDetails,
+      focusRadius: ZplayRadius.card,
       builder: (_, state) {
         // Lift and zoom answer the *pointer*, not focus. The prototype lifts a
         // hovered card 3 dp and leaves a focused one exactly where it is: on a
@@ -457,14 +458,10 @@ class MovieCard extends StatelessWidget {
                         heightRatio: artwork.ratio,
                         pinToPoppedCopy: true,
                       ),
-                      hovered: state.hovered,
                       // Brightness follows either input, so a D-pad user
-                      // still sees which poster they are on; movement and the
-                      // accent bloom do not.
+                      // still sees which poster they are on; movement does
+                      // not.
                       highlighted: state.hovered || state.focused,
-                      focused: state.focused,
-                      accentBloomAlpha: 0.35,
-                      raisedOnFocus: true,
                       // The Netflix-style hover preview. It sits above the
                       // still and below the vignette and badges, and only
                       // mounts after the pointer rests on the card; a D-pad

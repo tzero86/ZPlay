@@ -14,7 +14,6 @@ import '../../utils/navigation/route_transitions.dart';
 import '../../services/theme/design_tokens.dart';
 import '../../l10n/l10n.dart';
 import '../../services/continue_watching/continue_watching_service.dart';
-import 'package:flutter/services.dart';
 import '../../services/layout/form_factor.dart';
 import '../common/focusable_card.dart';
 import '../common/pill_button.dart';
@@ -123,7 +122,7 @@ class _ContinueWatchingSliderState extends State<ContinueWatchingSlider> {
                 padding: const EdgeInsets.symmetric(
                   horizontal: ZplaySpacing.s16,
                 ),
-                spacing: ZplaySpacing.s16,
+                spacing: HoverScrollRail.defaultSpacing,
                 edgeTolerance: HoverScrollRail.slopEdgeTolerance,
                 showArrows: continueWatchingHasPointer(),
                 itemCount: items.length,
@@ -280,6 +279,7 @@ class _ContinueWatchingCardState extends State<_ContinueWatchingCard> {
       child: FocusableCard(
         onTap: widget.onTap,
         onLongPress: _showOptions,
+        focusRadius: ZplayRadius.card,
         builder: (_, state) => AnimatedContainer(
           duration: ZplayMotion.base,
           curve: ZplayMotion.standard,
@@ -292,25 +292,10 @@ class _ContinueWatchingCardState extends State<_ContinueWatchingCard> {
           transformAlignment: Alignment.center,
           decoration: BoxDecoration(
             color: tokens.surface.withValues(alpha: 0.75),
-            borderRadius: ZplayRadius.mdAll,
-            border: Border.all(
-              color: state.highlighted
-                  ? tokens.borderStrong
-                  : tokens.borderDefault,
-              width: 1.0,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(
-                  alpha: state.highlighted ? 0.45 : 0.30,
-                ),
-                blurRadius: state.highlighted ? 24 : 16,
-                offset: Offset(0, state.highlighted ? 12 : 8),
-              ),
-            ],
+            borderRadius: ZplayRadius.cardAll,
           ),
           child: ClipRRect(
-            borderRadius: ZplayRadius.mdAll,
+            borderRadius: ZplayRadius.cardAll,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

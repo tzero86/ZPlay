@@ -202,7 +202,7 @@ class _MovieSliderSectionState extends State<MovieSliderSection>
           HoverScrollRail(
             height: sizing.totalHeight,
             padding: EdgeInsets.symmetric(horizontal: sizing.sidePadding),
-            spacing: sizing.spacing,
+            spacing: HoverScrollRail.defaultSpacing,
             edgeTolerance: HoverScrollRail.exactEdgeTolerance,
             arrowStyle: RailArrowStyle.focusable,
             itemCount: widget.ranked

@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/layout/form_factor.dart';
 import '../../services/theme/design_tokens.dart';
 import 'focusable_card.dart';
 import 'slider_arrow.dart';
@@ -51,12 +52,15 @@ class HoverScrollRail extends StatefulWidget {
     required this.itemBuilder,
     required this.height,
     this.padding = const EdgeInsets.symmetric(horizontal: ZplaySpacing.s16),
-    this.spacing = ZplaySpacing.s16,
+    this.spacing = defaultSpacing,
     this.edgeTolerance = exactEdgeTolerance,
     this.arrowInset = _arrowInset,
     this.arrowStyle = RailArrowStyle.pointer,
     this.showArrows,
   });
+
+  /// Distance between cards in a rail.
+  static const double defaultSpacing = 14.0;
 
   /// Exact can-scroll test: the flags flip the instant the rail leaves its
   /// start or its end.
@@ -194,6 +198,25 @@ class _HoverScrollRailState extends State<HoverScrollRail> {
   Widget build(BuildContext context) {
     final showArrows = widget.showArrows ?? _hasPointer();
     final revealDuration = widget.arrowStyle.revealDuration;
+    final rowLightActive = _hasPointer() && !FormFactorService.hasRemoteInput;
+
+    final list = ListView.separated(
+      clipBehavior: Clip.none,
+      controller: _scrollController,
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      padding: widget.padding,
+      itemCount: widget.itemCount,
+      separatorBuilder: (_, __) => SizedBox(width: widget.spacing),
+      itemBuilder: rowLightActive
+          ? (context, index) {
+              final item = widget.itemBuilder(context, index);
+              final lit = RowLight._of(context);
+              if (lit == null) return item;
+              return _RowLightItem(lit: lit, token: index, child: item);
+            }
+          : widget.itemBuilder,
+    );
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHoveringRail = true),
@@ -203,16 +226,7 @@ class _HoverScrollRailState extends State<HoverScrollRail> {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            ListView.separated(
-              clipBehavior: Clip.none,
-              controller: _scrollController,
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              padding: widget.padding,
-              itemCount: widget.itemCount,
-              separatorBuilder: (_, __) => SizedBox(width: widget.spacing),
-              itemBuilder: widget.itemBuilder,
-            ),
+            if (rowLightActive) RowLight(child: list) else list,
 
             if (showArrows) ...[
               // Left arrow.
@@ -250,6 +264,93 @@ class _HoverScrollRailState extends State<HoverScrollRail> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A row of cards under one light: the item under the pointer comes forward
+/// and the other items in the same row step back into the dark.
+///
+/// Ported from VyseTV's RowLight (GPL-3.0, Ayman). For a pointer only: with a
+/// remote or on a touch device the rail leaves the tree untouched.
+class RowLight extends StatefulWidget {
+  const RowLight({super.key, required this.child});
+
+  final Widget child;
+
+  static ValueNotifier<Object?>? _of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_RowLightScope>()?.lit;
+
+  @override
+  State<RowLight> createState() => _RowLightState();
+}
+
+class _RowLightScope extends InheritedWidget {
+  const _RowLightScope({required this.lit, required super.child});
+
+  /// The item under the pointer (its token), or null.
+  final ValueNotifier<Object?> lit;
+
+  @override
+  bool updateShouldNotify(_RowLightScope old) => old.lit != lit;
+}
+
+class _RowLightState extends State<RowLight> {
+  final _lit = ValueNotifier<Object?>(null);
+
+  @override
+  void dispose() {
+    _lit.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _RowLightScope(lit: _lit, child: widget.child);
+}
+
+/// One item of a [RowLight] row: reports hover into the row's lit notifier and
+/// dims itself whenever another item owns the light.
+class _RowLightItem extends StatelessWidget {
+  const _RowLightItem({
+    required this.lit,
+    required this.token,
+    required this.child,
+  });
+
+  final ValueNotifier<Object?> lit;
+  final Object token;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = context.tokens.bg;
+    return MouseRegion(
+      onEnter: (_) => lit.value = token,
+      onExit: (_) {
+        if (lit.value == token) lit.value = null;
+      },
+      child: Stack(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          child,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ValueListenableBuilder<Object?>(
+                valueListenable: lit,
+                builder: (context, litToken, _) => AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  color: bg.withValues(
+                    alpha: litToken != null && litToken != token ? 0.5 : 0,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

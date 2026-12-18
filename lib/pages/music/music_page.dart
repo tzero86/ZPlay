@@ -1879,7 +1879,7 @@ class _MusicHorizontalScrollSection extends StatelessWidget {
             itemCount: itemCount,
             itemBuilder: itemBuilder,
             padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s16),
-            spacing: ZplaySpacing.s16,
+            spacing: HoverScrollRail.defaultSpacing,
             // Music flipped its arrows a touch sooner than the anime rails and
             // a touch later than the movie row, so the 5 dp middle ground is
             // passed rather than rounded to either preset.

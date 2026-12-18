@@ -47,7 +47,7 @@ class AnimeSliderSection extends StatelessWidget {
           HoverScrollRail(
             height: sizing.totalHeight,
             padding: EdgeInsets.symmetric(horizontal: sizing.sidePadding),
-            spacing: sizing.spacing,
+            spacing: HoverScrollRail.defaultSpacing,
             edgeTolerance: HoverScrollRail.slopEdgeTolerance,
             itemCount: animeList.length,
             itemBuilder: (context, index) {

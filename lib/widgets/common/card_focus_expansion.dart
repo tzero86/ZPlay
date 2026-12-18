@@ -834,25 +834,12 @@ class _CardFocusExpansionState extends State<CardFocusExpansion>
     return DecoratedBox(
       decoration: BoxDecoration(
         color: tokens.surface,
-        borderRadius: ZplayRadius.mdAll,
-        // The one lift the popped card carries, and a small one. It is the
-        // shadow the detached panel used to wear, moved onto the surface the
-        // panel is now part of - a shadow belongs to the thing that is raised,
-        // and two of them draw the seam this shape exists to remove - but a wide,
-        // dark shadow reads as a window floating over the page, which is the look
-        // the pop is supposed to avoid. Just enough to sit the card off the rail.
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        borderRadius: ZplayRadius.cardAll,
       ),
       child: ClipRRect(
-        // One clip for the whole card, so nothing inside it - the artwork's own
-        // drop shadow above all - paints past the surface's rounded corners.
-        borderRadius: ZplayRadius.mdAll,
+        // One clip for the whole card at the card's own radius, so nothing
+        // inside it paints past the surface's rounded corners.
+        borderRadius: ZplayRadius.cardAll,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

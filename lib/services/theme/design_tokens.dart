@@ -122,11 +122,11 @@ abstract final class ZplayRadius {
 
   /// Content tiles (posters, thumbnails, their expanded panel).
   ///
-  /// Deliberately tighter than [md]: a 190 dp poster with a 14 dp corner reads
-  /// as a soft pill next to its own artwork, and the card is the one surface a
-  /// viewer scans dozens of at once. Sheets, dialogs and controls keep [md] and
-  /// [lg]; only the tile goes crisp.
-  static const double card = 10.0;
+  /// 18 dp, matching [ZplayLookRadius.card]: a 190 dp poster with a 14 dp
+  /// corner reads as a soft pill next to its own artwork, and the card is the
+  /// one surface a viewer scans dozens of at once. Sheets, dialogs and controls
+  /// keep [md] and [lg].
+  static const double card = 18.0;
 
   static const BorderRadius xsAll = BorderRadius.all(Radius.circular(xs));
   static const BorderRadius smAll = BorderRadius.all(Radius.circular(sm));
@@ -145,8 +145,8 @@ abstract final class ZplayRadius {
 }
 
 /// VyseTV's radius scale (lib/core/look.dart, GPL-3.0, Ayman): big soft corners,
-/// bigger the bigger the thing. Kept beside [ZplayRadius] until the existing
-/// call sites migrate; [ZplayRadius.card] stays 10 for now.
+/// bigger the bigger the thing. Kept beside [ZplayRadius] for the call sites
+/// still migrating; [ZplayRadius.card] is now 18, matching [card].
 abstract final class ZplayLookRadius {
   static const double tag = 8.0;
   static const double chip = 12.0;
