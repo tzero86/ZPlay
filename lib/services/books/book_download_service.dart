@@ -81,6 +81,16 @@ class BookDownloadService {
     return null;
   }
 
+  /// Finds a downloaded copy of a book whatever format it was saved in, since
+  /// the file type is only known once a copy has been resolved.
+  Future<File?> findDownloadedBook(String md5) async {
+    for (final type in const ['epub', 'pdf']) {
+      final file = await getDownloadedBook(md5, type);
+      if (file != null) return file;
+    }
+    return null;
+  }
+
   /// Downloads any book file (EPUB, PDF, MOBI, AZW3, FB2, TXT, CBZ, LIT, LRF).
   Future<File?> downloadBook(
     BookResult book, {
@@ -103,12 +113,11 @@ class BookDownloadService {
     _updateProgress(md5, 0.01);
     onProgress?.call(0.01);
 
-    // Try primary URL, then fallback clean URL
-    final candidateUrls = <String>[
-      if (book.downloadUrl.isNotEmpty) book.downloadUrl,
-      'https://api.bookracy.com/download/$md5/book.${book.bookFiletype}',
-      if (book.link.isNotEmpty && book.link != book.downloadUrl) book.link,
-    ];
+    final downloadUrl = book.downloadUrl;
+    if (downloadUrl.isEmpty) {
+      throw const FormatException('Book has no downloadable file');
+    }
+    final candidateUrls = <String>[downloadUrl];
 
     Exception? lastException;
     final client = HttpClient();
@@ -122,12 +131,6 @@ class BookDownloadService {
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36',
         );
         request.headers.set('Accept', '*/*');
-        request.headers.set('Referer', 'https://bookracy.com/');
-        request.headers.set('Origin', 'https://bookracy.com');
-        request.headers.set(
-          'sec-ch-ua',
-          '"Not(A:Brand";v="99", "Google Chrome";v="133", "Chromium";v="133"',
-        );
 
         final response = await request.close();
 

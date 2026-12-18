@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../models/book/book_result.dart';
-import '../../services/books/bookracy_service.dart';
+import '../../services/books/book_catalog_service.dart';
 import '../../services/books/continue_reading_service.dart';
 import '../../services/books/reader_settings.dart';
 import '../../services/layout/form_factor.dart';
@@ -103,7 +103,7 @@ class _BooksPageState extends State<BooksPage> {
     });
 
     try {
-      final results = await BookracyService.instance.searchBooks(
+      final results = await BookCatalogService.searchBooks(
         query: _currentQuery,
         page: _currentPage,
         limit: 80,
@@ -129,7 +129,7 @@ class _BooksPageState extends State<BooksPage> {
     setState(() => _loadingMore = true);
     try {
       _currentPage++;
-      final more = await BookracyService.instance.searchBooks(
+      final more = await BookCatalogService.searchBooks(
         query: _currentQuery,
         page: _currentPage,
         limit: 80,
@@ -480,11 +480,6 @@ class _BooksPageState extends State<BooksPage> {
           TabStripOption<String?>(value: null, label: 'All Formats'),
           TabStripOption<String?>(value: 'epub', label: 'EPUB'),
           TabStripOption<String?>(value: 'pdf', label: 'PDF'),
-          TabStripOption<String?>(value: 'mobi', label: 'MOBI'),
-          TabStripOption<String?>(value: 'azw3', label: 'AZW3'),
-          TabStripOption<String?>(value: 'fb2', label: 'FB2'),
-          TabStripOption<String?>(value: 'txt', label: 'TXT'),
-          TabStripOption<String?>(value: 'cbz', label: 'CBZ'),
         ],
         selected: _selectedFormat,
         onSelected: (format) {
@@ -653,7 +648,7 @@ class _BookCard extends StatelessWidget {
                         // card anatomy puts the type badge on the focused card
                         // and leaves a resting card bare; it is `Positioned`, so
                         // appearing moves nothing.
-                        if (state.focused)
+                        if (state.focused && book.bookFiletype.isNotEmpty)
                           Positioned(
                             top: ZplaySpacing.s8,
                             left: ZplaySpacing.s8,

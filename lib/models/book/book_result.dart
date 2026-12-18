@@ -18,6 +18,17 @@ class BookResult {
   final String externalCoverUrl;
   final String otherTitles;
 
+  /// Internet Archive item ids that may hold a downloadable public-domain copy.
+  /// Open Library exposes these on a work; the reader resolves one on demand.
+  final List<String> archiveIds;
+
+  /// Source page to open when no offline copy is available.
+  final String webUrl;
+
+  /// Only public-domain works may be downloaded as files; a metadata-only
+  /// result hands off to its source page instead.
+  final bool isPublicDomain;
+
   const BookResult({
     this.id = 0,
     required this.title,
@@ -37,6 +48,9 @@ class BookResult {
     this.cid = '',
     this.externalCoverUrl = '',
     this.otherTitles = '',
+    this.archiveIds = const [],
+    this.webUrl = '',
+    this.isPublicDomain = false,
   });
 
   factory BookResult.fromJson(Map<String, dynamic> json) {
@@ -59,6 +73,43 @@ class BookResult {
       cid: (json['cid'] ?? '').toString().trim(),
       externalCoverUrl: (json['external_cover_url'] ?? '').toString().trim(),
       otherTitles: (json['other_titles'] ?? '').toString().trim(),
+      archiveIds: (json['archive_ids'] is List)
+          ? (json['archive_ids'] as List).whereType<String>().toList()
+          : const [],
+      webUrl: (json['web_url'] ?? '').toString().trim(),
+      isPublicDomain: json['is_public_domain'] == true,
+    );
+  }
+
+  /// The download resolver fills in the real file URL and format once it has
+  /// picked a copy from the Internet Archive; nothing else about the work changes.
+  BookResult copyWith({
+    String? link,
+    String? bookFiletype,
+    String? bookSize,
+  }) {
+    return BookResult(
+      id: id,
+      title: title,
+      author: author,
+      md5: md5,
+      link: link ?? this.link,
+      bookImage: bookImage,
+      bookFiletype: bookFiletype ?? this.bookFiletype,
+      bookLang: bookLang,
+      bookSize: bookSize ?? this.bookSize,
+      bookLength: bookLength,
+      description: description,
+      publisher: publisher,
+      year: year,
+      series: series,
+      isbn: isbn,
+      cid: cid,
+      externalCoverUrl: externalCoverUrl,
+      otherTitles: otherTitles,
+      archiveIds: archiveIds,
+      webUrl: webUrl,
+      isPublicDomain: isPublicDomain,
     );
   }
 
@@ -82,6 +133,9 @@ class BookResult {
       'cid': cid,
       'external_cover_url': externalCoverUrl,
       'other_titles': otherTitles,
+      'archive_ids': archiveIds,
+      'web_url': webUrl,
+      'is_public_domain': isPublicDomain,
     };
   }
 
@@ -110,19 +164,10 @@ class BookResult {
 
   String get coverUrl {
     if (bookImage.isNotEmpty) return bookImage;
-    if (externalCoverUrl.isNotEmpty) return externalCoverUrl;
-    if (md5.isNotEmpty) {
-      return 'https://api.bookracy.com/cover/$md5/thumbnail.jpg?title=${Uri.encodeComponent(title)}&author=${Uri.encodeComponent(author)}';
-    }
-    return '';
+    return externalCoverUrl;
   }
 
-  String get downloadUrl {
-    if (link.isNotEmpty) return link;
-    if (md5.isNotEmpty) {
-      final ext = bookFiletype.isNotEmpty ? bookFiletype : 'epub';
-      return 'https://api.bookracy.com/download/$md5/${Uri.encodeComponent(title)}.$ext?author=${Uri.encodeComponent(author)}';
-    }
-    return '';
-  }
+  /// Empty until a source has been resolved. The detail sheet falls back to
+  /// [webUrl] when there is no offline copy to download.
+  String get downloadUrl => link;
 }

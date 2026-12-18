@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../models/book/book_result.dart';
+import '../../services/books/book_catalog_service.dart';
 import '../../services/books/book_download_service.dart';
 import '../../services/books/continue_reading_service.dart';
 import '../audiobooks/generate_audiobook_screen.dart';
@@ -35,6 +37,7 @@ class _BookDetailSheetState extends State<BookDetailSheet> {
   bool _isDownloaded = false;
   File? _downloadedFile;
   bool _isDownloading = false;
+  bool _resolving = false;
   double _downloadProgress = 0.0;
   bool _checkingStatus = true;
 
@@ -47,9 +50,8 @@ class _BookDetailSheetState extends State<BookDetailSheet> {
   Future<void> _checkDownloadStatus() async {
     File? downloaded;
     try {
-      downloaded = await BookDownloadService.instance.getDownloadedBook(
+      downloaded = await BookDownloadService.instance.findDownloadedBook(
         widget.book.md5,
-        widget.book.bookFiletype,
       );
     } catch (e) {
       debugPrint('[BookDetailSheet] Could not check download status: $e');
@@ -64,19 +66,35 @@ class _BookDetailSheetState extends State<BookDetailSheet> {
 
   Future<void> _startReadOrDownload() async {
     if (_isDownloaded && _downloadedFile != null) {
-      _openReader(_downloadedFile!);
+      _openReader(_downloadedFile!, widget.book);
       return;
     }
 
-    // Start download and open upon completion
-    setState(() {
-      _isDownloading = true;
-      _downloadProgress = 0.01;
-    });
+    setState(() => _resolving = true);
 
+    var book = widget.book;
     try {
+      // Open Library works don't name a file until a copy is found. Resolve it
+      // here, on tap, so a grid of a hundred covers doesn't cost a hundred
+      // Archive metadata reads.
+      if (book.downloadUrl.isEmpty) {
+        book = await BookCatalogService.resolveDownload(book) ?? book;
+      }
+      if (!mounted) return;
+      if (book.downloadUrl.isEmpty) {
+        setState(() => _resolving = false);
+        await _openSourcePage();
+        return;
+      }
+
+      setState(() {
+        _resolving = false;
+        _isDownloading = true;
+        _downloadProgress = 0.01;
+      });
+
       final file = await BookDownloadService.instance.downloadBook(
-        widget.book,
+        book,
         onProgress: (p) {
           if (mounted) {
             setState(() => _downloadProgress = p);
@@ -92,42 +110,73 @@ class _BookDetailSheetState extends State<BookDetailSheet> {
       });
 
       if (file != null) {
-        _openReader(file);
+        _openReader(file, book);
       }
     } catch (e) {
+      debugPrint('[BookDetailSheet] Download failed: $e');
       if (!mounted) return;
-      setState(() => _isDownloading = false);
+      setState(() {
+        _resolving = false;
+        _isDownloading = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to download book: $e'),
+          content: const Text(
+            'Could not download this book. Check your connection and try again.',
+          ),
           backgroundColor: context.tokens.danger,
+          action: widget.book.webUrl.isEmpty
+              ? null
+              : SnackBarAction(
+                  label: 'Open Source',
+                  onPressed: () => _openSourcePage(),
+                ),
         ),
       );
     }
   }
 
-  void _openReader(File file) {
+  /// A work with no public-domain file is still readable on its source site.
+  Future<void> _openSourcePage() async {
+    if (!mounted) return;
+    final uri = Uri.tryParse(widget.book.webUrl);
+    if (uri == null || widget.book.webUrl.isEmpty) {
+      _showMessage('This book has no offline copy or source page.');
+      return;
+    }
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && mounted) {
+      _showMessage('Could not open ${widget.book.webUrl}');
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _openReader(File file, BookResult book) {
     Navigator.of(context).pop(); // Close sheet
 
-    final progress = ContinueReadingService.getProgress(widget.book.md5);
+    final progress = ContinueReadingService.getProgress(book.md5);
 
-    if (widget.book.isPdf) {
+    if (book.isPdf) {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (ctx) => PdfReaderPage(
             file: file,
-            book: widget.book,
+            book: book,
             initialPage: progress?.currentPage ?? 1,
           ),
         ),
       );
     } else {
-      // EPUB, FB2, MOBI, AZW3, TXT, CBZ, LIT, LRF all open in universal reader
+      // Only EPUB and PDF are ever resolved for download
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (ctx) => EpubReaderPage(
             file: file,
-            book: widget.book,
+            book: book,
             initialChapterIndex: progress?.chapterIndex ?? 0,
             initialScrollOffset: progress?.scrollOffset ?? 0.0,
           ),
@@ -285,7 +334,8 @@ class _BookDetailSheetState extends State<BookDetailSheet> {
                             // the cover for the eye.
                             Text(
                               [
-                                book.bookFiletype.toUpperCase(),
+                                if (book.bookFiletype.isNotEmpty)
+                                  book.bookFiletype.toUpperCase(),
                                 if (book.bookSize.isNotEmpty) book.bookSize,
                                 if (book.year.isNotEmpty) book.year,
                                 if (book.bookLang.isNotEmpty) book.bookLang,
@@ -353,13 +403,15 @@ class _BookDetailSheetState extends State<BookDetailSheet> {
                         child: PillButton(
                           label: _isDownloading
                               ? 'Downloading ${(_downloadProgress * 100).round()}%...'
+                              : _resolving
+                              ? 'Finding a copy...'
                               : hasProgress
                               ? 'Resume Reading'
                               : 'Read Now',
                           icon: hasProgress
                               ? Icons.play_arrow_rounded
                               : Icons.auto_stories_rounded,
-                          onPressed: _checkingStatus || _isDownloading
+                          onPressed: _checkingStatus || _isDownloading || _resolving
                               ? null
                               : _startReadOrDownload,
                           expand: true,
@@ -390,10 +442,14 @@ class _BookDetailSheetState extends State<BookDetailSheet> {
                           tooltip: 'Delete downloaded file',
                           danger: true,
                           onTap: () async {
-                            await BookDownloadService.instance.deleteBook(
-                              book.md5,
-                              book.bookFiletype,
-                            );
+                            final saved = _downloadedFile;
+                            if (saved != null) {
+                              final name = saved.path.split(RegExp(r'[\\/]')).last;
+                              await BookDownloadService.instance.deleteBook(
+                                book.md5,
+                                name.substring(name.lastIndexOf('.') + 1),
+                              );
+                            }
                             _checkDownloadStatus();
                           },
                         ),
@@ -423,10 +479,11 @@ class _BookDetailSheetState extends State<BookDetailSheet> {
                     if (book.isbn.isNotEmpty) _buildInfoRow('ISBN', book.isbn),
                     if (book.bookLang.isNotEmpty)
                       _buildInfoRow('Language', book.bookLang),
-                    _buildInfoRow(
-                      'File Format',
-                      book.bookFiletype.toUpperCase(),
-                    ),
+                    if (book.bookFiletype.isNotEmpty)
+                      _buildInfoRow(
+                        'File Format',
+                        book.bookFiletype.toUpperCase(),
+                      ),
                     if (book.bookSize.isNotEmpty)
                       _buildInfoRow('Size', book.bookSize),
                     const SizedBox(height: ZplaySpacing.s16),
