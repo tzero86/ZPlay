@@ -9,6 +9,7 @@ import '../../models/my_list/my_list_item.dart';
 import '../../services/metadata/bestsimilar_scraper.dart';
 import '../../services/metadata/metadata_service.dart';
 import '../../services/my_list/my_list_service.dart';
+import '../../services/continue_watching/continue_watching_service.dart';
 import '../../services/playback/quick_play_settings.dart';
 import '../../services/cloudstream/cloudstream_manager.dart';
 import '../../utils/navigation/route_transitions.dart';
@@ -192,6 +193,18 @@ class _DetailsPageState extends State<DetailsPage>
     super.dispose();
   }
 
+  /// Whether this title (this episode, for a series) has saved progress, so
+  /// Play is a resume and should reuse the source it was watched on.
+  bool _hasSavedProgress(Video? ep) {
+    final detail = _detail;
+    if (detail == null || _isCollection) return false;
+    return ContinueWatchingService.activeItems.value.any(
+      (i) =>
+          i.id == detail.id &&
+          (ep == null || (i.season == ep.season && i.episode == ep.episode)),
+    );
+  }
+
   Future<void> _handlePlayAction(Video? ep) async {
     if (_detail == null) return;
 
@@ -205,6 +218,7 @@ class _DetailsPageState extends State<DetailsPage>
           isCollection: _isCollection,
           quickPlay:
               QuickPlaySettings.enabled.value && !_isSeries && !_isCollection,
+          resumeLastSource: _hasSavedProgress(ep),
         ),
       ),
     );

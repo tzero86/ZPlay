@@ -41,6 +41,8 @@ class PlayerPanelController extends ChangeNotifier {
   /// Switches tab while open. The opener is untouched.
   void select(PlayerPanelTab tab) {
     if (_tab == null || _tab == tab) return;
+    // The outgoing pane's claim must not catch Back during its slide-out.
+    backClaim = null;
     _tab = tab;
     notifyListeners();
   }
@@ -48,6 +50,7 @@ class PlayerPanelController extends ChangeNotifier {
   /// Closes the panel. The opener stays until [takeOpener] claims it.
   void close() {
     if (_tab == null) return;
+    backClaim = null;
     _tab = null;
     notifyListeners();
   }

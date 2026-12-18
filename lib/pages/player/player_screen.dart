@@ -26,11 +26,14 @@ import '../../services/debrid/debrid_rejection_store.dart';
 import '../../services/debrid/models/debrid_error.dart';
 import '../../services/layout/form_factor.dart';
 import '../../services/stream/best_source_finder.dart';
+import '../../services/player/seek_burst.dart';
+import '../../services/player/subtitle_timing_memory.dart';
 import '../../services/player/up_next_logic.dart';
 import '../../services/player/chapter_markers.dart';
 import '../../services/player/mpv_chapter_reader.dart';
 import '../../models/player/player_chapter.dart';
 import '../../services/playback/autoplay_settings.dart';
+import '../../services/playback/last_source.dart';
 import '../../widgets/player/player_up_next_card.dart';
 import '../../services/stream/stream_service.dart';
 import '../../services/stream/torrent_stream_service.dart';
@@ -241,8 +244,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Future<void> _requestStop() => _engine?.stop() ?? _player.stop();
 
-  void _requestSeek(Duration position) =>
-      _engine?.seek(position) ?? _player.seek(position);
+  /// A seek from a key, a tap or the bar: a run of them reaches the engine as one seek where
+  /// the run ended ([SeekBurst]), the first going at once.
+  void _requestSeek(Duration position) => _seekBurst.request(position);
+
+  late final SeekBurst _seekBurst = SeekBurst(_engineSeek);
+
+  void _engineSeek(Duration position) {
+    if (!mounted) return;
+    _engine?.seek(position) ?? _player.seek(position);
+  }
 
   void _requestSetRate(double rate) =>
       _engine?.setRate(rate) ?? _player.setRate(rate);
@@ -355,6 +366,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _setPosition(Duration pos) {
     _position = pos;
     _positionNotifier.value = pos;
+    _seekBurst.positionAt(pos);
     _onPlaybackTick(pos);
   }
 
@@ -585,7 +597,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           }
         }
       } catch (e) {
-        print('[PlayerScreen] Warning setting native header properties: $e');
+        debugPrint('[PlayerScreen] Warning setting native header properties: $e');
       }
     }
     await _player.open(
@@ -872,6 +884,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// Wall-clock instant playback first reported as playing for the current
   /// stream. Used to detect a stream that stalls before its first frame.
   DateTime? _playbackStartedAt;
+
+  /// The title key and source last written to [LastSourceStore], so the
+  /// periodic progress save writes it once per stream, not every tick.
+  String? _rememberedSourceSig;
   String? _fallbackNoticeText;
   Timer? _fallbackNoticeTimer;
 
@@ -1112,6 +1128,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   );
 
   void _evaluateUpNext(Duration pos) {
+    if (_isLocked) return;
     final Video? cur = _currentEpisode;
     final List<Video>? videos = widget.detail?.videos;
     final bool inWindow =
@@ -1186,7 +1203,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final int run = ++_nextRun;
     _upNextDismissedFor = _currentEpisode?.id;
     _hideUpNext();
-    _showNotice('Finding the next episode…');
+    _showNotice('Finding the next episode…', sticky: true);
     StreamSource? found;
     try {
       final List<StreamSource> candidates = <StreamSource>[
@@ -1195,7 +1212,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (candidates.length < 2) {
         candidates.addAll(await _scrapeSourcesFor(next));
       }
-      if (!mounted || run != _nextRun) return;
+      if (!mounted || run != _nextRun) {
+        _clearNextNotice();
+        return;
+      }
       final List<StreamSource> prepared = BestSourceFinder.prepare(
         candidates,
         exclude: _currentSource,
@@ -1209,7 +1229,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     } catch (_) {
       found = null;
     }
-    if (!mounted || run != _nextRun) return;
+    if (!mounted || run != _nextRun) {
+      _clearNextNotice();
+      return;
+    }
+    _clearNextNotice();
     if (found != null) {
       _playNewSource(found, next);
     } else {
@@ -1325,6 +1349,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _notDeliveringNoticeShown = false;
     _hasReceivedFirstVideoFrame = false;
     _hasRetriedWithoutSeek = false;
+    _seekBurst.cancel();
     _openSettled = false;
     _pausedByUser = false;
     _playbackStartedAt = null;
@@ -1334,12 +1359,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _bufferingStallTimer = null;
     String? streamUrl;
 
-    print('[PlayerScreen] Initializing playback:');
-    print('[PlayerScreen]   Title: $_currentTitle');
-    print('[PlayerScreen]   Source Name: ${_currentSource.name}');
-    print('[PlayerScreen]   Addon Name: ${_currentSource.addonName}');
-    print('[PlayerScreen]   Source Title: ${_currentSource.title}');
-    print('[PlayerScreen]   Raw URL: ${redactUrl(_currentSource.url)}');
+    if (kDebugMode) {
+      debugPrint('[PlayerScreen] Initializing playback:');
+      debugPrint('[PlayerScreen]   Title: $_currentTitle');
+      debugPrint('[PlayerScreen]   Source Name: ${_currentSource.name}');
+      debugPrint('[PlayerScreen]   Addon Name: ${_currentSource.addonName}');
+      debugPrint('[PlayerScreen]   Source Title: ${_currentSource.title}');
+      debugPrint('[PlayerScreen]   Raw URL: ${redactUrl(_currentSource.url)}');
+    }
 
     try {
       final rawUrl = _currentSource.url;
@@ -1349,9 +1376,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
       // which is not the case it is on this device to be right about.
       if (rawUrl != null &&
           (File(rawUrl).existsSync() || _currentSource.name == 'Downloaded')) {
-        print(
-          '[PlayerScreen] Initializing offline local file playback: $rawUrl',
-        );
+        if (kDebugMode) {
+          debugPrint(
+            '[PlayerScreen] Initializing offline local file playback: $rawUrl',
+          );
+        }
         _activeStreamUrl = rawUrl;
         await _openOnMpv(ve.EngineRequest(url: rawUrl));
         await PlayerSettings.applyPostOpenProperties(_player);
@@ -1407,7 +1436,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           }
 
           streamUrl = debridFiles.first.downloadUrl;
-          print(
+          debugPrint(
             '[PlayerScreen] Debrid resolved stream URL: ${redactUrl(streamUrl)}',
           );
         } else {
@@ -1449,7 +1478,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
       final cleanUri = Uri.parse(sanitizedUrlStr);
       _activeStreamUrl = sanitizedUrlStr;
-      print(
+      debugPrint(
         '[PlayerScreen] Opening direct network stream URL: ${redactUrl(cleanUri.toString())} '
         '(headers: ${playerHeaders.keys})',
       );
@@ -1516,7 +1545,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _setSubtitleScale(_subtitleScale);
       }
 
-      print(
+      debugPrint(
         '[PlayerScreen SUCCESS] Player opened media successfully for ${redactUrl(streamUrl)}',
       );
 
@@ -1604,11 +1633,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
         redactedError,
         context: 'PlayerScreen.initStream $_currentTitle',
       );
-      print(
+      debugPrint(
         '[PlayerScreen ERROR] Failed to initialize stream URL: "${redactUrl(streamUrl)}"',
       );
-      print('[PlayerScreen ERROR] Exception: $redactedError');
-      print('[PlayerScreen ERROR] StackTrace:\n$redactedStack');
+      debugPrint('[PlayerScreen ERROR] Exception: $redactedError');
+      debugPrint('[PlayerScreen ERROR] StackTrace:\n$redactedStack');
 
       if (!mounted) return;
 
@@ -1654,7 +1683,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       redactTextUrls('$e'),
       context: '${e.service} ${e.kind.name} ${redactTextUrls(e.detail)}',
     );
-    print(
+    debugPrint(
       '[PlayerScreen] Debrid failure (${e.kind.name}) from ${e.service}: ${redactTextUrls(e.detail)}',
     );
     if (!mounted) return;
@@ -2067,13 +2096,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// Shows a brief, non-blocking notice in the recovery HUD. Used for playback
   /// fallbacks the user should know about but which are not errors, so playback
   /// is never interrupted to say them.
-  void _showNotice(String text) {
+  /// A [sticky] notice stays up until it is cleared, for work that can outlast
+  /// the usual few seconds.
+  void _showNotice(String text, {bool sticky = false}) {
     if (!mounted) return;
     setState(() => _fallbackNoticeText = text);
     _fallbackNoticeTimer?.cancel();
+    if (sticky) return;
     _fallbackNoticeTimer = Timer(const Duration(seconds: 4), () {
       if (mounted) setState(() => _fallbackNoticeText = null);
     });
+  }
+
+  void _clearNextNotice() {
+    if (!mounted || _fallbackNoticeText != 'Finding the next episode…') return;
+    setState(() => _fallbackNoticeText = null);
   }
 
   /// The source height the no-video watchdog gates on, or 0 when neither the
@@ -2394,9 +2431,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
       final targetEpisode = isColl ? null : _currentEpisode?.episode;
       final showName = cleanMediaTitle(targetName);
 
-      print(
-        '[PlayerScreen] Scraping initial subtitles for "$showName" (year: $targetYear, imdb: $targetImdbId)...',
-      );
+      if (kDebugMode) {
+        debugPrint(
+          '[PlayerScreen] Scraping initial subtitles for "$showName" (year: $targetYear, imdb: $targetImdbId)...',
+        );
+      }
 
       await for (final batch in SubtitleService().streamSubtitles(
         showName,
@@ -2515,7 +2554,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// hidden, because an invisible control must not take focus.
   void _focusHudEntry() {
     if (!FormFactorService.hasRemoteInput || !_showControls) return;
-    _hudEntryFocusNode.requestFocus();
+    // After the frame: hidden chrome is excluded from focus, and the rebuild
+    // that lifts the exclusion has not run yet when the HUD is just revealed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_showControls) return;
+      _hudEntryFocusNode.requestFocus();
+    });
   }
 
   /// Whether one of the player's own controls holds focus.
@@ -2831,6 +2875,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _selectEmbeddedSubtitle(PlayerEmbeddedSubtitle embedded) {
     SubtitleService().deleteSubtitleFile(_currentSubtitlePath);
+    _clearTimingKey();
     setState(() {
       _selectedEmbeddedSubtitleIndex = embedded.index;
       _currentSubtitleVariant = SubtitleVariant(
@@ -2865,6 +2910,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _disableSubtitles() {
     SubtitleService().deleteSubtitleFile(_currentSubtitlePath);
+    _clearTimingKey();
     setState(() {
       _isSubtitleEnabled = false;
       _currentSubtitleVariant = null;
@@ -2875,8 +2921,70 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _requestNoSubtitle();
   }
 
+  // ── Subtitle timing memory ────────────────────────────────────────────────
+  //
+  // The delay a viewer settles on (a nudge, a cue-sync pick, a speech-sync save) is kept per
+  // title, episode and subtitle file, and put back when that file loads for that title again.
+
+  /// The memory key of the external subtitle being shown, or null (none, or an embedded one).
+  String? _timingKey;
+  Timer? _timingTimer;
+
+  String _timingKeyFor(SubtitleVariant v) => SubtitleTimingMemory.keyFor(
+    title: widget.detail?.id ?? widget.title,
+    season: _currentEpisode?.season,
+    episode: _currentEpisode?.episode,
+    subtitleId: SubtitleTimingMemory.subtitleId(v),
+  );
+
+  /// Writes a delay still waiting out its pause, then stops watching the subtitle.
+  void _clearTimingKey() {
+    _flushTiming();
+    _timingKey = null;
+  }
+
+  void _flushTiming() {
+    final key = _timingKey;
+    if (_timingTimer == null || key == null) return;
+    _timingTimer!.cancel();
+    _timingTimer = null;
+    unawaited(SubtitleTimingMemory.remember(key, _subtitleDelayMs / 1000.0));
+  }
+
+  /// The delay moved by the viewer: remembered once it has been still for a moment.
+  void _scheduleTimingMemory() {
+    if (_timingKey == null) return;
+    _timingTimer?.cancel();
+    _timingTimer = Timer(const Duration(seconds: 1), _flushTiming);
+  }
+
+  /// Puts back the delay remembered for [variant], if any, and says so with an Undo.
+  Future<void> _restoreRememberedTiming(SubtitleVariant variant, String key) async {
+    final saved = await SubtitleTimingMemory.recall(key);
+    if (saved == null || !mounted || !identical(_currentSubtitleVariant, variant)) return;
+    final before = _subtitleDelayMs / 1000.0;
+    if ((saved - before).abs() < 0.05) return;
+    await _applyLiveDelay(saved, remember: false);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Subtitle timing restored (${saved > 0 ? '+' : ''}${saved.toStringAsFixed(1)}s)'),
+        duration: const Duration(seconds: 4),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            if (!mounted || !identical(_currentSubtitleVariant, variant)) return;
+            unawaited(_applyLiveDelay(before, remember: false));
+            unawaited(SubtitleTimingMemory.forget(key));
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _loadSubtitle(SubtitleVariant variant) async {
     SubtitleService().deleteSubtitleFile(_currentSubtitlePath);
+    _clearTimingKey();
     _currentSubtitleVariant = variant;
     _selectedEmbeddedSubtitleIndex = null;
     _isSubtitleEnabled = true;
@@ -2911,7 +3019,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _currentSubFormat = parseResult.format;
       }
     } catch (e) {
-      print('[PlayerScreen] Subtitle cues parse error: $e');
+      debugPrint('[PlayerScreen] Subtitle cues parse error: $e');
     }
 
     _currentSubtitlePath = path;
@@ -2921,8 +3029,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _applyMpvSubtitleStyling();
 
     if (_subtitleDelayMs != 0) {
-      await _applyLiveDelay(_subtitleDelayMs / 1000.0);
+      await _applyLiveDelay(_subtitleDelayMs / 1000.0, remember: false);
     }
+
+    final timingKey = _timingKeyFor(variant);
+    _timingKey = timingKey;
+    unawaited(_restoreRememberedTiming(variant, timingKey));
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -2987,8 +3099,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// `sub-delay` is libmpv's, so on Media3 this is a no-op rather than a
   /// silently wrong offset: the app's own sync bar bakes the shift into the
   /// cues instead, which is the only route that survives an engine change.
-  Future<void> _applyLiveDelay(double delaySec) async {
+  ///
+  /// [remember] is false for a delay the app puts back itself rather than one the viewer set.
+  Future<void> _applyLiveDelay(double delaySec, {bool remember = true}) async {
     _subtitleDelayMs = delaySec * 1000.0;
+    if (remember) _scheduleTimingMemory();
     _subtitleDelayN.value = delaySec;
     if (mounted) setState(() {});
     if (_engine != null) return;
@@ -2996,7 +3111,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     try {
       np.setProperty('sub-delay', delaySec.toString());
     } catch (e) {
-      print('[PlayerScreen] applyLiveDelay error: $e');
+      debugPrint('[PlayerScreen] applyLiveDelay error: $e');
     }
   }
 
@@ -3004,6 +3119,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
     List<SubCue> syncedCues,
     double offsetSec,
   ) async {
+    final shift = SubtitleTimingMemory.uniformShift(_currentCues, syncedCues);
+    final timingKey = _timingKey;
+    if (shift != null && timingKey != null) {
+      _timingTimer?.cancel();
+      _timingTimer = null;
+      unawaited(SubtitleTimingMemory.remember(timingKey, shift));
+    }
     _currentCues = syncedCues;
     _subtitleDelayN.value = 0;
     _subtitleDelayMs =
@@ -3072,9 +3194,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not load subtitle: $errorMsg'),
-            duration: const Duration(seconds: 3),
+          const SnackBar(
+            content: Text('Could not load subtitle.'),
+            duration: Duration(seconds: 3),
           ),
         );
       }
@@ -3135,7 +3257,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       redactTextUrls(errorMsg),
       context: 'PlayerScreen.playback $_currentTitle',
     );
-    print(
+    debugPrint(
       '[PlayerScreen ERROR] Critical player error on dead stream: ${redactTextUrls(errorMsg)}',
     );
 
@@ -3321,7 +3443,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _seekRelative(Duration offset) {
-    final cur = _positionValue;
+    // From where a run of skips is heading, so held or repeated presses add up.
+    final cur = _seekBurst.target ?? _positionValue;
     final dur = _durationValue;
     final target = cur + offset;
     final clamped = target < Duration.zero
@@ -3636,6 +3759,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _duration = Duration.zero;
       _subtitleGroups = [];
       _currentSubtitlePath = null;
+      _clearTimingKey();
       _activeStreamUrl = null;
       _currentCues = [];
       _currentSubtitleVariant = prevVariant;
@@ -3751,6 +3875,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
       positionSeconds: pos,
       totalDurationSeconds: dur,
     );
+    _rememberLastSource();
+  }
+
+  /// Notes the stream that is actually playing, for resuming on it later.
+  void _rememberLastSource() {
+    final record = LastSource.fromStream(_currentSource);
+    final key = LastSource.keyFor(
+      widget.detail!.id,
+      season: _currentEpisode?.season,
+      episode: _currentEpisode?.episode,
+    );
+    final sig = '$key|${record.toJson()}';
+    if (sig == _rememberedSourceSig) return;
+    _rememberedSourceSig = sig;
+    unawaited(LastSourceStore.remember(key, record).catchError((_) {}));
   }
 
   void _updateDiscordRpc({bool? isPaused}) {
@@ -3873,6 +4012,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   void dispose() {
     CrashBreadcrumbs.stream('stop', title: _currentTitle);
+    _seekBurst.cancel();
+    _flushTiming();
     for (final s in _subscriptions) {
       s.cancel();
     }
@@ -4148,7 +4289,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           canPop:
               !_isLocked &&
               !_overlayIsOpen &&
-              _upNext == null &&
+              (_upNext == null || _isLocked) &&
               !_upNextBackGuard,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) {
@@ -4158,7 +4299,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               }
             } else if (_overlayIsOpen) {
               _closeOverlaysAndRefocus();
-            } else if (_upNext != null) {
+            } else if (_upNext != null && !_isLocked) {
               _upNextBackGuard = true;
               _upNextBackGuardTimer?.cancel();
               _upNextBackGuardTimer = Timer(
@@ -4707,10 +4848,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
         );
       }
     } catch (e) {
+      debugPrint('[PlayerScreen] Download failed to start: $e');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Download failed to start: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Download failed to start.')),
+        );
       }
     }
   }
@@ -5046,7 +5188,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           // the bar behind it stayed a legal arrow target, and DOWN from the
           // panel's last row landed on the volume slider behind the scrim.
           child: ExcludeFocus(
-            excluding: _overlayIsOpen,
+            excluding: _overlayIsOpen || (!_showControls && !_isLoading),
             child: PlayerChromeFade(
               edge: PlayerChromeEdge.top,
               visible:
@@ -5123,7 +5265,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             // Same reason as the header above: the transport bar must not be
             // reachable by arrows while a modal panel owns the screen.
             child: ExcludeFocus(
-              excluding: _overlayIsOpen,
+              excluding: _overlayIsOpen || !_showControls,
               child: PlayerChromeFade(
                 edge: PlayerChromeEdge.bottom,
                 visible: transportVisible,

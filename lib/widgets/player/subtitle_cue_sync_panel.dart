@@ -4,7 +4,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollDirection;
 
 import '../../dpad/dpad_traversal.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -12,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../../services/player/cue_sync.dart';
 import '../../services/subtitles/subtitle_parser.dart';
 import '../../services/theme/design_tokens.dart';
+import 'follow_hold.dart';
 import 'player_glass.dart';
 import 'player_panel_kit.dart';
 
@@ -59,6 +59,13 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
   final _nudgeNode = FocusNode(debugLabel: 'cueSyncNudge');
   List<int>? _shown;
   bool _follow = true;
+
+  /// Keys and scrolling in the list: the follow leaves it alone for a while.
+  late final FollowHold _hold = FollowHold(onResume: _followScroll);
+
+  /// The row that had focus the last time the list followed; focus on another row means the
+  /// remote is browsing.
+  int? _restRow;
   double? _undoDelay;
   bool _confirm = false;
 
@@ -75,6 +82,7 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
     _sorted = sortedCues(widget.cues);
     _recompute();
     _initialIndex = _highlight;
+    _restRow = _highlight < 0 ? null : _highlight;
     _chipPos = ValueNotifier(_posSec);
     _scroll = ScrollController(
       initialScrollOffset: _highlight < 0
@@ -120,6 +128,7 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
     _chipPos.dispose();
     _nudgeNode.dispose();
     _debounce?.cancel();
+    _hold.dispose();
     _scroll.dispose();
     _search.dispose();
     _searchNode.dispose();
@@ -152,10 +161,35 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
     _followScroll();
   }
 
+  /// The cue row that holds focus, if any.
+  int? _focusedRow() {
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx == null) return null;
+    int? row;
+    ctx.visitAncestorElements((e) {
+      final k = e.widget.key;
+      if (k is ValueKey<String> && k.value.startsWith('cue-')) {
+        row = int.tryParse(k.value.substring(4));
+        return false;
+      }
+      return true;
+    });
+    return row;
+  }
+
+  /// The remote is on a row other than the one focus rested on, or a key or the wheel touched
+  /// the list a moment ago: the spoken line is not chased.
+  bool get _browsing {
+    if (_hold.held) return true;
+    final row = _focusedRow();
+    return row != null && row != _restRow;
+  }
+
   void _followScroll() {
-    if (!_follow || _shown != null || _highlight < 0) return;
+    if (!mounted || !_follow || _shown != null || _highlight < 0) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
+      if (!mounted || !_scroll.hasClients || _browsing) return;
+      _restRow = _focusedRow();
       final p = _scroll.position;
       final target =
           (_highlight * _rowExtent - (p.viewportDimension - _rowExtent) / 2)
@@ -280,11 +314,7 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
                           .toStyle(color: PlayerTheme.inkMuted),
                     ),
                   )
-                : NotificationListener<UserScrollNotification>(
-                    onNotification: (n) {
-                      if (n.direction != ScrollDirection.idle) _follow = false;
-                      return false;
-                    },
+                : _hold.watch(
                     child: ListView.builder(
                       controller: _scroll,
                       itemExtent: _rowExtent,

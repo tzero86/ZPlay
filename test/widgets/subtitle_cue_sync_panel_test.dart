@@ -300,6 +300,36 @@ void main() {
     expect(_focusedText(), contains('Sync to a line'));
   });
 
+  testWidgets('the list does not chase the spoken line while the remote is on another row', (t) async {
+    final h = _Host(_cues(500), pos: const Duration(seconds: 1));
+    await _mount(t, h, disableAnimations: true);
+    double px() => t.state<ScrollableState>(find.byType(Scrollable).last).position.pixels;
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await t.pump(const Duration(milliseconds: 100));
+    final before = px();
+    h.position.value = const Duration(seconds: 1200);
+    await t.pump();
+    await t.pump();
+    await t.pump(const Duration(seconds: 6));
+    expect(px(), before);
+  });
+
+  testWidgets('a scroll holds the follow for a few seconds, then it resumes', (t) async {
+    final h = _Host(_cues(500), pos: const Duration(seconds: 1));
+    await _mount(t, h, disableAnimations: true);
+    double px() => t.state<ScrollableState>(find.byType(Scrollable).last).position.pixels;
+    await t.drag(find.byType(ListView), const Offset(0, -100));
+    await t.pump(const Duration(milliseconds: 100));
+    final before = px();
+    h.position.value = const Duration(seconds: 1200);
+    await t.pump();
+    await t.pump();
+    expect(px(), before);
+    await t.pump(const Duration(seconds: 6));
+    await t.pump();
+    expect(px(), greaterThan(before + 1000));
+  });
+
   testWidgets('Back calls onBack', (t) async {
     final h = _Host(_cues(5));
     await _mount(t, h);

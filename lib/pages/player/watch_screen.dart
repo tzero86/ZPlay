@@ -25,6 +25,7 @@ import '../../services/addon/addon_manager.dart';
 import '../../services/debrid/debrid_service.dart';
 import '../../services/debrid/debrid_rejection_store.dart';
 import '../../services/layout/form_factor.dart';
+import '../../services/playback/last_source.dart';
 import '../../services/stream/best_source_finder.dart';
 import '../../services/stream/stream_health_checker.dart';
 import '../../services/stream/stream_service.dart';
@@ -84,6 +85,11 @@ class WatchScreen extends StatefulWidget {
   /// list one press away ("Choose source", or Back) the whole time.
   final bool quickPlay;
 
+  /// The title has saved progress: play it from the source it was last watched
+  /// on, once that source turns up among the streams. When it does not (addon
+  /// removed, torrent gone) this falls back to quick play or the list.
+  final bool resumeLastSource;
+
   const WatchScreen({
     super.key,
     required this.detail,
@@ -92,6 +98,7 @@ class WatchScreen extends StatefulWidget {
     this.initialPosition,
     this.isCollection = false,
     this.quickPlay = false,
+    this.resumeLastSource = false,
   });
 
   @override
@@ -349,6 +356,7 @@ class _WatchScreenState extends State<WatchScreen>
     }
     _loadDebridState();
     _loadStreams();
+    if (_resumePending) unawaited(_loadLastSource());
 
     // A hash remembered as refused while this screen is open (the player writes
     // one the moment a provider refuses) has to reach the list, so the badge and
@@ -367,6 +375,7 @@ class _WatchScreenState extends State<WatchScreen>
     StreamService.stopAllScrapers();
     _sourceBatchTimer?.cancel();
     _quickPlayStartTimer?.cancel();
+    _resumeTimer?.cancel();
     _quickPlayRun++;
     _chooseSourceNode.dispose();
     _animController.dispose();
@@ -446,6 +455,8 @@ class _WatchScreenState extends State<WatchScreen>
             if (mounted && _isLoadingSources) {
               setState(() => _isLoadingSources = false);
             }
+            _tryResume();
+            _giveUpResume();
             _startQuickPlay();
           },
         );
@@ -465,6 +476,7 @@ class _WatchScreenState extends State<WatchScreen>
     _enqueueProbes(batch);
     // The list is on screen from this frame, so this is the first moment the
     // first row exists to be focused.
+    _tryResume();
     if (firstBatch) {
       _focusFirstSourceRow();
       _armQuickPlay();
@@ -548,7 +560,7 @@ class _WatchScreenState extends State<WatchScreen>
   }
 
   void _armQuickPlay() {
-    if (_quickPlayDone || !_quickPlaySearching) return;
+    if (_quickPlayDone || !_quickPlaySearching || _resumePending) return;
     _quickPlayStartTimer ??= Timer(_quickPlayGrace, () {
       _quickPlayGraceSpent = true;
       _startQuickPlay();
@@ -564,7 +576,9 @@ class _WatchScreenState extends State<WatchScreen>
   void _startQuickPlay() {
     _quickPlayStartTimer?.cancel();
     _quickPlayStartTimer = null;
-    if (!mounted || _quickPlayDone || !_quickPlaySearching) return;
+    if (!mounted || _quickPlayDone || !_quickPlaySearching || _resumePending) {
+      return;
+    }
 
     // The list the viewer sees, in the order they see it.
     final ranked = _filteredSources;
@@ -630,8 +644,92 @@ class _WatchScreenState extends State<WatchScreen>
     });
   }
 
+  // ── Resume on the last source ─────────────────────────────────────────────
+  //
+  // With [WatchScreen.resumeLastSource] the source this title was last played
+  // on is looked up and, once it shows up among the streams, opened at once.
+  // Until then quick play (if on) is held back; if the source never shows up
+  // within [_resumeWait] or the scrape ends, the screen behaves as if the flag
+  // were not set.
+
+  late bool _resumePending = widget.resumeLastSource;
+  LastSource? _lastSource;
+  Timer? _resumeTimer;
+  static const Duration _resumeWait = Duration(seconds: 8);
+
+  Future<void> _loadLastSource() async {
+    final Video? ep = widget.selectedEpisode;
+    final String key = LastSource.keyFor(
+      widget.detail.id,
+      season: ep?.season,
+      episode: ep?.episode,
+    );
+    LastSource? record;
+    try {
+      record = await LastSourceStore.lookup(key);
+    } catch (_) {}
+    if (!mounted || !_resumePending) return;
+    if (record == null) {
+      _giveUpResume();
+      return;
+    }
+    _lastSource = record;
+    _resumeTimer = Timer(_resumeWait, _giveUpResume);
+    if (!_quickPlaySearching && !_quickPlayDone) {
+      setState(() => _quickPlaySearching = true);
+    }
+    _tryResume();
+  }
+
+  /// Opens the remembered source if it is in the list now.
+  void _tryResume() {
+    final LastSource? record = _lastSource;
+    if (!_resumePending || record == null || !mounted) return;
+    final ranked = _filteredSources;
+    final StreamSource? found = record.findIn(
+      ranked.where(_isAutoOpenable).toList(),
+    );
+    if (found == null) return;
+    final int index = ranked.indexWhere((s) => identical(s, found));
+    _resumePending = false;
+    _resumeTimer?.cancel();
+    _quickPlayDone = true;
+    _quickPlayRun++;
+    _quickPlayStartTimer?.cancel();
+    _quickPlayStartTimer = null;
+    setState(() {
+      _quickPlaySearching = false;
+      _quickPlayProgress = null;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (FormFactorService.hasRemoteInput &&
+          _firstSourceFocusNode.context != null) {
+        _firstSourceFocusNode.requestFocus();
+      }
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text('Resuming on ${record.label}')),
+      );
+      _playSourceAt(ranked, index);
+    });
+  }
+
+  /// No remembered source to use: carry on as without the flag.
+  void _giveUpResume() {
+    if (!_resumePending) return;
+    _resumePending = false;
+    _resumeTimer?.cancel();
+    if (widget.quickPlay) {
+      if (_sources.isNotEmpty) _armQuickPlay();
+    } else if (_quickPlaySearching) {
+      _endQuickPlay();
+    }
+  }
+
   /// Choose source, or Back: stop looking and show the list.
   void _cancelQuickPlay() {
+    _resumePending = false;
+    _resumeTimer?.cancel();
     _quickPlayRun++;
     _quickPlayDone = true;
     _quickPlayStartTimer?.cancel();
@@ -1061,7 +1159,9 @@ class _WatchScreenState extends State<WatchScreen>
               ),
               const SizedBox(height: ZplaySpacing.s16),
               Text(
-                'Finding the best source…',
+                _lastSource != null
+                    ? 'Resuming where you left off…'
+                    : 'Finding the best source…',
                 style: ZplayType.body.toStyle(color: tokens.textSecondary),
               ),
               const SizedBox(height: ZplaySpacing.s8),

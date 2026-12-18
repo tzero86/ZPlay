@@ -349,7 +349,9 @@ class _PlayerSeekBarState extends State<PlayerSeekBar>
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
     if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
       _stepFromTarget(-_arrowStep);
       return KeyEventResult.handled;

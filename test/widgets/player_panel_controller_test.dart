@@ -87,4 +87,16 @@ void main() {
     c.close();
     expect(c.episodesSeason, 3);
   });
+
+  testWidgets('select and close drop a stale back claim', (tester) async {
+    final c = PlayerPanelController();
+    addTearDown(c.dispose);
+    c.open(PlayerPanelTab.subtitles);
+    c.backClaim = () {};
+    c.select(PlayerPanelTab.picture);
+    expect(c.handleBack(), isFalse);
+    c.backClaim = () {};
+    c.close();
+    expect(c.handleBack(), isFalse);
+  });
 }

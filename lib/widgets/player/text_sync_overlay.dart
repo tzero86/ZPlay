@@ -322,10 +322,11 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
       await widget.onSave(syncedCues, curDelta);
       widget.onClose();
     } catch (e) {
+      debugPrint('[TextSyncOverlay] Error saving sync: $e');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error saving sync: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save the subtitle sync.')),
+        );
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
