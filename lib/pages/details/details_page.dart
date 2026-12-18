@@ -6,6 +6,8 @@ import '../../models/movie/movie.dart';
 import '../../models/movie/video.dart';
 import '../../models/movie/movie_detail.dart';
 import '../../models/my_list/my_list_item.dart';
+import '../../dpad/dpad_platform.dart';
+import '../../services/layout/device_profile.dart';
 import '../../services/metadata/bestsimilar_scraper.dart';
 import '../../services/metadata/metadata_service.dart';
 import '../../services/my_list/my_list_service.dart';
@@ -14,7 +16,6 @@ import '../../services/playback/quick_play_settings.dart';
 import '../../services/cloudstream/cloudstream_manager.dart';
 import '../../utils/navigation/route_transitions.dart';
 import '../../widgets/common/ambient_light.dart';
-import '../../widgets/common/baked_gradient.dart';
 import '../../widgets/common/focusable_card.dart';
 import '../../widgets/common/horizontal_edge_fade.dart';
 import '../../widgets/common/pill_button.dart';
@@ -55,6 +56,77 @@ typedef _ResolvedBestsimilar = ({
   String type,
   String baseUrl,
 });
+
+// Ported from VyseTV (lib/screens/details/details_page.dart, GPL-3.0, Ayman): the 16:9
+// details art frame, its settle-in scale and the poster fallback.
+/// The title's artwork: a 16:9, undimmed frame that settles into place.
+///
+/// [url] is the backdrop; [fallback] is the poster used when the frame fails
+/// to load. When both are absent the frame is an empty fill-coloured tile.
+class _ArtFrame extends StatelessWidget {
+  const _ArtFrame({required this.url, this.fallback});
+
+  final String? url;
+  final String? fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = url;
+    final lean =
+        DeviceProfile.isTelevision ||
+        MediaQuery.disableAnimationsOf(context) ||
+        DpadPlatform.reducedMotion;
+
+    return AspectRatio(
+      aspectRatio: 16 / 9,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(
+          DeviceProfile.isTelevision ? 22 : ZplayLookRadius.sheet,
+        ),
+        child: ColoredBox(
+          color: context.tokens.fill,
+          child: u == null
+              ? const SizedBox.expand()
+              : TweenAnimationBuilder<double>(
+                  key: ValueKey(u),
+                  tween: Tween(begin: lean ? 1.0 : 1.08, end: 1.0),
+                  duration: lean
+                      ? Duration.zero
+                      : const Duration(milliseconds: 1400),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, s, child) =>
+                      Transform.scale(scale: s, child: child),
+                  child: CachedNetworkImage(
+                    imageUrl: u,
+                    cacheManager: AppImageCache.manager,
+                    fit: BoxFit.cover,
+                    memCacheWidth: 1280,
+                    fadeInDuration: lean
+                        ? Duration.zero
+                        : const Duration(milliseconds: 400),
+                    errorWidget: (_, __, ___) {
+                      final fb = fallback;
+                      if (fb == null || fb == u) {
+                        return const SizedBox.expand();
+                      }
+                      return CachedNetworkImage(
+                        imageUrl: fb,
+                        cacheManager: AppImageCache.manager,
+                        fit: BoxFit.cover,
+                        memCacheWidth: 1280,
+                        fadeInDuration: lean
+                            ? Duration.zero
+                            : const Duration(milliseconds: 400),
+                        errorWidget: (_, __, ___) => const SizedBox.expand(),
+                      );
+                    },
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
 
 class DetailsPage extends StatefulWidget {
   final Movie movie;
@@ -713,36 +785,20 @@ class _DetailsPageState extends State<DetailsPage>
     final topInset = MediaQuery.paddingOf(context).top;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    // Sized from the viewport that is actually left, not from a fraction of a
-    // monitor's height.
-    //
-    // A television is 960x540 dp - 960 wide, which clears the desktop
-    // breakpoint, but only 540 tall. Laying it out like a desktop meant a
-    // 280dp-wide 2:3 poster was 420dp tall on its own, so the poster ran off
-    // the bottom and pushed Play Movie and the rest of the buttons out of the
-    // viewport entirely. The hero is a backdrop offset rather than a real
-    // content height, so it gives way first; the poster is then bounded by
-    // whatever is left, minus the two buttons that must remain visible.
-    final isShortViewport = screenSize.height < 700;
-    final heroFraction = isDesktop ? (isShortViewport ? 0.30 : 0.46) : 0.4;
-    final heroHeight = (screenSize.height * heroFraction).clamp(
-      isShortViewport ? 150.0 : 320.0,
-      520.0,
-    );
+    final double backTop = isDesktop ? ZplaySpacing.s24 : (topInset + 10);
+    // The Back control is 44dp tall (12 + 20 + 12 padding/icon); the content
+    // starts below it instead of hiding under a full-viewport hero.
+    final double topSpace =
+        backTop + 44 + (isDesktop ? ZplaySpacing.s24 : ZplaySpacing.s16);
     final contentMaxWidth = isDesktop ? 1440.0 : double.infinity;
-    final overlap = isDesktop ? (isShortViewport ? 60.0 : 120.0) : 70.0;
-    // What the content column has left to work with, once the backdrop offset,
-    // the horizontal padding and the bottom inset are gone. The poster is
-    // bounded by this so it can never be what pushes the buttons off-screen.
+    // What the content column has left to work with, once the top space, the
+    // horizontal padding and the bottom inset are gone. The art is bounded by
+    // this so it can never be what pushes the buttons off-screen.
     final availableHeight =
-        screenSize.height -
-        (heroHeight - overlap) -
-        ZplaySpacing.s48 -
-        bottomInset;
+        screenSize.height - topSpace - ZplaySpacing.s48 - bottomInset;
 
     return Stack(
       children: [
-        if (bgUrl != null) _buildBackdrop(bgUrl, screenSize),
         Positioned.fill(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
@@ -763,14 +819,15 @@ class _DetailsPageState extends State<DetailsPage>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SizedBox(height: heroHeight - overlap),
+                          SizedBox(height: topSpace),
                           isDesktop
                               ? _buildDesktopLayout(
                                   meta,
+                                  bgUrl,
                                   posterUrl,
                                   availableHeight: availableHeight,
                                 )
-                              : _buildMobileLayout(meta, posterUrl),
+                              : _buildMobileLayout(meta, bgUrl, posterUrl),
                           const SizedBox(height: ZplaySpacing.s32),
                           if (meta.cast.isNotEmpty) ...[
                             _buildCastRow(meta.cast),
@@ -901,7 +958,7 @@ class _DetailsPageState extends State<DetailsPage>
           ),
         ),
         Positioned(
-          top: isDesktop ? ZplaySpacing.s24 : (topInset + 10),
+          top: backTop,
           left: isDesktop ? ZplaySpacing.s48 : ZplaySpacing.s16,
           child: ClipOval(
             child: BackdropFilter(
@@ -943,264 +1000,113 @@ class _DetailsPageState extends State<DetailsPage>
   }
 
   // -------------------------------------------------------------------------
-  // Persistent, full-viewport cinematic backdrop.
-  //
-  // Unlike a hero strip that gets cropped to a fixed height and then hands
-  // off to flat background color, this sits behind the *entire* screen and
-  // stays there while the foreground scrolls over it — so the image never
-  // abruptly disappears, it just gradually recedes under layered scrims.
-  // Three separate gradients do different jobs so no single one has to be
-  // aggressive enough to look like a hard cutoff:
-  //   1. a soft cap at the very top (keeps the back button legible)
-  //   2. a slow bottom fade that only reaches solid bg near ~90% down
-  //   3. a gentle horizontal wash so text on the left never fights the image
-  // -------------------------------------------------------------------------
-  Widget _buildBackdrop(String bgUrl, Size screenSize) {
-    final tokens = context.tokens;
-
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      height: screenSize.height,
-      child: FadeTransition(
-        opacity: _fadeAnimation,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CachedNetworkImage(
-              imageUrl: bgUrl,
-              cacheManager: AppImageCache.manager,
-              memCacheWidth: 1280,
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
-              errorWidget: (_, __, ___) => const SizedBox.shrink(),
-            ),
-            // horizontal wash — darkens where the title/synopsis sit, leaves
-            // the rest of the image breathing room instead of blacking it all out
-            BakedGradient(
-              axis: Axis.horizontal,
-              gradient: LinearGradient(
-                colors: [
-                  tokens.bg,
-                  tokens.surfaceRaised.withValues(alpha: 0.60),
-                  Colors.transparent,
-                ],
-                stops: const [0.0, 0.42, 0.82],
-              ),
-            ),
-            // slow bottom fade — the whole point of the fix: this used to
-            // resolve to solid bg by ~70% of a 300-460px strip, now it takes
-            // nearly the full viewport height to settle
-            BakedGradient(
-              axis: Axis.vertical,
-              gradient: LinearGradient(
-                colors: [
-                  Colors.transparent,
-                  tokens.surfaceRaised.withValues(alpha: 0.40),
-                  tokens.bg,
-                ],
-                stops: const [0.0, 0.62, 0.94],
-              ),
-            ),
-            // top cap so the back button always has contrast
-            BakedGradient(
-              axis: Axis.vertical,
-              gradient: LinearGradient(
-                colors: [tokens.bg.withValues(alpha: 0.45), Colors.transparent],
-                stops: const [0.0, 0.22],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // -------------------------------------------------------------------------
-  // Desktop: real two-column layout. Poster + actions pinned left;
-  // logo/title, metadata, synopsis fill the right. With the backdrop now
-  // persistent behind everything, this row no longer needs a "quick facts"
-  // filler box just to feel less empty underneath the poster — genres are
-  // already in the metadata line, so it's dropped to avoid repeating itself.
+  // Desktop: real two-column layout. Art + actions pinned left; logo/title,
+  // metadata, synopsis fill the right.
   // -------------------------------------------------------------------------
   Widget _buildDesktopLayout(
     MovieDetail meta,
+    String? bgUrl,
     String? posterUrl, {
     required double availableHeight,
   }) {
-    final tokens = context.tokens;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The column is art + gap + Play + gap + Library, and the two buttons
+        // are the part that must never fall below the fold: on a television
+        // "Play Movie" is the only way into the app's main function. So the
+        // 16:9 art frame takes whatever height is left over.
+        final double buttonHeight = PillButton.heightFor(context);
+        const double columnGap = ZplaySpacing.s12;
+        const double artGap = ZplaySpacing.s16;
+        final double maxArtHeight =
+            (availableHeight - buttonHeight * 2 - columnGap - artGap).clamp(
+              0.0,
+              double.infinity,
+            );
+        final double heightCappedWidth = maxArtHeight * 16 / 9;
+        final double artWidth = (constraints.maxWidth * 0.54).clamp(
+          200.0,
+          heightCappedWidth < 200.0 ? 200.0 : heightCappedWidth,
+        );
+        final double artHeight = artWidth * 9 / 16;
 
-    // The column is poster + gap + Play + gap + Library, and the two buttons
-    // are the part that must never fall below the fold: on a television
-    // "Play Movie" is the only way into the app's main function. So the poster
-    // takes whatever height is left over rather than a fixed width that
-    // decides its own height from a 2:3 ratio.
-    //
-    // Both buttons are [PillButton.heightFor] tall and this is that number. 56
-    // was the old private button's height, which is 8 dp more than the pill ever
-    // draws, so the reserve was over-paying by 16 dp of the column and the
-    // poster was coming out short by that much. Read from the shared control's
-    // own height rather than a literal, so the two cannot drift apart again.
-    final double buttonHeight = PillButton.heightFor(context);
-    const double columnGap = ZplaySpacing.s12;
-    const double posterGap = ZplaySpacing.s16;
-    final double maxPosterHeight =
-        availableHeight - buttonHeight * 2 - columnGap - posterGap;
+        // The column is as wide as its widest child needs to be, and the
+        // primary action is one of those children. The art is bounded by the
+        // viewport's height budget, but the CTA's label is bounded by nothing
+        // except the words in it. Take the larger of the two for the column;
+        // the art keeps its own 16:9 box inside it.
+        final double ctaWidth = PillButton.minWidthFor(
+          context,
+          _playLabel,
+          icon: Icons.play_arrow_rounded,
+        );
+        final double columnWidth = ctaWidth > artWidth ? ctaWidth : artWidth;
 
-    // Width is whatever a 2:3 poster of that height needs, capped at the
-    // desktop size so a tall monitor still gets the 280dp column it had.
-    final double posterWidth = (maxPosterHeight * 2 / 3).clamp(120.0, 280.0);
-
-    // The column is as wide as its widest child needs to be, and the primary
-    // action is one of those children. The poster is bounded by the viewport's
-    // height budget - that is deliberate, it is what stopped the poster from
-    // pushing the buttons off a 540 dp screen - but the CTA's label is bounded
-    // by nothing except the words in it. On a television the poster's budget
-    // yields a 177 dp column and "Play Episodes" does not fit it, so the page's
-    // main action read "Play Episod…" at ten feet while hundreds of dp sat
-    // empty beside it. Widening the column for the label costs the poster
-    // nothing: the poster keeps the 2:3 box its own budget allows.
-    // The label's own budget, next to the poster's, with the larger of the two
-    // taken for the column.
-    final double ctaWidth = PillButton.minWidthFor(
-      context,
-      _playLabel,
-      icon: Icons.play_arrow_rounded,
-    );
-    final double columnWidth = ctaWidth > posterWidth ? ctaWidth : posterWidth;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: columnWidth,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (posterUrl != null)
-                // The poster keeps its own width inside a column that can now
-                // be wider than it. Stretched to the column, the 2:3
-                // `AspectRatio` would derive its height from the wider box and
-                // grow the poster taller by exactly the width the label bought
-                // - which is what would push both buttons back down the page
-                // and out of the viewport again.
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: SizedBox(
-                    width: posterWidth,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: ZplayRadius.mdAll,
-                        boxShadow: [
-                          // subtle accent-tinted glow behind the poster, on
-                          // top of the usual drop shadow, so it reads as "lit"
-                          // rather than just floating on black
-                          BoxShadow(
-                            color: tokens.accent.withValues(alpha: 0.18),
-                            blurRadius: 46,
-                            spreadRadius: -6,
-                          ),
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.55),
-                            blurRadius: 30,
-                            offset: const Offset(0, 14),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: ZplayRadius.mdAll,
-                        child: AspectRatio(
-                          aspectRatio: 2 / 3,
-                          child: CachedNetworkImage(
-                            imageUrl: posterUrl,
-                            cacheManager: AppImageCache.manager,
-                            memCacheWidth: 512,
-                            fit: BoxFit.cover,
-                            errorWidget: (_, __, ___) =>
-                                ColoredBox(color: tokens.surface),
-                          ),
-                        ),
-                      ),
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: columnWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The art keeps its own width inside a column that can now
+                  // be wider than it.
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: artWidth,
+                      height: artHeight,
+                      child: _ArtFrame(url: bgUrl, fallback: posterUrl),
                     ),
                   ),
-                ),
-              const SizedBox(height: posterGap),
-              _buildPlayButton(fullWidth: true),
-              const SizedBox(height: columnGap),
-              _buildLibraryButton(fullWidth: true),
-            ],
-          ),
-        ),
-        const SizedBox(width: ZplaySpacing.s32),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildLogoOrTitle(meta, isDesktop: true),
-              const SizedBox(height: ZplaySpacing.s16),
-              _buildMetadataRow(meta),
-              if (meta.description != null && meta.description!.isNotEmpty) ...[
-                const SizedBox(height: ZplaySpacing.s24),
-                _buildSynopsis(meta.description!),
-              ],
-              if (meta.genres.isNotEmpty) ...[
-                const SizedBox(height: ZplaySpacing.s24),
-                _buildGenreChips(meta.genres),
-              ],
-            ],
-          ),
-        ),
-      ],
+                  const SizedBox(height: artGap),
+                  _buildPlayButton(fullWidth: true),
+                  const SizedBox(height: columnGap),
+                  _buildLibraryButton(fullWidth: true),
+                ],
+              ),
+            ),
+            const SizedBox(width: ZplaySpacing.s32),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildLogoOrTitle(meta, isDesktop: true),
+                  const SizedBox(height: ZplaySpacing.s16),
+                  _buildMetadataRow(meta),
+                  if (meta.description != null &&
+                      meta.description!.isNotEmpty) ...[
+                    const SizedBox(height: ZplaySpacing.s24),
+                    _buildSynopsis(meta.description!),
+                  ],
+                  if (meta.genres.isNotEmpty) ...[
+                    const SizedBox(height: ZplaySpacing.s24),
+                    _buildGenreChips(meta.genres),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _buildMobileLayout(MovieDetail meta, String? posterUrl) {
-    final tokens = context.tokens;
-
+  Widget _buildMobileLayout(
+    MovieDetail meta,
+    String? bgUrl,
+    String? posterUrl,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            if (posterUrl != null)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: ZplayRadius.smAll,
-                  boxShadow: [
-                    BoxShadow(
-                      color: tokens.accent.withValues(alpha: 0.16),
-                      blurRadius: 28,
-                      spreadRadius: -4,
-                    ),
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      blurRadius: 16,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: ZplayRadius.smAll,
-                  child: CachedNetworkImage(
-                    imageUrl: posterUrl,
-                    cacheManager: AppImageCache.manager,
-                    memCacheWidth: 330,
-                    width: 110,
-                    fit: BoxFit.cover,
-                    errorWidget: (_, __, ___) => Container(
-                      width: 110,
-                      height: 165,
-                      color: tokens.surface,
-                    ),
-                  ),
-                ),
-              ),
-            const SizedBox(width: ZplaySpacing.s16),
-            Expanded(child: _buildLogoOrTitle(meta, isDesktop: false)),
-          ],
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: _ArtFrame(url: bgUrl, fallback: posterUrl),
         ),
+        const SizedBox(height: ZplaySpacing.s24),
+        _buildLogoOrTitle(meta, isDesktop: false),
         const SizedBox(height: ZplaySpacing.s24),
         _buildMetadataRow(meta),
         const SizedBox(height: ZplaySpacing.s24),
@@ -1223,9 +1129,6 @@ class _DetailsPageState extends State<DetailsPage>
     );
   }
 
-  // Logo is now capped in both width AND height, so it can never dwarf the
-  // poster next to it the way it did before (that's what made the poster
-  // look like an afterthought in the screenshot).
   Widget _buildLogoOrTitle(MovieDetail meta, {required bool isDesktop}) {
     if (meta.logo != null && meta.logo!.isNotEmpty) {
       return ConstrainedBox(
