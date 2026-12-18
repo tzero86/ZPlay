@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 176" role="img" aria-labelledby="t">
   <title id="t">ZPlay lockup</title>
   <g transform="translate(-5.57 16.43) scale(1.087)">
-    <path fill="#F04E3C" d="M40 18 H88 A22 22 0 0 1 110 40 V88 A22 22 0 0 1 88 110 H40 A22 22 0 0 1 18 88 V40 A22 22 0 0 1 40 18 Z" />
-    <path fill="#0A0D12" d="M48 40 L86 40 L86 56 L66 72 L86 72 L86 88 L48 88 L48 72 L68 56 L48 56 Z" />
+  <path fill="#0D0D0F" d="M40 12 H88 A28 28 0 0 1 116 40 V88 A28 28 0 0 1 88 116 H40 A28 28 0 0 1 12 88 V40 A28 28 0 0 1 40 12 Z"/>
+  <defs><linearGradient id="g" x1="0.15" y1="0.1" x2="0.9" y2="0.95"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#F04E3C"/></linearGradient><mask id="m"><rect width="128" height="128" fill="#fff"/><path d="M48 51 H70 L48 77 H70" fill="none" stroke="#000" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/></mask></defs>
+  <path d="M40 27.5 L100.5 64 L40 100.5 Z" fill="url(#g)" stroke="url(#g)" stroke-width="7" stroke-linejoin="round" mask="url(#m)"/>
   </g>
-  <g transform="translate(148 36)" fill="none" stroke="currentColor" stroke-width="15"
-     stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(148 36)" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
     <path d="M7.5 7.5 H48.5 L7.5 92.5 H48.5" />
     <path d="M83.5 92.5 V7.5 H106 A21.25 21.25 0 0 1 106 50 H83.5" />
     <path d="M160.25 7.5 V92.5" />

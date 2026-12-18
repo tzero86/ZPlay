@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="t">
-  <title id="t">ZPlay mark, monochrome</title>
-  <!-- Monochrome: ONE ink only. The counter is a true transparent hole, so
-       this file takes the colour of whatever surface it sits on (white on the
-       dark base, near-black on a light surface). -->
-  <path fill="currentColor" fill-rule="evenodd" d="M40 18 H88 A22 22 0 0 1 110 40 V88 A22 22 0 0 1 88 110 H40 A22 22 0 0 1 18 88 V40 A22 22 0 0 1 40 18 Z M48 40 L86 40 L86 56 L66 72 L86 72 L86 88 L48 88 L48 72 L68 56 L48 56 Z" />
+  <title id="t">ZPlay mark, single ink</title>
+  <defs><mask id="m"><rect width="128" height="128" fill="#fff"/><path d="M48 51 H70 L48 77 H70" fill="none" stroke="#000" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/></mask></defs>
+  <path d="M40 27.5 L100.5 64 L40 100.5 Z" fill="currentColor" stroke="currentColor" stroke-width="7" stroke-linejoin="round" mask="url(#m)"/>
 </svg>

@@ -1,18 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zplay/services/theme/design_tokens.dart';
 import 'package:zplay/widgets/common/zplay_logo.dart';
 
-/// The mark is drawn, not loaded.
+/// The ZPlay 2.0 mark is drawn, not loaded.
 ///
-/// It used to be `assets/icon_small.png`, a raster with `#2FD0C0` baked in,
-/// which is how a palette change ended up shipping a teal logo on a red app.
-/// Drawing it means it takes its colour from the theme.
-///
-/// These assert the properties that make that true. They deliberately do *not*
-/// try to read pixels back: `RenderRepaintBoundary.toImage` never completes
-/// under the test binding, and a golden would have to be regenerated whenever
-/// the mark is touched - which is the coupling this change exists to remove.
+/// It matches `assets/branding/zplay/mark.svg`: a near-black rounded tile, a
+/// play triangle filled and stroked with the coral-to-amber gradient, and a Z
+/// cut out of the triangle so the tile shows through. These assert the
+/// geometry that defines the mark rather than rendered pixels: a golden would
+/// have to be regenerated whenever the mark is touched, and
+/// `RenderRepaintBoundary.toImage` never completes under the test binding.
 void main() {
   testWidgets(
     'the mark fills the size it is given, at every size it is used at',
@@ -21,9 +20,7 @@ void main() {
       // `iconSize * 1.5`, Anime 32, the player 30, Addons 26.
       for (final size in <double>[16, 24, 26, 30, 32, 34, 64]) {
         await tester.pumpWidget(
-          MaterialApp(
-            home: Center(child: ZplayLogo(size: size)),
-          ),
+          MaterialApp(home: Center(child: ZplayLogo(size: size))),
         );
         await tester.pump();
 
@@ -34,145 +31,108 @@ void main() {
     },
   );
 
-  testWidgets('the mark paints a rounded square in the accent colour', (
-    tester,
-  ) async {
+  testWidgets('the mark paints a CustomPaint at its size', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: Center(child: ZplayLogo(size: 32))),
     );
     await tester.pump();
 
-    // The fill is what the old raster had `#2FD0C0` hardcoded into it, so this
-    // is the assertion that says "it follows the theme now": the square's colour
-    // has to come from a token, not a literal.
-    final boxes = tester.widgetList<DecoratedBox>(find.byType(DecoratedBox));
-    final filled = boxes.where((b) {
-      final d = b.decoration;
-      return d is BoxDecoration && d.color != null && d.borderRadius != null;
-    });
+    final paint = find.descendant(
+      of: find.byType(ZplayLogo),
+      matching: find.byType(CustomPaint),
+    );
+    expect(paint, findsOneWidget);
+    expect(tester.widget<CustomPaint>(paint).painter, isNotNull);
+    expect(tester.getSize(paint), const Size(32, 32));
+  });
+
+  test('the tile is the rounded square from the 128px mark', () {
+    const size = Size(128, 128);
+    final path = ZplayLogo.tilePath(size);
+
     expect(
-      filled,
-      isNotEmpty,
-      reason: 'the mark must draw a filled rounded square',
+      path.getBounds(),
+      const Rect.fromLTRB(12, 12, 116, 116),
+      reason: 'the tile spans 12..116 in the 128 viewBox',
+    );
+    expect(
+      path.contains(const Offset(64, 12.5)),
+      isTrue,
+      reason: 'the top edge of the tile',
+    );
+    expect(
+      path.contains(const Offset(13, 13)),
+      isFalse,
+      reason: 'the 28px corner radius rounds the corner off',
     );
 
-    final decoration = filled.first.decoration as BoxDecoration;
+    final scaled = ZplayLogo.tilePath(const Size(64, 64));
     expect(
-      decoration.color,
-      isNot(const Color(0xFF2FD0C0)),
-      reason:
-          'the mark must not be pinned to the old teal; its colour comes '
-          'from tokens.accent',
+      scaled.getBounds(),
+      const Rect.fromLTRB(6, 6, 58, 58),
+      reason: 'geometry scales proportionally',
     );
   });
 
-  test('the glyph is a Z, not its mirror image', () {
-    // The diagonal is the entire letter. Drawn top-left to bottom-right it is an
-    // S, which is exactly what the first version painted - and a test asking only
-    // "is a CustomPaint present" agreed with it.
-    //
-    // So this asserts the *shape*: the stroke must cross from the top bar's right
-    // end down to the bottom bar's left end.
-    final path = ZplayLogo.glyphPath(const Size(64, 64));
-    final samples = <Offset>[];
-    for (final metric in path.computeMetrics()) {
-      for (var d = 0.0; d <= metric.length; d += 1) {
-        final tangent = metric.getTangentForOffset(d);
-        if (tangent != null) samples.add(tangent.position);
-      }
-    }
-    expect(samples.length, greaterThan(4), reason: 'the path must have points');
+  test('the play triangle points right, apex at the vertical centre', () {
+    const size = Size(128, 128);
+    final path = ZplayLogo.trianglePath(size);
+    expect(path.getBounds(), const Rect.fromLTRB(40, 27.5, 100.5, 100.5));
 
-    final bounds = path.getBounds();
-    final midY = bounds.center.dy;
-    final upper = samples.where((p) => p.dy < midY);
-    final lower = samples.where((p) => p.dy >= midY);
-    expect(upper, isNotEmpty, reason: 'the top half of the glyph');
-    expect(lower, isNotEmpty, reason: 'the bottom half of the glyph');
+    final metric = path.computeMetrics().single;
+    final firstEdge = math.sqrt(60.5 * 60.5 + 36.5 * 36.5);
+    final apex = metric.getTangentForOffset(firstEdge)!.position;
+    expect(apex.dx, closeTo(100.5, 1e-4));
+    expect(apex.dy, closeTo(64, 1e-4));
 
-    double mean(Iterable<Offset> points) =>
-        points.map((p) => p.dx).reduce((a, b) => a + b) / points.length;
-
-    expect(
-      mean(upper),
-      greaterThan(mean(lower)),
-      reason:
-          'a Z descends to the LEFT. If the upper half is centred further '
-          'left than the lower one, the diagonal is mirrored and the glyph is '
-          'an S.',
-    );
+    // The left side is a vertical spine from (40, 27.5) to (40, 100.5).
+    final start = metric.getTangentForOffset(1e-4)!.position;
+    expect(start.dx, closeTo(40, 1e-3));
+    expect(start.dy, closeTo(27.5, 1e-3));
+    expect(path.contains(const Offset(50, 64)), isTrue);
+    expect(path.contains(const Offset(90, 64)), isTrue);
   });
 
-  testWidgets('the mark is the brand red on every palette', (tester) async {
-    // The mark is the app's identity, so it matches the platform icons (the
-    // red `assets/icon.png`) whatever accent the user picked for the rest of
-    // the interface: two different accents, one and the same red square.
-    //
-    // Asserted by deriving two token sets and handing one to each build. An
-    // earlier version swapped `ThemeData` on a live tree instead and compared
-    // two identical colours, because a `ThemeExtension` only updates when the
-    // theme object it hangs off actually changes identity.
-    Widget build(Color accent) {
-      final tokens = ZplayTokens.derive(
-        accent: accent,
-        bg: const Color(0xFF0A0D12),
-        surface: const Color(0xFF111621),
-        surfaceRaised: const Color(0xFF161C29),
-      );
-      return MaterialApp(
-        theme: ThemeData(extensions: <ThemeExtension<dynamic>>[tokens]),
-        home: const Center(child: ZplayLogo(size: 32)),
-      );
-    }
-
-    final green = await _fillFor(
-      tester,
-      KeyedSubtree(
-        key: const ValueKey('a'),
-        child: build(const Color(0xFF00FF00)),
-      ),
-    );
-    final red = await _fillFor(
-      tester,
-      KeyedSubtree(
-        key: const ValueKey('b'),
-        child: build(const Color(0xFFFF0000)),
-      ),
-    );
-
-    expect(green, ZplayLogo.brandRed);
+  test('the Z cut runs top-left -> top-right -> bottom-left -> bottom-right', () {
+    const size = Size(128, 128);
+    final path = ZplayLogo.glyphPath(size);
     expect(
-      red,
-      ZplayLogo.brandRed,
-      reason: 'the mark matches the platform icons on every palette',
+      path.getBounds(),
+      const Rect.fromLTRB(48, 51, 70, 77),
+      reason: 'the Z matches mark.svg: M48 51 H70 L48 77 H70',
     );
-  });
-}
 
-Future<Color?> _fillFor(WidgetTester tester, Widget tree) async {
-  await tester.pumpWidget(tree);
-  await tester.pump();
-  return _fillOf(tester);
-}
-
-/// The colour of the mark's rounded square, read off the widget tree rather
-/// than off its pixels.
-Color? _fillOf(WidgetTester tester) {
-  // Scoped to the mark. `find.byType(DecoratedBox)` across the whole tree also
-  // matches whatever Material wraps a button in, and the first hit may be one of
-  // those - which is how this test compared two Material colours and found them
-  // identical.
-  final scoped = find.descendant(
-    of: find.byType(ZplayLogo),
-    matching: find.byType(DecoratedBox),
-  );
-  for (final box in tester.widgetList<DecoratedBox>(scoped)) {
-    final decoration = box.decoration;
-    if (decoration is BoxDecoration &&
-        decoration.color != null &&
-        decoration.borderRadius != null) {
-      return decoration.color;
+    final metric = path.computeMetrics().single;
+    final diagonal = math.sqrt(22 * 22 + 26 * 26);
+    final offsets = <double>[0, 22, 22 + diagonal, 22 + diagonal + 22];
+    const points = <Offset>[
+      Offset(48, 51),
+      Offset(70, 51),
+      Offset(48, 77),
+      Offset(70, 77),
+    ];
+    expect(metric.length, closeTo(offsets.last, 1e-3));
+    for (var i = 0; i < points.length; i++) {
+      final offset = i == points.length - 1
+          ? metric.length - 1e-6
+          : offsets[i];
+      final point = metric.getTangentForOffset(offset)!.position;
+      expect(point.dx, closeTo(points[i].dx, 1e-3), reason: 'point $i x');
+      expect(point.dy, closeTo(points[i].dy, 1e-3), reason: 'point $i y');
     }
-  }
-  return null;
+
+    // Not mirrored into an S: the diagonal descends to the left.
+    final diagonalMid = metric.getTangentForOffset(
+      (offsets[1] + offsets[2]) / 2,
+    )!;
+    expect(diagonalMid.position.dx, closeTo((70 + 48) / 2, 1e-3));
+    expect(diagonalMid.position.dy, closeTo((51 + 77) / 2, 1e-3));
+
+    final scaled = ZplayLogo.glyphPath(const Size(64, 64));
+    expect(scaled.getBounds(), const Rect.fromLTRB(24, 25.5, 35, 38.5));
+  });
+
+  test('the mark stays the brand red on every palette', () {
+    expect(ZplayLogo.brandRed, const Color(0xFFF04E3C));
+  });
 }

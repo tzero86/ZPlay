@@ -1,52 +1,50 @@
 # ZPlay brand
 
-The mark: a solid squircle with the letter cut out of it. The Z reads as a hole
-rather than as ink drawn on top, so the identity carries its own figure/ground
-trick instead of a glyph sitting inside a container.
+The ZPlay 2.0 mark: a coral play button with the Z cut through it, on a
+near-black tile. The Z is a real cut, so the tile shows through it.
 
 ```
 assets/branding/zplay/
-├── mark.svg        square mark, colour      (1:1, the icon)
-├── mono-mark.svg   square mark, single ink  (1:1)
-├── lockup.svg      mark + "ZPlay"           (horizontal)
-└── mono.svg        mark + "ZPlay", one ink  (horizontal)
+├── mark.svg        square mark, colour: play button on a tile  (1:1, the icon)
+├── mono-mark.svg   square mark, single ink, no tile, real cut   (1:1)
+├── lockup.svg      mark + "ZPlay" wordmark                      (horizontal)
+└── mono.svg        mark + "ZPlay", one ink                      (horizontal)
 ```
+
+The play button is filled and stroked with a linear gradient from amber
+`#FF8A3D` (top-left) to coral `#F04E3C` (bottom-right); the Z is cleared out of
+it (`M48 51 H70 L48 77 H70`, round joins and caps). `mark.svg` is the 128×128
+master, with a near-black `#0D0D0F` tile.
 
 ## Why this mark
 
-**No play triangle.** Upstream's placeholder was a play glyph in a rounded
-square — the most generic mark in streaming. Earlier directions explored a play
-core inside an orbit ring; dropping the glyph entirely was the point.
+**The play mark, deliberately.** 2.0 adopted the play triangle for
+recognisability at launcher sizes: it reads as "video" before a wordmark can be
+read. The Z cut through it keeps the ZPlay identity.
 
-**Squircle, not a square.** It reads as an app icon rather than a swatch, and it
-survives being placed inside a launcher's own mask.
+**Squircle tile.** The near-black rounded tile reads as an app icon rather than
+a swatch and survives a launcher's own mask.
 
-**Heavy letter, tight margins.** A thinner cut was tested and only just survived
-16px — its counters came out around 1.5px. The shipped weight puts more ink in
-the letter and less in the dead tile, which is what holds up at favicon size.
-
-**The Z is opaque near-black, not a real transparent hole.** A transparent
-counter would show through as white-on-red at about 3.6:1 on a light taskbar,
-still short of the 4.5:1 a small counter needs. Opaque ink means the icon is self-contained and legible on
-any surface. `mono-mark.svg` is the exception and keeps a genuine transparent
-counter, because a single-ink mark is placed on a background you control.
+**A real cut.** The Z is a hole in the play button, not ink drawn on top — the
+tile shows through in the colour mark and the background shows through in the
+single-ink mono versions.
 
 ## Colour
 
-One accent: Ember Crimson, the app's default preset.
-
 | Role | Hex |
 |:--|:--|
-| Accent / tile | `#F04E3C` |
-| Letter ink | `#0A0D12` (the app's dark base) |
+| Play gradient, top-left | `#FF8A3D` (amber) |
+| Play gradient, bottom-right | `#F04E3C` (Ember Crimson, brand red) |
+| Tile | `#0D0D0F` (near-black) |
 | Wordmark | `currentColor` |
 
-Every file except `mark.svg`'s two fills is `currentColor`, so the same artwork
-works on the dark base (`#0A0D12`) and on a light surface without a second copy.
+`mark.svg` and `lockup.svg` carry the colour mark; `mono-mark.svg` and
+`mono.svg` are single ink and inherit `currentColor`. The lockup wordmark
+letterforms are unchanged.
 
 ## Re-tinting
 
-- **Colour mark / lockup**: change the single `#F04E3C` fill.
+- **Colour mark / lockup**: change the two gradient stops (`#FF8A3D`, `#F04E3C`) and the tile fill (`#0D0D0F`).
 - **Monochrome mark / lockup**: nothing to change — it inherits.
 
 ## Sizes
@@ -58,18 +56,12 @@ works on the dark base (`#0A0D12`) and on a light surface without a second copy.
 | Windows `.ico` | `assets/icon.png` | 16/24/32/48/64/128/256. **`flutter_launcher_icons` writes a 48px-only ICO** — regenerate the multi-size file by hand after running it |
 | Web / README | `mark.svg` | Vector, scales anywhere |
 
-The app-icon raster is deliberately **tighter than the in-app mark**: the mark
-sits inset at 72% of its 128 box so it balances against the wordmark, but an icon
-inset that far renders small once iOS or Android applies its own mask. The
-rasteriser therefore draws the tile at 92% of the canvas.
-
 ## Not done yet
 
 - **Android adaptive icons.** `flutter_launcher_icons` is configured without
   `adaptive_icon_background` / `adaptive_icon_foreground`, so Android gets legacy
-  icons. A proper adaptive set wants the letter alone as the foreground on a flat
-  accent background, so the launcher's mask does the shaping — otherwise the
-  squircle gets masked inside a masked tile.
+  icons. A proper adaptive set wants the mark alone as the foreground on a flat
+  near-black background, so the launcher's mask does the shaping.
 - **Linux.** The config lists `linux: generate: true` but `flutter_launcher_icons`
   has no Linux target, so nothing is emitted; the AppImage icon comes from CI.
 - **iOS alpha.** `remove_alpha_ios: true` flattens the transparent corners. Kept
