@@ -182,6 +182,10 @@ class _ShellBackGuardState extends State<ShellBackGuard> {
       return;
     }
 
+    // Esc is a back key on a keyboard, and there quitting the window is never what it means:
+    // only Android (phone, TV) has the press-twice-to-exit convention.
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+
     if (_armed) {
       _disarmNow();
       // The same call the unhandled press used to make, now made on purpose:

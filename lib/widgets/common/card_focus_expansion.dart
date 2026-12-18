@@ -325,7 +325,9 @@ class _CardFocusExpansionState extends State<CardFocusExpansion>
     _pop.addStatusListener(_onPopStatus);
     if (widget.focused) {
       // Autofocus can land before the first focus transition is observed.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _schedulePop());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _schedulePop();
+      });
     }
   }
 

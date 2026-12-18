@@ -164,7 +164,20 @@ class SideRail extends StatelessWidget {
               ),
             ),
           ),
-          ClipRect(child: column),
+          // Scrolls on a window too short for the whole column, so Settings is never cut off.
+          ClipRect(
+            child: LayoutBuilder(
+              builder: (context, box) => ScrollConfiguration(
+                behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+                child: SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: box.maxHeight),
+                    child: IntrinsicHeight(child: column),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

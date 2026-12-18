@@ -175,6 +175,7 @@ class AppShellController {
   /// still be listening by the time this runs.
   void dispose() {
     _browseVertical.dispose();
+    pageActions.dispose();
   }
 }
 

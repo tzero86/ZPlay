@@ -547,7 +547,8 @@ class _DpadRootState extends State<DpadRoot> with TickerProviderStateMixin {
       if (!replaced) Dpad.placedFirst(target);
     } else {
       // nothing to focus yet (the page is still loading): look again shortly
-      _healLater = Timer(const Duration(milliseconds: 120), _heal);
+      // an idle empty screen backs off instead of polling forever
+      _healLater = Timer(Duration(milliseconds: _healTries >= 30 ? 500 : 120), _heal);
     }
   }
 

@@ -97,6 +97,23 @@ class _ShowShortcutsIntent extends Intent {
   const _ShowShortcutsIntent();
 }
 
+/// Opens the sheet, and steps aside (the key falls through) while [isEnabledWhen] says no.
+class _ShowShortcutsAction extends Action<_ShowShortcutsIntent> {
+  _ShowShortcutsAction({required this.isEnabledWhen, required this.onInvoke});
+
+  final bool Function() isEnabledWhen;
+  final VoidCallback onInvoke;
+
+  @override
+  bool isEnabled(_ShowShortcutsIntent intent) => isEnabledWhen();
+
+  @override
+  Object? invoke(_ShowShortcutsIntent intent) {
+    onInvoke();
+    return null;
+  }
+}
+
 /// The shell. Mount it once, above every destination and below anything pushed
 /// on top of the shell (details, player, reader), so a route above the shell
 /// covers the chrome instead of sitting inside it.
@@ -294,6 +311,12 @@ class _AppShellState extends State<AppShell> {
         _ShowShortcutsIntent(),
     SingleActivator(LogicalKeyboardKey.slash): _ShowShortcutsIntent(),
   };
+
+  /// True while a text field has focus: a typed `/` or `?` belongs to it, not to the shortcuts sheet.
+  static bool get _typing {
+    final context = FocusManager.instance.primaryFocus?.context;
+    return context?.findAncestorStateOfType<EditableTextState>() != null;
+  }
 
   /// True where the shell binds the keyboard map. Positive on purpose: a future
   /// form factor must opt in, because a shell level key that collides with a
@@ -633,7 +656,11 @@ class _AppShellState extends State<AppShell> {
     return ShellBackGuard(
       current: _slot,
       onGoHome: () => _select(ShellSlot.home),
-      consumeBackClaim: DpadBackScope.handle,
+      consumeBackClaim: () {
+        // Back from the rail first returns to the page; only Back from the page goes Home.
+        if (_slot.value != ShellSlot.home && _navRegion.hasFocus && Dpad.enter(_pageRegion)) return true;
+        return DpadBackScope.handle();
+      },
       child: AppShellScope(
         controller: _controller,
         railInset: _railOverlays ? SideRail.collapsedWidth : 0,
@@ -659,11 +686,9 @@ class _AppShellState extends State<AppShell> {
                   return null;
                 },
               ),
-              _ShowShortcutsIntent: CallbackAction<_ShowShortcutsIntent>(
-                onInvoke: (_ShowShortcutsIntent intent) {
-                  ShortcutsSheet.show(context);
-                  return null;
-                },
+              _ShowShortcutsIntent: _ShowShortcutsAction(
+                isEnabledWhen: () => !_typing,
+                onInvoke: () => ShortcutsSheet.show(context),
               ),
             },
             // The shell paints the canvas the nav bar and every slot sit on, so
