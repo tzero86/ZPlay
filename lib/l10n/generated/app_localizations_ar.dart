@@ -802,7 +802,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playerSyncNudgeEarlier => 'أبكر 0.1 ث';
 
   @override
-  String get playerSyncNudgeLater => 'أبطأ 0.1 ث';
+  String get playerSyncNudgeLater => 'لاحقًا 0.1 ث';
 
   @override
   String playerSyncOffset(String seconds) {
