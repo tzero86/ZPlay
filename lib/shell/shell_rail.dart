@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../l10n/l10n.dart';
 import '../services/theme/design_tokens.dart';
 import '../widgets/common/focusable_card.dart';
+import '../widgets/common/visor.dart';
 import 'app_shell.dart';
 import 'app_shell_scope.dart' show ShellPageAction;
 
@@ -290,24 +291,15 @@ class _RailRow extends StatelessWidget {
               ? const EdgeInsets.symmetric(horizontal: ZplaySpacing.s12)
               : null,
           decoration: BoxDecoration(
-            // **A labelled row paints no fill.**
+            // **No row paints a fill.**
             //
             // The destinations are an overlay on the page under them rather
             // than controls sitting on it, and a bar of filled or outlined
             // destinations reads as a row of buttons however quiet the
             // colours are. Selection is carried by the accent bar under the
-            // name ([_underline]) and by the name's own brightness.
-            //
-            // An icon-only row is the exception, because it has no name to
-            // put a bar under, so the phone's bottom bar keeps the wash
-            // (`overlayHover`) that marks the current slot - and this
-            // container's animation, which has nothing to move in the top bar
-            // and carries that wash between slots in the bottom one.
-            color: showLabel
-                ? Colors.transparent
-                : selected
-                ? Colors.white.withValues(alpha: ZplayOpacity.overlayHover)
-                : Colors.transparent,
+            // name ([_underline]) or, on the phone's icon-only bottom bar,
+            // by the visor above the glyph, and by the icon's own brightness.
+            color: Colors.transparent,
             borderRadius: _radius,
             // **Reserved on a television, painted by nothing.**
             //
@@ -375,7 +367,20 @@ class _RailRow extends StatelessWidget {
                       ],
                     ),
                   )
-                : _icon(icon, tokens, state, shadows),
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      // VyseTV's phone bar marks the active row with a slit
+                      // above the glyph (lib/core/look.dart, GPL-3.0, Ayman).
+                      Visor(
+                        on: selected,
+                        length: 18,
+                        color: tokens.accent,
+                      ),
+                      const SizedBox(height: ZplaySpacing.s4),
+                      _icon(icon, tokens, state, shadows),
+                    ],
+                  ),
           ),
         ),
       ),
@@ -462,11 +467,12 @@ class _RailRow extends StatelessWidget {
   ///
   /// It used to take the accent on the current slot. That put the brand hue on
   /// the smallest mark in the bar, where it is least legible, and marked
-  /// selection twice; the accent bar under the name is the mark now. A row the
-  /// pointer or the remote is on still brightens, so both input families can
-  /// see what they are pointing at.
+  /// selection twice; the accent bar under the name - or the visor above the
+  /// glyph on the phone's bottom bar - is the mark now. The selected row and a
+  /// row the pointer or the remote is on both brighten, so either input family
+  /// can see where it is.
   Color _iconColor(ZplayTokens tokens, CardInteraction state) =>
-      state.highlighted ? tokens.textPrimary : tokens.textSecondary;
+      selected || state.highlighted ? tokens.textPrimary : tokens.textSecondary;
 
   /// The name is the brightest thing on the current row and the dimmest on a
   /// resting one: the accent says which destination, the brightness says which

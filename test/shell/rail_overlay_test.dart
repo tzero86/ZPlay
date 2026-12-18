@@ -92,16 +92,36 @@ void main() {
     await _pump(t);
     final rail = find.byType(SideRail);
     expect(find.descendant(of: rail, matching: find.byType(ColoredBox)), findsNothing);
+
+    // The selected row's mark is the one solid paint: a 4x24 accent slit at the leading edge,
+    // vertically centred on the selected row's box.
+    final slitPosition = find.descendant(of: rail, matching: find.byType(AnimatedPositionedDirectional));
+    expect(slitPosition, findsOneWidget);
+    final slitFinder = find.descendant(of: slitPosition, matching: find.byType(DecoratedBox));
+    expect(slitFinder, findsOneWidget);
+    final slitElement = slitFinder.evaluate().single;
+    final slitDecoration = (slitElement.widget as DecoratedBox).decoration as BoxDecoration;
+    expect(slitDecoration.color, isNotNull);
+    expect(slitDecoration.color!.a, 1);
+    expect(slitDecoration.borderRadius, const BorderRadiusDirectional.horizontal(end: Radius.circular(4)));
+    final slitRect = t.getRect(slitFinder);
+    expect(slitRect.width, 4);
+    expect(slitRect.height, 24);
+    expect(slitRect.left, t.getRect(rail).left);
+    expect(slitRect.center.dy, closeTo(t.getRect(_railIcon(Icons.home_rounded)).center.dy, 0.5));
+
     for (final e in find.descendant(of: rail, matching: find.byType(Material)).evaluate()) {
       final c = (e.widget as Material).color;
       expect(c == null || c.a < 0.5, isTrue);
     }
-    // The brand mark is a filled tile by design; everything else must be see-through.
+    // The brand mark is a filled tile by design and the slit is the mark above; everything else
+    // must be see-through.
     final logo = find.descendant(of: rail, matching: find.byType(ZplayLogo)).evaluate().single;
     for (final e in find.descendant(of: rail, matching: find.byType(DecoratedBox)).evaluate()) {
       var inLogo = false;
       e.visitAncestorElements((a) => !(inLogo = identical(a, logo)));
       if (inLogo) continue;
+      if (identical(e, slitElement)) continue;
       final d = (e.widget as DecoratedBox).decoration;
       if (d is BoxDecoration && d.color != null) expect(d.color!.a, lessThan(0.5));
     }

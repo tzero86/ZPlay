@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/audiobook/audiobook_settings.dart';
 import '../../services/music/music_settings.dart';
-import '../../services/theme/app_theme_service.dart';
+import '../../services/theme/design_tokens.dart';
 import 'focusable_card.dart';
 
 /// The one implementation of the player's pointer "physics" button.
@@ -174,8 +174,7 @@ class _InteractivePhysicsButtonState extends State<InteractivePhysicsButton>
   @override
   Widget build(BuildContext context) {
     final effect = widget._effect;
-    final palette = AppThemeService.currentPalette.value;
-    final glow = widget.glowColor ?? palette.primaryColor;
+    final tokens = context.tokens;
     final hasAction = widget.onTap != null;
     final interactive =
         widget.enabled && (hasAction || !widget._look.nullTapDisables);
@@ -213,7 +212,7 @@ class _InteractivePhysicsButtonState extends State<InteractivePhysicsButton>
               _rippleAnimController.forward(from: 0.0);
             }
           },
-          child: _buildPhysicsTransform(effect, glow, state),
+          child: _buildPhysicsTransform(effect, tokens, state),
         ),
       ),
     );
@@ -236,7 +235,7 @@ class _InteractivePhysicsButtonState extends State<InteractivePhysicsButton>
 
   Widget _buildPhysicsTransform(
     _PhysicsEffect effect,
-    Color glow,
+    ZplayTokens tokens,
     CardInteraction state,
   ) {
     switch (effect) {
@@ -255,36 +254,14 @@ class _InteractivePhysicsButtonState extends State<InteractivePhysicsButton>
           scale: scale,
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            decoration: BoxDecoration(
-              borderRadius: widget.borderRadius ?? BorderRadius.circular(30),
-              boxShadow: state.highlighted
-                  ? [
-                      BoxShadow(
-                        color: glow.withValues(
-                          alpha: state.pressed ? 0.85 : 0.6,
-                        ),
-                        blurRadius: state.pressed ? 30 : 22,
-                        spreadRadius: state.pressed ? 3 : 1,
-                      ),
-                      BoxShadow(
-                        color: Colors.white.withValues(
-                          alpha: state.pressed ? 0.35 : 0.18,
-                        ),
-                        blurRadius: 8,
-                      ),
-                    ]
-                  : const [],
-            ),
-            child: _body(state),
-          ),
+          child: _body(state),
         );
 
       case _PhysicsEffect.glassRipple:
         final scale = state.pressed ? 0.93 : (state.highlighted ? 1.07 : 1.0);
-        final radius = widget.borderRadius ?? BorderRadius.circular(24);
+        final radius =
+            widget.borderRadius ??
+            const BorderRadius.all(Radius.circular(ZplayLookRadius.control));
 
         return AnimatedScale(
           scale: scale,
@@ -294,62 +271,24 @@ class _InteractivePhysicsButtonState extends State<InteractivePhysicsButton>
             animation: _rippleCurve,
             builder: (context, child) {
               final rippleVal = _rippleCurve.value;
-              return Container(
+              final Color? fill;
+              if (state.pressed) {
+                fill = tokens.fillStrong;
+              } else if (state.highlighted) {
+                fill = Color.lerp(
+                  tokens.fillHover,
+                  tokens.fillStrong,
+                  rippleVal * 0.4,
+                );
+              } else {
+                fill = null;
+              }
+              return DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: radius,
-                  boxShadow: state.highlighted
-                      ? [
-                          BoxShadow(
-                            color: glow.withValues(
-                              alpha: 0.35 * (1.0 - rippleVal * 0.3),
-                            ),
-                            blurRadius: 16 + (rippleVal * 12),
-                            spreadRadius: rippleVal * 2,
-                          ),
-                        ]
-                      : const [],
+                  color: fill,
                 ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.none,
-                  children: [
-                    // Stable Refraction Highlight Border (no recursive backdrop shader invalidation)
-                    if (state.highlighted || _rippleAnimController.isAnimating)
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: AnimatedOpacity(
-                            opacity: state.highlighted ? 1.0 : 0.0,
-                            duration: const Duration(milliseconds: 150),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: radius,
-                                border: Border.all(
-                                  color: Color.lerp(
-                                    glow.withValues(alpha: 0.8),
-                                    Colors.white.withValues(alpha: 0.9),
-                                    rippleVal * 0.6,
-                                  )!,
-                                  width: 1.5 + (rippleVal * 0.8),
-                                ),
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    Colors.white.withValues(
-                                      alpha: 0.35 * (1.0 - rippleVal * 0.4),
-                                    ),
-                                    glow.withValues(alpha: 0.15),
-                                    Colors.transparent,
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    child!,
-                  ],
-                ),
+                child: child,
               );
             },
             child: _body(state),
@@ -370,18 +309,6 @@ class _InteractivePhysicsButtonState extends State<InteractivePhysicsButton>
             ..rotateY(rotateY)
             ..scale(scale),
           transformAlignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: widget.borderRadius ?? BorderRadius.circular(30),
-            boxShadow: state.highlighted
-                ? [
-                    BoxShadow(
-                      color: glow.withValues(alpha: 0.45),
-                      blurRadius: 22,
-                      offset: Offset(_tiltX * 8, _tiltY * 8),
-                    ),
-                  ]
-                : const [],
-          ),
           child: _body(state),
         );
     }

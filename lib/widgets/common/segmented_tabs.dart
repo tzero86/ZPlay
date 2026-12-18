@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../services/layout/form_factor.dart';
 import '../../services/theme/design_tokens.dart';
 import 'focusable_card.dart';
+import 'visor.dart';
 
 /// One option in a [SegmentedTabs] control.
 @immutable
@@ -22,8 +24,8 @@ class SegmentedTabOption<T> {
   final int? count;
 }
 
-/// A single-choice control: equal-width segments, and one accent bar that
-/// travels to whichever segment is selected.
+/// A single-choice control: equal-width segments, each marked when selected by
+/// an accent visor.
 ///
 /// Built because the app hand-rolls this pattern repeatedly — `ChoiceChip` rows
 /// in IPTV, audiobooks and books, text tabs with per-tab underlines on Home —
@@ -33,7 +35,7 @@ class SegmentedTabOption<T> {
 /// track around itself *and* a filled accent block on the selected segment,
 /// which is two boxes: the outer one made all seventeen of these read as a
 /// widget sitting on the page, and the inner one made the selected option read
-/// as a button. Both are gone. Selection is the travelling bar under the label
+/// as a button. Both are gone. Selection is the visor on the selected segment
 /// and the label's own brightness — the same two marks `ShellRail` uses for the
 /// top bar — and the segments sit on the surface behind them like the
 /// destinations there. The equal widths stay, because they are the hit target
@@ -50,10 +52,10 @@ class SegmentedTabOption<T> {
 /// **Segments are sized to their content, not by `Expanded`.** That is not a
 /// style preference: Home places this control in the app bar's [Row], where the
 /// incoming width is unbounded, and a flex child in an unbounded row collapses
-/// in release (labels crushed together, bar mis-sized) or throws in debug.
+/// in release (labels crushed together, visor mis-sized) or throws in debug.
 /// Sizing to content gives the control a width of its own, which works in both a
 /// bounded parent and an unbounded one. Segments stay equal either way, which is
-/// what keeps the bar's arithmetic honest.
+/// what keeps the visor's placement honest.
 class SegmentedTabs<T> extends StatelessWidget {
   final List<SegmentedTabOption<T>> options;
   final T selected;
@@ -94,25 +96,6 @@ class SegmentedTabs<T> extends StatelessWidget {
   /// focused.
   static const double _ringAllowance = 8;
 
-  /// The travelling bar's thickness. Matches the focus ring's 2 dp, so the two
-  /// marks the control can draw are the same weight.
-  static const double _barThickness = ZplaySpacing.s2;
-
-  /// Where the bar sits: the control's bottom edge, [_inset] up.
-  ///
-  /// It is decoration over the segments rather than part of them, so it costs
-  /// the labels no width — the bar is `Positioned`, and a `Positioned` child
-  /// contributes nothing to a [Stack]'s size. The [_inset] is the margin the
-  /// segments already have, which is what keeps the bar inside the control's
-  /// box: a bar hung past the bottom edge of the box it is anchored to is drawn
-  /// outside that box and clipped away, which is how `ShellRail`'s bar once
-  /// measured at exactly the right rect and still never appeared.
-  static const double _barBottom = _inset;
-
-  /// The narrowest the bar may be drawn, so a segment too small for its own
-  /// padding still reports the selection rather than losing it entirely.
-  static const double _minBarWidth = ZplaySpacing.s12;
-
   /// The label style. Measured at the selected weight so the widest case is the
   /// one budgeted for.
   static TextStyle _labelStyle(bool selected) => TextStyle(
@@ -130,7 +113,6 @@ class SegmentedTabs<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = ZplayTokens.of(context);
     final radius = BorderRadius.circular(_segmentRadius - _inset);
 
     return Semantics(
@@ -141,11 +123,10 @@ class SegmentedTabs<T> extends StatelessWidget {
           final natural = _contentSegmentWidth(context) * options.length;
           // Two width sources, and they must not be mixed: a parent that
           // demands an exact width (a SizedBox, an Expanded) wins, and the
-          // segments divide whatever that is — the bar is a fraction of the
-          // control, so any mismatch shows up as it sitting off-centre. Only
-          // when the parent is loose does the control size to its labels, which
-          // is the app bar case. Clamped so a tight desktop window cannot push
-          // the app bar's row into overflow.
+          // segments divide whatever that is. Only when the parent is loose
+          // does the control size to its labels, which is the app bar case.
+          // Clamped so a tight desktop window cannot push the app bar's row
+          // into overflow.
           final tight =
               constraints.minWidth == constraints.maxWidth &&
               constraints.minWidth.isFinite;
@@ -164,80 +145,26 @@ class SegmentedTabs<T> extends StatelessWidget {
             // a row of equal hit targets — the resting shape is what made all
             // seventeen of these read as a button sitting on the page. The
             // `SizedBox` is kept because it *reserves* the control's box: that
-            // is what keeps the bar's travel and the equal segments in step,
-            // and what makes the two states the same size.
-            child: Stack(
+            // is what keeps the equal segments in step and makes the two states
+            // the same size.
+            child: Row(
               children: [
-                // The selection mark: a short accent bar that travels between
-                // the equal segments, so moving between them reads as one
-                // selection moving rather than one mark blinking out and
-                // another blinking in.
-                //
-                // It reuses the geometry the filled indicator had — the same
-                // [AnimatedAlign] over the same `FractionallySizedBox` — so
-                // there is still exactly one positioning scheme here and the
-                // bar is centred on whichever segment shares its index. What
-                // changed is the child: a 2 dp bar across the bottom of the
-                // segment, as wide as the label it underlines.
-                Positioned.fill(
-                  child: AnimatedAlign(
-                    duration: _duration(context),
-                    curve: ZplayMotion.standard,
-                    alignment: Alignment(_alignX(selected), 1),
-                    child: FractionallySizedBox(
-                      widthFactor: 1 / options.length,
-                      heightFactor: 1,
-                      // The bar is sized to the label's own box rather than
-                      // filling the segment: `_barWidth` caps it there, so a
-                      // segment that has been widened by a tight parent still
-                      // gets a mark under the word and not a bracket around
-                      // the cell. Vertical only, so no label loses width.
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: _barBottom),
-                          child: SizedBox(
-                            height: _barThickness,
-                            width: _barWidth(context, segmentWidth),
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(color: tokens.accent),
-                            ),
-                          ),
-                        ),
-                      ),
+                for (final option in options)
+                  SizedBox(
+                    width: segmentWidth,
+                    child: _Segment(
+                      option: option,
+                      selected: option.value == selected,
+                      radius: radius,
+                      onTap: () => onSelected(option.value),
                     ),
                   ),
-                ),
-                Row(
-                  children: [
-                    for (final option in options)
-                      SizedBox(
-                        width: segmentWidth,
-                        child: _Segment(
-                          option: option,
-                          selected: option.value == selected,
-                          radius: radius,
-                          onTap: () => onSelected(option.value),
-                        ),
-                      ),
-                  ],
-                ),
               ],
             ),
           );
         },
       ),
     );
-  }
-
-  /// -1 for the first segment and +1 for the last, matching the segment that
-  /// shares its index — the horizontal half of the bar's travel. The vertical
-  /// half is fixed at the bottom edge ([_barBottom]), where it sits on every
-  /// option alike, so the bar moves along the row and never changes height.
-  double _alignX(T value) {
-    final index = options.indexWhere((option) => option.value == value);
-    if (index < 0) return 0;
-    return index * 2 / (options.length - 1) - 1;
   }
 
   /// Equal segment width, driven by the widest label (or count) plus the space
@@ -297,10 +224,6 @@ class SegmentedTabs<T> extends StatelessWidget {
 
   /// The widest label or count in the control, measured.
   ///
-  /// Shared with [_barWidth], so the bar under a segment can never be drawn
-  /// wider than the text it is underlining - the two are the same measurement
-  /// rather than two constants that have to be kept in step.
-  ///
   /// Measured through [BuildContext.textWidth] so the width is the width the
   /// [Text] below will paint: same family off the ambient [DefaultTextStyle],
   /// same ambient text scale. A [TextPainter] handed [_labelStyle] directly is
@@ -322,36 +245,6 @@ class SegmentedTabs<T> extends StatelessWidget {
     }
     return widest;
   }
-
-  /// How wide the bar is drawn, capped to the label's own box.
-  ///
-  /// A segment is as wide as the *widest* label in the control, so the bar has
-  /// to be sized against that rather than against the segment it happens to be
-  /// under: on a tight parent the segments divide whatever width they are
-  /// offered, which on a television band puts four or five short labels in
-  /// cells hundreds of dp wide. A bar filling such a cell is a bracket around
-  /// the option rather than a mark under the word, which is the button-look
-  /// this control was taken apart to remove.
-  ///
-  /// Clamped to the segment as well, so a control that has been squeezed — the
-  /// case [_contentSegmentWidth]'s budget exists for — gets a bar that narrows
-  /// with its labels instead of overflowing the cell it is drawn in — but
-  /// floored at [_minBarWidth], so a segment narrower than its own padding
-  /// still gets a visible mark. A bar that has been squeezed to nothing stops
-  /// reporting the selection at all, which is the one failure this control
-  /// cannot have.
-  double _barWidth(BuildContext context, double segmentWidth) => math.max(
-    math.min(_widestLabel(context), segmentWidth - (_hPad + _inset) * 2),
-    math.min(_minBarWidth, segmentWidth),
-  );
-
-  /// The bar's travel, collapsed where the platform asks for reduced motion.
-  ///
-  /// The curve stays and only the duration goes, per [ZplayMotion].
-  static Duration _duration(BuildContext context) =>
-      MediaQuery.disableAnimationsOf(context)
-      ? Duration.zero
-      : ZplayMotion.base;
 }
 
 class _Segment<T> extends StatelessWidget {
@@ -370,6 +263,7 @@ class _Segment<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final isTv = FormFactorService.of(context) == FormFactor.television;
 
     return Semantics(
       button: true,
@@ -403,46 +297,76 @@ class _Segment<T> extends StatelessWidget {
           // states rather than only on the selected one.
           final secondary = selected ? tokens.textSecondary : tokens.textMuted;
 
-          return Container(
-            alignment: Alignment.center,
-            margin: const EdgeInsets.all(SegmentedTabs._inset),
-            padding: const EdgeInsets.symmetric(
-              horizontal: SegmentedTabs._hPad,
-            ),
-            // **A resting segment paints nothing.** Not a fill, not a
-            // border: this box used to carry a 0.06 white hover wash, which
-            // existed only so it could be suppressed on the selected
-            // segment and the accent fill meant exactly one thing. With the
-            // fill gone there is nothing left to disambiguate, so the wash
-            // went too and a pointed-at segment is marked by its label's
-            // brightness — the affordance the control's own selection uses.
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  option.label,
-                  // A narrow segment must ellipsise rather than wrap, or it
-                  // would push the control past its fixed height.
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: SegmentedTabs._labelStyle(
-                    selected,
-                  ).copyWith(color: foreground),
+          return Stack(
+            children: [
+              Container(
+                alignment: Alignment.center,
+                margin: const EdgeInsets.all(SegmentedTabs._inset),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SegmentedTabs._hPad,
                 ),
-                if (option.count != null)
-                  Text(
-                    '${option.count}',
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    style: SegmentedTabs._countStyle.copyWith(
-                      color: secondary,
+                // **A resting segment paints nothing.** Not a fill, not a
+                // border: this box used to carry a 0.06 white hover wash, which
+                // existed only so it could be suppressed on the selected
+                // segment and the accent fill meant exactly one thing. With the
+                // fill gone there is nothing left to disambiguate, so the wash
+                // went too and a pointed-at segment is marked by its label's
+                // brightness — the affordance the control's own selection uses.
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      option.label,
+                      // A narrow segment must ellipsise rather than wrap, or it
+                      // would push the control past its fixed height.
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: SegmentedTabs._labelStyle(
+                        selected,
+                      ).copyWith(color: foreground),
+                    ),
+                    if (option.count != null)
+                      Text(
+                        '${option.count}',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: SegmentedTabs._countStyle.copyWith(
+                          color: secondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (isTv)
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(
+                    child: Visor(
+                      on: selected && !state.focused,
+                      axis: Axis.vertical,
+                      thickness: 4,
+                      color: tokens.accent,
                     ),
                   ),
-              ],
-            ),
+                )
+              else
+                Positioned(
+                  left: SegmentedTabs._inset,
+                  right: SegmentedTabs._inset,
+                  bottom: SegmentedTabs._inset,
+                  child: Center(
+                    child: Visor(
+                      on: selected,
+                      color: tokens.accent,
+                    ),
+                  ),
+                ),
+            ],
           );
         },
       ),

@@ -150,19 +150,13 @@ class PillButton extends StatelessWidget {
         text.ceilToDouble();
   }
 
-  /// The secondary fill: a dark scrim, not a colour of its own.
-  ///
-  /// This is a wash over the artwork behind it, not a surface, so it is drawn
-  /// in [ZplayOpacity.overlayControl] rather than the 0.15 hover step. The
-  /// hover step is for washing a flat surface and has no edge over a
-  /// photograph: at 0.15 the hero's secondary action receded into the still
-  /// entirely and read as a naked text link. Dark rather than white, so the
-  /// artwork underneath keeps its own colour instead of being lifted.
-  /// A small radius, not a pill. The streaming UIs this app is measured
-  /// against draw their calls to action as crisp rounded rectangles, and a
+  /// A crisp control radius, not a pill. The streaming UIs this app is
+  /// measured against draw their calls to action as rounded rectangles, and a
   /// full pill beside square-cornered artwork read as a different design
   /// language from the cards around it.
-  static const BorderRadius _radius = ZplayRadius.xsAll;
+  static const BorderRadius _radius = BorderRadius.all(
+    Radius.circular(ZplayLookRadius.control),
+  );
 
   static Color scrim(ZplayTokens tokens) =>
       tokens.bg.withValues(alpha: ZplayOpacity.overlayControl);
@@ -235,13 +229,16 @@ class PillButton extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               // A crisp rounded rectangle (see [_radius]). The secondary is a
-              // translucent grey plate rather than an outlined scrim: over art
-              // it reads as a quieter sibling of the white primary, and over a
-              // dark still the light fill still draws its shape without the
-              // hairline it used to need.
+              // fill token rather than an outlined scrim: over art it reads as
+              // a quieter sibling of the white primary, and over a dark still
+              // the light fill draws its shape without a hairline.
               color: isPrimary
                   ? tokens.textPrimary
-                  : Colors.white.withValues(alpha: state.hovered ? 0.28 : 0.2),
+                  : state.pressed
+                  ? tokens.fillStrong
+                  : state.hovered
+                  ? tokens.fillHover
+                  : tokens.fill,
               borderRadius: _radius,
             ),
             // The label is inset by the padding, so the pill is as wide as its

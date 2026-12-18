@@ -14,9 +14,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zplay/services/theme/design_tokens.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/common/segmented_tabs.dart';
+import 'package:zplay/widgets/common/visor.dart';
 
 import 'dpad/support/focus_probe.dart';
 
@@ -48,15 +48,9 @@ void main() {
         ),
       );
 
-  /// The one accent-filled decoration: the selection indicator.
-  Finder indicator(WidgetTester tester) {
-    final accent =
-        ZplayTokens.of(tester.element(find.byType(SegmentedTabs<String>))).accent;
-    return find.byWidgetPredicate((widget) =>
-        widget is DecoratedBox &&
-        widget.decoration is BoxDecoration &&
-        (widget.decoration as BoxDecoration).color == accent);
-  }
+  /// The one visor that is on: the selection indicator.
+  Finder indicator(WidgetTester tester) => find.byWidgetPredicate(
+      (widget) => widget is Visor && widget.on);
 
   testWidgets('a segment activates on the keys a TV remote actually sends',
       (tester) async {
@@ -113,7 +107,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(indicator(tester), findsOneWidget,
-          reason: 'exactly one segment may wear the accent fill');
+          reason: 'exactly one segment may wear the accent visor');
 
       final slot = tester.getRect(find.byType(FocusableCard).at(i));
       final mark = tester.getRect(indicator(tester));

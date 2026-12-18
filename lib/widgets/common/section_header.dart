@@ -72,7 +72,11 @@ class SectionHeader extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: ZplayType.title.toStyle(
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.55,
+                              height: 1.15,
                               color: tokens.textPrimary,
                             ),
                           ),

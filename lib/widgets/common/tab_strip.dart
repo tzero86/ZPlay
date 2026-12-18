@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/theme/design_tokens.dart';
 import 'horizontal_edge_fade.dart';
 import 'focusable_card.dart';
+import 'visor.dart';
 
 /// One option in a [TabStrip].
 @immutable
@@ -169,7 +170,6 @@ class _TabStripState<T> extends State<TabStrip<T>> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final duration = _motionDuration;
 
     return Semantics(
       container: true,
@@ -200,7 +200,6 @@ class _TabStripState<T> extends State<TabStrip<T>> {
                         option: widget.options[i],
                         selected: widget.options[i].value == widget.selected,
                         height: widget.height,
-                        duration: duration,
                         tokens: tokens,
                         onSelected: () =>
                             widget.onSelected(widget.options[i].value),
@@ -219,7 +218,7 @@ class _TabStripState<T> extends State<TabStrip<T>> {
 /// One pill: label, optional icon, and the whole hit target.
 ///
 /// The pill is an overlay on the page rather than a control drawn on it, so it
-/// paints no fill at rest and none when selected either: the accent bar under
+/// paints no fill at rest and none when selected either: the accent visor under
 /// the label ([_underline]) and the label's own brightness are what say which
 /// option is chosen, and the focus ring is the only edge it ever draws.
 class _Pill<T> extends StatelessWidget {
@@ -227,7 +226,6 @@ class _Pill<T> extends StatelessWidget {
     required this.option,
     required this.selected,
     required this.height,
-    required this.duration,
     required this.tokens,
     required this.onSelected,
   });
@@ -235,7 +233,6 @@ class _Pill<T> extends StatelessWidget {
   final TabStripOption<T> option;
   final bool selected;
   final double height;
-  final Duration duration;
   final ZplayTokens tokens;
   final VoidCallback onSelected;
 
@@ -331,40 +328,19 @@ class _Pill<T> extends StatelessWidget {
     border: Border.all(color: Colors.transparent),
   );
 
-  /// The selection mark: a short accent bar under the label.
+  /// The selection mark: the accent visor under the label.
   ///
   /// `Positioned`, so it is decoration over the label rather than part of it.
   /// It cannot widen the label, push it off centre or move the glyph, which is
-  /// why it can exist on the selected pill without that pill changing shape. It
-  /// is full-bleed across the label's width - `bottom` is the only inset that
-  /// is not a zero - so a label that has been ellipsised brings its shorter bar
-  /// with it.
-  ///
-  /// [ZplayMotion] drives the change. Losing selection collapses the bar to
-  /// nothing and gaining it grows one out of the label's centre, so the accent
-  /// travels between pills instead of blinking out of one and back into
-  /// another. [duration] arrives already collapsed when the platform asks for
-  /// reduced motion, which keeps the curve and drops the wait.
+  /// why it can exist on the selected pill without that pill changing shape.
+  /// The [Visor] grows out of its centre when [selected] turns on and collapses
+  /// when it turns off, including under reduced motion.
   Widget _underline() => Positioned(
     left: ZplaySpacing.s0,
     right: ZplaySpacing.s0,
     bottom: ZplaySpacing.s0,
-    child: TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: selected ? 1 : 0),
-      duration: duration,
-      curve: ZplayMotion.emphasized,
-      builder: (context, t, child) => Opacity(
-        opacity: t,
-        child: Transform.scale(
-          scaleX: t,
-          alignment: Alignment.center,
-          child: child,
-        ),
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: tokens.accent),
-        child: const SizedBox(height: ZplaySpacing.s2),
-      ),
+    child: Center(
+      child: Visor(on: selected, color: tokens.accent),
     ),
   );
 
