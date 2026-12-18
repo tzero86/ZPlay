@@ -34,6 +34,12 @@ abstract final class HeroArtQuality {
   /// (or a square) cropped into it is both upscaled and cut to a sliver.
   static const double minAspect = 1.3;
 
+  /// How long a title's art may take to load and measure sharp before the
+  /// carousel gives up on it. A title that misses this never joins the
+  /// rotation (it is retried a minute later), so the band never shows a slide
+  /// waiting on its picture.
+  static const Duration admitTimeout = Duration(seconds: 4);
+
   /// How long the mid-size stand-in may take to answer before it is given up.
   static const Duration previewTimeout = Duration(seconds: 8);
 
@@ -122,14 +128,16 @@ abstract final class HeroArtQuality {
       descriptor.dispose();
       buffer.dispose();
     } catch (e) {
-      debugPrint('[HeroArtQuality] probe failed for $url: $e');
+      if (kDebugMode) {
+        debugPrint('[HeroArtQuality] probe failed for $url: $e');
+      }
       // A failed probe is not cached as a final answer: a transient network
       // error must not blacklist good art for the whole session.
       _sizes.remove(url);
       return null;
     }
     _known[url] = isSharp(size);
-    if (_known[url] == false) {
+    if (kDebugMode && _known[url] == false) {
       debugPrint(
         '[HeroArtQuality] rejected ${size.width.toInt()}x'
         '${size.height.toInt()} still: $url',

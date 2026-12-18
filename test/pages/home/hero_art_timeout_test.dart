@@ -226,6 +226,105 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    Widget banner(List<Movie> movies) => MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(child: HeroBanner(movies: movies)),
+      ),
+    );
+
+    testWidgets('a slide whose art is still loading is never on screen', (
+      tester,
+    ) async {
+      HeroArtQuality.debugProbe = (url) => url.contains('hung')
+          ? Completer<Size?>().future
+          : Future.value(const Size(1920, 1080));
+      await tester.pumpWidget(
+        banner([movie('hung-1', 'Hung Title'), movie('ok-2', 'Fine')]),
+      );
+      for (final wait in const [
+        Duration(milliseconds: 100),
+        Duration(seconds: 2),
+        Duration(seconds: 5),
+      ]) {
+        await _pump(tester, wait);
+        expect(find.text('Hung Title'), findsNothing, reason: 'at +$wait');
+        expect(find.text('Fine'), findsWidgets);
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the band waits empty until the first art loads, then shows '
+        'that title', (tester) async {
+      final art = Completer<Size?>();
+      HeroArtQuality.debugProbe = (_) => art.future;
+      await tester.pumpWidget(banner([movie('slow-1', 'Slow Title')]));
+      await _pump(tester, const Duration(seconds: 1));
+      expect(find.text('Slow Title'), findsNothing);
+      art.complete(const Size(1920, 1080));
+      await _pump(tester, const Duration(milliseconds: 100));
+      expect(find.text('Slow Title'), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('art that answers after the 4 s budget does not get in', (
+      tester,
+    ) async {
+      HeroArtQuality.debugProbe = (url) => url.contains('late')
+          ? Future.delayed(
+              const Duration(seconds: 6),
+              () => const Size(1920, 1080),
+            )
+          : Future.value(const Size(1920, 1080));
+      await tester.pumpWidget(
+        banner([movie('late-1', 'Late Title'), movie('ok-2', 'Fine')]),
+      );
+      await _pump(tester, const Duration(seconds: 8));
+      expect(find.text('Late Title'), findsNothing);
+      expect(find.text('Fine'), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('an offline fallback slide recovers its art once it loads', (
+      tester,
+    ) async {
+      var online = false;
+      HeroArtQuality.debugProbe = (_) async =>
+          online ? const Size(1920, 1080) : null;
+      await tester.pumpWidget(banner([movie('net-1', 'Net Title')]));
+      await _pump(tester, const Duration(seconds: 5));
+      bool failed() => tester
+          .widget<HeroSlide>(find.byType(HeroSlide).last)
+          .artworkFailed;
+      expect(find.text('Net Title'), findsWidgets);
+      expect(failed(), isTrue, reason: 'offline: the poster fallback');
+
+      online = true;
+      await _pump(tester, const Duration(seconds: 61));
+      await _pump(tester, const Duration(seconds: 1));
+      expect(failed(), isFalse, reason: 'the retry put the art back');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a title with no artwork at all is not a slide', (
+      tester,
+    ) async {
+      HeroBanner.debugAdmitArtless = false;
+      addTearDown(() => HeroBanner.debugAdmitArtless = true);
+      HeroArtQuality.debugProbe = (_) async => const Size(1920, 1080);
+      final bare = Movie(
+        id: 'bare-1',
+        name: 'Bare Title',
+        type: 'movie',
+        addonBaseUrl: 'https://addon.invalid',
+        year: '2026',
+      );
+      await tester.pumpWidget(banner([bare, movie('ok-2', 'Fine')]));
+      await _pump(tester, const Duration(seconds: 5));
+      expect(find.text('Bare Title'), findsNothing);
+      expect(find.text('Fine'), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('the only slide stays, with the poster fallback', (
       tester,
     ) async {

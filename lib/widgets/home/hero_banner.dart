@@ -236,10 +236,20 @@ class _HeroArtworkState extends State<HeroArtwork> {
   /// when every one has - the terminal state, which renders nothing and tells
   /// the carousel this slide has no art worth showing.
   String? get _active {
+    String? first;
     for (final url in widget.candidates) {
-      if (!_failed.contains(url)) return url;
+      if (_failed.contains(url)) continue;
+      first ??= url;
+      // The carousel measured this title's art before admitting it: start on
+      // the candidate that passed instead of waiting out a hung one ahead of
+      // it in the list.
+      final preview = ArtQuality.heroPreview(url);
+      if (HeroArtQuality.known(url) == true ||
+          (preview != null && HeroArtQuality.known(preview) == true)) {
+        return url;
+      }
     }
-    return null;
+    return first;
   }
 
   @override
@@ -454,6 +464,12 @@ class HeroBanner extends StatefulWidget {
   /// their own heroes (see [HeroSlide.spotlight]).
   final bool spotlight;
 
+  /// Lets a title with no artwork at all into the carousel. Off in the app,
+  /// where such a title is never shown; on in widget tests whose fixtures
+  /// carry no art so that no image request leaves the test.
+  @visibleForTesting
+  static bool debugAdmitArtless = false;
+
   /// Replaces the image precache in tests, which have no image host.
   @visibleForTesting
   final Future<void> Function(String url, int width)? precacheOverride;
@@ -525,49 +541,69 @@ class _HeroBannerState extends State<HeroBanner> {
   /// `_onArtworkChanged`; read by [_currentBackdrop].
   final Map<String, String?> _artworkByMovie = {};
 
-  /// The slides, with hero media resolved.
+  /// The slides: only titles whose wide art has already loaded and measured
+  /// sharp ([_admitted]), in catalog order, at most [_maxSlides].
   ///
-  /// A catalog response carries a backdrop and a trailer key on some titles and
-  /// not on others, so the hero asks [HeroMediaResolver] to fill what is
-  /// missing. Six slides, not a whole page of rails: the tail past the first
-  /// dozen is work no one ever sees, and on a 2 GB television every extra
-  /// lookup is a socket and a decode competing with the rows underneath.
-  ///
-  /// Only titles whose artwork can fill the band sharply are kept: see
-  /// [_reject] and [_qualify].
+  /// A title is never put on screen first and checked later - that is what
+  /// showed a band of imageless slides while their art was still downloading
+  /// (or never would). Until the first title qualifies the band is empty at its
+  /// full height; a title whose art does not answer within
+  /// [HeroArtQuality.admitTimeout] simply never joins the rotation. Only when
+  /// every title has answered and none qualified does one slide come up with
+  /// the poster-on-surface fallback, so an offline Home still has a hero.
   List<Movie> _slides = const [];
 
-  /// Every resolved title, before the resolution gate filters it into
+  /// Every resolved title, before the admission gate filters it into
   /// [_slides].
   List<Movie> _resolved = const [];
+
+  /// Titles whose art loaded and passed [HeroArtQuality] in time.
+  final Set<String> _admitted = {};
 
   /// Titles whose only artwork is too small for the band ([HeroArtQuality]).
   final Set<String> _rejected = {};
 
-  /// Bumped whenever the slide list is replaced, so a qualification pass for
-  /// an old list cannot reject titles from a new one.
+  /// Whether a qualification pass has answered for every title, so an empty
+  /// [_admitted] means "nothing qualified" rather than "still checking".
+  bool _qualifyDone = false;
+
+  /// Bumped whenever a qualification pass starts, so a pass for an old list
+  /// stops admitting titles into a new one.
   int _qualifyGeneration = 0;
 
   /// The most slides the carousel shows. The page hands over a few more than
-  /// this so titles dropped for soft art can be replaced.
+  /// this so titles dropped for missing or soft art can be replaced.
   static const int _maxSlides = 6;
+
+  /// Titles measured at once. Each probe is the mid-size still (a few hundred
+  /// KB), so three in flight fills the carousel fast without starving the
+  /// rails' posters on a television.
+  static const int _qualifyConcurrency = 3;
 
   void _setSlides(List<Movie> all) {
     _resolved = all;
-    _slides = all
-        .where((m) => !_rejected.contains(m.id))
+    final admitted = all
+        .where((m) => _admitted.contains(m.id) && !_rejected.contains(m.id))
         .take(_maxSlides)
         .toList();
+    if (admitted.isNotEmpty || !_qualifyDone) {
+      _slides = admitted;
+      return;
+    }
+    // Every title answered and none had art in time: one slide with the
+    // poster fallback rather than no hero at all. A title measured too small
+    // is still never shown.
+    _slides = all.where((m) => !_rejected.contains(m.id)).take(1).toList();
+    _artFailed.addAll(_slides.map((m) => m.id));
   }
 
-  /// Drops [movieId] from the carousel: its artwork exists but none of it is
-  /// sharp enough for the band.
-  ///
-  /// The slide on screen stays on screen when it is not the one dropped; when
-  /// it is, the carousel shows whatever moved into its place.
-  void _reject(String movieId) {
-    if (!mounted || !_rejected.add(movieId)) return;
+  /// Rebuilds [_slides] from [_resolved], keeping the slide on screen when it
+  /// is still in the list; when it is not, the carousel cuts to whatever took
+  /// its place.
+  void _refreshSlides() {
+    if (!mounted) return;
     final currentId = _index < _slides.length ? _slides[_index].id : null;
+    final before = _slides.map((m) => m.id).toList();
     _keepFocusAcrossChange();
     setState(() {
       _setSlides(_resolved);
@@ -581,46 +617,72 @@ class _HeroBannerState extends State<HeroBanner> {
     });
     _syncHover();
     _syncStage();
+    if (listEquals(before, _slides.map((m) => m.id).toList())) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_index < _slides.length) _fetchDetail(_slides[_index]);
       _reportBackdrop();
-      _startTimer();
+      // Only when the rotation is not already running: restarting it on every
+      // admission would keep resetting the countdown while slides trickle in.
+      if (!(_timer?.isActive ?? false)) _startTimer();
+      _warmNext();
     });
   }
 
-  /// Measures every title's wide artwork ahead of its turn and drops the ones
-  /// with nothing sharp, so a soft slide never comes up in the rotation.
-  ///
-  /// In list order, two titles at a time, and only until the carousel is full:
-  /// titles past the sixth accepted one are never shown and not worth the
-  /// download. A title whose art could not be fetched at all (offline, dead
-  /// host) is kept - it shows text over the plain band, which is not blurry -
-  /// so only a measured too-small still drops a slide.
+  /// Drops [movieId] from the carousel: its artwork exists but none of it is
+  /// sharp enough for the band.
+  void _reject(String movieId) {
+    if (!mounted || !_rejected.add(movieId)) return;
+    _admitted.remove(movieId);
+    _refreshSlides();
+  }
+
+  /// Measures titles' wide artwork and admits each one to the carousel the
+  /// moment its art has loaded sharp, [_qualifyConcurrency] at a time, until
+  /// the carousel is full.
   Future<void> _qualify(List<Movie> movies) async {
     final generation = ++_qualifyGeneration;
-    var accepted = 0;
-    for (var start = 0; start < movies.length; start += 2) {
-      if (!mounted || generation != _qualifyGeneration) return;
-      if (accepted >= _maxSlides) return;
-      final batch = movies.skip(start).take(2).toList();
-      final verdicts = await Future.wait(batch.map(_qualifies));
-      if (!mounted || generation != _qualifyGeneration) return;
-      for (var i = 0; i < batch.length; i++) {
-        switch (verdicts[i]) {
+    final queue = movies
+        .where((m) => !_admitted.contains(m.id) && !_rejected.contains(m.id))
+        .toList();
+    var next = 0;
+    bool stale() => !mounted || generation != _qualifyGeneration;
+    int admittedHere() =>
+        movies.where((m) => _admitted.contains(m.id)).length;
+
+    Future<void> worker() async {
+      while (next < queue.length) {
+        if (stale() || admittedHere() >= _maxSlides) return;
+        final movie = queue[next++];
+        final verdict = await _qualifies(movie);
+        if (stale()) return;
+        switch (verdict) {
           case _ArtVerdict.sharp:
-            accepted++;
+            _unreachable.remove(movie.id);
+            // A title that was on screen as the poster fallback gave up on its
+            // art for good; remount the stage so it paints the art that has
+            // now loaded instead of staying on the fallback.
+            if (_artFailed.remove(movie.id)) _stageEpoch++;
+            if (_admitted.add(movie.id)) _refreshSlides();
           case _ArtVerdict.tooSmall:
-            _reject(batch[i].id);
+            _rejected.add(movie.id);
           case _ArtVerdict.unreachable:
-            _dropUnreachable(batch[i].id);
+            _unreachable.add(movie.id);
         }
       }
     }
+
+    await Future.wait(List.generate(_qualifyConcurrency, (_) => worker()));
+    if (stale()) return;
+    _qualifyDone = true;
+    _refreshSlides();
+    if (_unreachable.isNotEmpty) {
+      _retryTimer ??= Timer(_retryDelay, _retryUnreachable);
+    }
   }
 
-  /// Slides whose art could not be fetched in time: dropped while another slide
-  /// remains, and re-qualified after [_retryDelay].
+  /// Titles whose art could not be fetched in time: kept out of the rotation
+  /// and re-qualified after [_retryDelay].
   final Set<String> _unreachable = {};
 
   /// Slides on screen with no usable art and no other slide to hand over to:
@@ -629,81 +691,99 @@ class _HeroBannerState extends State<HeroBanner> {
   final Set<Timer> _timers = {};
   Timer? _retryTimer;
 
-  static const Duration _retryDelay = Duration(seconds: 60);
+  /// First retry after a minute, then doubling up to 8 minutes: a dead host
+  /// is not worth re-measuring every minute for the whole session.
+  Duration get _retryDelay =>
+      Duration(seconds: 60 << math.min(_retryRounds, 3));
+  int _retryRounds = 0;
 
-  /// A slide whose art failed or hung. Dropped when another slide remains;
-  /// the only slide stays with a fallback. Either way it is retried later.
+  /// A slide on screen whose art failed or hung after it was admitted: out of
+  /// the rotation (or, as the only slide, onto the fallback), retried later.
   void _dropUnreachable(String movieId) {
     if (!mounted || _rejected.contains(movieId)) return;
+    _admitted.remove(movieId);
     _unreachable.add(movieId);
-    if (_slides.length > 1) {
-      _reject(movieId);
-    } else if (_artFailed.add(movieId)) {
-      setState(() {});
-    }
+    _refreshSlides();
     _retryTimer ??= Timer(_retryDelay, _retryUnreachable);
   }
 
   void _retryUnreachable() {
     _retryTimer = null;
     if (!mounted || _unreachable.isEmpty) return;
-    final back = _unreachable.toList();
+    _retryRounds++;
     _unreachable.clear();
-    _rejected.removeAll(back);
-    final retryStage = _artFailed.isNotEmpty;
-    setState(() {
-      _setSlides(_resolved);
-      if (retryStage) _stageEpoch++;
-    });
-    _syncStage();
     unawaited(_qualify(_resolved));
   }
 
-  /// False only when [movie] has artwork and every piece of it measured too
-  /// small for the band.
-  Future<_ArtVerdict> _qualifies(Movie movie) async {
+  /// Whether [movie]'s art loads sharp within [HeroArtQuality.admitTimeout].
+  ///
+  /// Every candidate is tried at once and the first sharp one wins, so one
+  /// hung host cannot eat the title's whole budget. Each candidate measures
+  /// its mid-size twin first - it is what the slide paints first, at a fifth
+  /// of the bytes - and only falls back to the full still when there is no
+  /// twin or the twin is not sharp.
+  Future<_ArtVerdict> _qualifies(Movie movie) {
     final candidates = heroWideArtworkCandidates(
       _detailsCache[movie.id]?.background,
       movie.backdrop,
       movie.id,
     );
-    var tooSmall = false;
-    for (final url in candidates) {
-      var previewHung = false;
-      // The mid-size twin is enough to qualify: it is what the slide paints
-      // first, and measuring it costs a fifth of the bytes. The full still is
-      // fetched when the slide is next up (see [_warmNext]), not for all six
-      // slides at start-up, where it queued ahead of the rails' posters.
-      final preview = ArtQuality.heroPreview(url);
-      if (preview != null) {
-        final size = await HeroArtQuality.bounded(
-          preview,
-          () => HeroArtQuality.probe(preview),
-          HeroArtQuality.previewTimeout,
-          _timers,
-        );
-        if (HeroArtQuality.isSharp(size)) return _ArtVerdict.sharp;
-        previewHung = size == null;
-      }
-      // About 12 s in all per candidate: a hung twin leaves the full still 4 s.
-      final size = await HeroArtQuality.bounded(
-        url,
-        () => HeroArtQuality.probe(url),
-        previewHung
-            ? HeroArtQuality.fullTimeout - HeroArtQuality.previewTimeout
-            : HeroArtQuality.fullTimeout,
-        _timers,
+    if (candidates.isEmpty) {
+      return Future.value(
+        HeroBanner.debugAdmitArtless
+            ? _ArtVerdict.sharp
+            : _ArtVerdict.unreachable,
       );
-      if (HeroArtQuality.isSharp(size)) return _ArtVerdict.sharp;
-      if (size != null) tooSmall = true;
     }
-    if (tooSmall) return _ArtVerdict.tooSmall;
-    return candidates.isEmpty ? _ArtVerdict.sharp : _ArtVerdict.unreachable;
+
+    const limit = HeroArtQuality.admitTimeout;
+    final done = Completer<_ArtVerdict>();
+    var pending = candidates.length;
+    var tooSmall = false;
+    late final Timer timer;
+
+    void settle(_ArtVerdict verdict) {
+      if (done.isCompleted) return;
+      timer.cancel();
+      _timers.remove(timer);
+      done.complete(verdict);
+    }
+
+    timer = Timer(limit, () {
+      _timers.remove(timer);
+      settle(tooSmall ? _ArtVerdict.tooSmall : _ArtVerdict.unreachable);
+    });
+    _timers.add(timer);
+
+    Future<Size?> measure(String url) =>
+        HeroArtQuality.bounded(url, () => HeroArtQuality.probe(url), limit, _timers);
+
+    for (final url in candidates) {
+      () async {
+        final preview = ArtQuality.heroPreview(url);
+        Size? size;
+        if (preview != null) {
+          size = await measure(preview);
+          if (!HeroArtQuality.isSharp(size) && !done.isCompleted) {
+            size = await measure(url);
+          }
+        } else {
+          size = await measure(url);
+        }
+        if (HeroArtQuality.isSharp(size)) return settle(_ArtVerdict.sharp);
+        if (size != null) tooSmall = true;
+        if (--pending == 0) {
+          settle(tooSmall ? _ArtVerdict.tooSmall : _ArtVerdict.unreachable);
+        }
+      }();
+    }
+    return done.future;
   }
 
   /// The exact list [_slides] was resolved from, so an unchanged rebuild does
   /// not re-run the resolver and hand the carousel a new list identity.
   List<Movie>? _enrichedFrom;
+  int _enrichGeneration = 0;
 
   Timer? _timer;
   int _index = 0;
@@ -780,6 +860,10 @@ class _HeroBannerState extends State<HeroBanner> {
       _fetchDetail(widget.movies.first);
       if (widget.movies.length > 1) _fetchDetail(widget.movies[1]);
     }
+    // The catalog's own art is measured at once rather than after enrichment,
+    // which waits on TMDb: the first slide should not wait on a lookup it may
+    // not need. Enrichment re-runs the pass for whatever is still missing.
+    unawaited(_qualify(List<Movie>.of(widget.movies)));
     _enrich();
   }
 
@@ -805,8 +889,11 @@ class _HeroBannerState extends State<HeroBanner> {
   Future<void> _enrich() async {
     if (identical(_enrichedFrom, widget.movies)) return;
     _enrichedFrom = widget.movies;
+    final generation = ++_enrichGeneration;
     final resolved = await HeroMediaResolver.enrich(widget.movies);
-    if (!mounted) return;
+    // A newer list arrived while this one was resolving: its own enrichment
+    // owns the carousel now, and this result would flash the old titles back.
+    if (!mounted || generation != _enrichGeneration) return;
     if (!identical(resolved, _resolved)) {
       _keepFocusAcrossChange();
       setState(() {
@@ -934,14 +1021,17 @@ class _HeroBannerState extends State<HeroBanner> {
       // whatever it was first handed - or nothing at all, since
       // `_totalSlideCount` counts `_slides` and a stale empty list renders an
       // empty band.
-      _rejected.clear();
+      // [_admitted] and [_rejected] are kept: they are verdicts about a
+      // title's art, and a title that comes back in the new list (a tab flip,
+      // a reload) shows at once instead of being measured again.
       _unreachable.clear();
       _artFailed.clear();
-      _qualifyGeneration++;
+      _qualifyDone = false;
       _keepFocusAcrossChange();
       _setSlides(List<Movie>.of(widget.movies));
       _syncStage();
       if (widget.movies.isNotEmpty) _fetchDetail(widget.movies.first);
+      unawaited(_qualify(List<Movie>.of(widget.movies)));
       _enrich();
       _startTimer();
       // A new list resets the carousel to slide 0, and the page's band has to
