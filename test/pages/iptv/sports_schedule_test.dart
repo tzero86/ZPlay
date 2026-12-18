@@ -21,11 +21,13 @@ Map<String, dynamic> _event({
   String? homeScore,
   String? awayScore,
   List<String> broadcasts = const [],
+  DateTime? end,
 }) {
   return {
     'id': id,
     'name': 'Home vs Away',
     'date': start.toUtc().toIso8601String(),
+    if (end != null) 'endDate': end.toUtc().toIso8601String(),
     'status': {
       'type': {'state': state, 'shortDetail': 'Q3 4:12'},
     },
@@ -140,7 +142,7 @@ void main() {
     });
   });
 
-  test('keeps only the local day, letting fight cards overlap', () async {
+  test('keeps only the local day, letting multi-day events span their days', () async {
     final day = DateTime(2026, 11, 28);
     final noon = DateTime(day.year, day.month, day.day, 12);
     SportsSchedule.client = MockClient((request) async {
@@ -163,6 +165,12 @@ void main() {
           jsonEncode(_body([
             _event(
               id: 'fight',
+              start: noon.subtract(const Duration(days: 1)),
+              end: noon.add(const Duration(days: 1)),
+              state: 'pre',
+            ),
+            _event(
+              id: 'later',
               start: noon.add(const Duration(days: 2)),
               state: 'pre',
             ),
@@ -178,6 +186,22 @@ void main() {
     expect(matches.map((m) => m.id), contains('basketball/nba/in'));
     expect(matches.map((m) => m.id), isNot(contains('basketball/nba/out')));
     expect(matches.map((m) => m.id), contains('mma/ufc/fight'));
+    expect(matches.map((m) => m.id), isNot(contains('mma/ufc/later')));
+  });
+
+  test('a match resolves its channels once', () {
+    final match = Match(
+      id: 'x',
+      league: SportsSchedule.leagues.first,
+      name: 'A vs B',
+      start: DateTime(2026, 11, 28),
+      state: MatchState.upcoming,
+      status: '',
+      home: null,
+      away: null,
+      broadcasts: const ['ESPN'],
+    );
+    expect(identical(match.channels, match.channels), isTrue);
   });
 
   test('broadcaster names resolve to ZPlay channels', () {

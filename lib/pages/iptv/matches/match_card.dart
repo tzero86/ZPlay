@@ -106,23 +106,32 @@ class MatchCard extends StatelessWidget {
                 ],
               ),
               const Spacer(),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(child: _Side(team: match.home)),
-                  const SizedBox(width: ZplaySpacing.s8),
-                  Text(
-                    match.state == MatchState.upcoming
-                        ? _kickoff(match.start)
-                        : '${match.home?.score ?? '-'} – ${match.away?.score ?? '-'}',
-                    style: ZplayType.titleLarge.toStyle(
-                      color: tokens.textPrimary,
+              if (match.hasTeams)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(child: _Side(team: match.home)),
+                    const SizedBox(width: ZplaySpacing.s8),
+                    Text(
+                      match.state == MatchState.upcoming
+                          ? formatKickoff(context, match.start)
+                          : '${match.home?.score ?? '-'} – ${match.away?.score ?? '-'}',
+                      style: ZplayType.titleLarge.toStyle(
+                        color: tokens.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: ZplaySpacing.s8),
-                  Expanded(child: _Side(team: match.away, alignEnd: true)),
-                ],
-              ),
+                    const SizedBox(width: ZplaySpacing.s8),
+                    Expanded(child: _Side(team: match.away, alignEnd: true)),
+                  ],
+                )
+              else
+                Text(
+                  match.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: ZplayType.subtitle.toStyle(color: tokens.textPrimary),
+                ),
               const Spacer(),
               Text(
                 match.channels.map((channel) => channel.name).join(' · '),
@@ -136,10 +145,6 @@ class MatchCard extends StatelessWidget {
       ),
     );
   }
-
-  static String _kickoff(DateTime start) =>
-      '${start.hour.toString().padLeft(2, '0')}:'
-      '${start.minute.toString().padLeft(2, '0')}';
 }
 
 class _Side extends StatelessWidget {

@@ -20,6 +20,7 @@ class MatchesTab extends StatefulWidget {
     super.key,
     required this.topInset,
     required this.onChannelTap,
+    this.active = true,
     this.loadDay = SportsSchedule.day,
   });
 
@@ -28,6 +29,9 @@ class MatchesTab extends StatefulWidget {
 
   /// Where a "where to watch" channel goes: the page's existing channel sheet.
   final void Function(HardcodedChannel channel) onChannelTap;
+
+  /// False while another Live TV tab is showing; the live refresh pauses.
+  final bool active;
 
   /// Injectable so widget tests never touch the network.
   final Future<List<Match>> Function(DateTime day) loadDay;
@@ -54,6 +58,10 @@ class _MatchesTabState extends State<MatchesTab> {
   late Future<List<Match>> _future = _load();
   Timer? _tick;
 
+  /// A live-score refresh keeps the shelves on screen; a day change or retry
+  /// shows the loading line instead of the previous day's fixtures.
+  bool _softRefresh = false;
+
   static const _weekdays = [
     'Mon',
     'Tue',
@@ -66,8 +74,7 @@ class _MatchesTabState extends State<MatchesTab> {
 
   DateTime get _day {
     final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day)
-        .add(Duration(days: _offset));
+    return DateTime(now.year, now.month, now.day + _offset);
   }
 
   @override
@@ -75,11 +82,17 @@ class _MatchesTabState extends State<MatchesTab> {
     super.initState();
     // Scores move; refresh only while something on screen is live.
     _tick = Timer.periodic(const Duration(seconds: 60), (_) async {
-      final list = await _future;
-      if (mounted && list.any((match) => match.state == MatchState.live)) {
-        setState(() {
-          _future = _load();
-        });
+      if (!widget.active) return;
+      try {
+        final list = await _future;
+        if (mounted && list.any((match) => match.state == MatchState.live)) {
+          setState(() {
+            _softRefresh = true;
+            _future = _load();
+          });
+        }
+      } catch (_) {
+        // A failed load already shows its retry state.
       }
     });
   }
@@ -95,6 +108,7 @@ class _MatchesTabState extends State<MatchesTab> {
   void _pickDay(int offset) {
     setState(() {
       _offset = _lastOffset = offset;
+      _softRefresh = false;
       _future = _load();
     });
   }
@@ -103,7 +117,8 @@ class _MatchesTabState extends State<MatchesTab> {
     if (offset == -1) return 'Yesterday';
     if (offset == 0) return 'Today';
     if (offset == 1) return 'Tomorrow';
-    final day = DateTime.now().add(Duration(days: offset));
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day + offset);
     return '${_weekdays[day.weekday - 1]} ${day.day}';
   }
 
@@ -116,7 +131,9 @@ class _MatchesTabState extends State<MatchesTab> {
     return FutureBuilder<List<Match>>(
       future: _future,
       builder: (context, snapshot) {
-        final all = snapshot.data ?? const <Match>[];
+        final stale = snapshot.connectionState == ConnectionState.waiting &&
+            !_softRefresh;
+        final all = stale ? const <Match>[] : snapshot.data ?? const <Match>[];
         final sports = {for (final match in all) match.league.sport};
         final visible = [
           for (final match in all)
@@ -186,6 +203,7 @@ class _MatchesTabState extends State<MatchesTab> {
                 body: 'Check your connection and try again.',
                 actionLabel: 'Retry',
                 onAction: () => setState(() {
+                  _softRefresh = false;
                   _future = _load();
                 }),
               )

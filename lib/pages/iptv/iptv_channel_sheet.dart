@@ -126,6 +126,9 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
     if (candidates.isEmpty) return;
 
     final byUrl = {for (final hit in candidates) hit.streamUrl: hit};
+    // The cap can leave a stale portal unprobed; it must stay unchecked rather
+    // than be saved as all-dead.
+    final probedKeys = {for (final hit in candidates) hit.portal.portal.key};
     final aliveIds = <String, Set<String>>{};
     setState(() {
       _healthCheckRunning = true;
@@ -154,7 +157,7 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
       },
       onDone: () async {
         final checkedAt = DateTime.now().millisecondsSinceEpoch;
-        for (final key in staleKeys) {
+        for (final key in probedKeys) {
           await IptvAliveStore.save(
             key,
             AliveSnapshot(
@@ -165,7 +168,7 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
         }
         if (!mounted) return;
         setState(() {
-          for (final key in staleKeys) {
+          for (final key in probedKeys) {
             _snapshots[key] = AliveSnapshot(
               checkedAt: checkedAt,
               aliveIds: aliveIds[key]?.toSet() ?? const <String>{},

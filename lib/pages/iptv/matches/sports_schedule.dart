@@ -2,11 +2,17 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 
 import '../../../services/iptv/hardcoded_channels.dart';
 
 // Adapted from VyseTV (GPL-3.0, Ayman): fixtures and broadcaster mapping from
 // ESPN's public scoreboard API, rewritten to use ZPlay's channel catalogue.
+
+/// A kickoff time in the device's 12 or 24 hour convention.
+String formatKickoff(BuildContext context, DateTime start) =>
+    DateFormat(MediaQuery.alwaysUse24HourFormatOf(context) ? 'HH:mm' : 'h:mm a')
+        .format(start);
 
 /// Sports that have their own filter chip on the Matches tab.
 enum SportKind {
@@ -72,6 +78,7 @@ class Match {
     required this.broadcasts,
     this.leagueLogo,
     this.venue,
+    this.end,
   });
 
   final String id;
@@ -90,16 +97,24 @@ class Match {
   final List<String> broadcasts;
   final String? venue;
 
+  /// ESPN's end of a multi-day event (race weekend); null for a single slot.
+  final DateTime? end;
+
   bool get hasTeams => home != null && away != null;
 
   /// Every place to watch: ESPN's listings first, then this league's own
   /// international channels, deduplicated by channel id.
-  List<HardcodedChannel> get channels {
+  List<HardcodedChannel> get channels => _channelCache[this] ??= _resolveChannels();
+
+  // Resolution scans the whole catalogue per broadcaster; cards rebuild often.
+  static final Expando<List<HardcodedChannel>> _channelCache = Expando();
+
+  List<HardcodedChannel> _resolveChannels() {
     final seen = <String>{};
     return [
       for (final name in broadcasts) resolveBroadcast(name),
       for (final id in league.channels) ?channelById(id),
-    ].where((channel) => seen.add(channel.id)).toList();
+    ].where((channel) => seen.add(channel.id)).toList(growable: false);
   }
 }
 
@@ -135,7 +150,6 @@ abstract final class SportsSchedule {
     League('soccer/fra.1', 'Ligue 1', SportKind.football, ['bein_sports']),
     League('basketball/nba', 'NBA', SportKind.basketball, [
       'nba',
-      'nba_league_pass',
       'espn',
     ]),
     League('football/nfl', 'NFL', SportKind.americanFootball, [
@@ -172,14 +186,11 @@ abstract final class SportsSchedule {
   static String _key(DateTime d) =>
       '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
 
-  static String _ymd(DateTime d) =>
-      '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
-
   static Future<List<Match>> _load(DateTime day) async {
     // ESPN's days are US-centred: ask for the day either side and keep what
     // falls on the selected local day.
-    final from = _ymd(day.subtract(const Duration(days: 1)));
-    final to = _ymd(day.add(const Duration(days: 1)));
+    final from = _key(DateTime(day.year, day.month, day.day - 1));
+    final to = _key(DateTime(day.year, day.month, day.day + 1));
     final range = '$from-$to';
 
     var answered = 0;
@@ -200,7 +211,7 @@ abstract final class SportsSchedule {
     }
 
     final start = DateTime(day.year, day.month, day.day);
-    final end = start.add(const Duration(days: 1));
+    final end = DateTime(day.year, day.month, day.day + 1);
     final seen = <String>{};
     final all = [
       for (var i = 0; i < leagues.length; i++)
@@ -208,9 +219,12 @@ abstract final class SportsSchedule {
           ?_parse(leagues[i], event, _leagueLogo(results[i].$2)),
     ].whereType<Match>().where((match) {
       if (!seen.add(match.id)) return false;
+      // An event runs from its start to its end (or just its start).
+      final last = match.end != null && match.end!.isAfter(match.start)
+          ? match.end!
+          : match.start;
       return match.league.eventMode
-          ? match.start.isBefore(end.add(const Duration(days: 3))) &&
-              match.start.add(const Duration(days: 3)).isAfter(start)
+          ? match.start.isBefore(end) && !last.isBefore(start)
           : !match.start.isBefore(start) && match.start.isBefore(end);
     }).toList()
       ..sort((a, b) => a.start.compareTo(b.start));
@@ -234,34 +248,31 @@ abstract final class SportsSchedule {
       return decoded is Map<String, dynamic> ? decoded : null;
     }
 
-    try {
-      // Ranges work for most leagues; some only accept single days.
-      var bodies = [await get(range)];
-      if (bodies.first == null) {
-        final parts = range.split('-');
-        final middle = _ymd(
-          DateTime.parse(
-            '${parts.first.substring(0, 4)}-'
-            '${parts.first.substring(4, 6)}-'
-            '${parts.first.substring(6, 8)}',
-          ).add(const Duration(days: 1)),
-        );
-        bodies = await Future.wait([get(parts.first), get(middle), get(parts.last)]);
-      }
-      if (bodies.every((body) => body == null)) {
-        throw Exception('Could not load ${league.name} fixtures');
-      }
-      return (
-        [
-          for (final body in bodies.nonNulls)
-            for (final raw in (body['events'] as List? ?? const []))
-              if (raw is Map<String, dynamic>) raw,
-        ],
-        bodies.first,
+    // Ranges work for most leagues; some only accept single days.
+    var bodies = [await get(range)];
+    if (bodies.first == null) {
+      final parts = range.split('-');
+      final first = parts.first;
+      final middle = _key(
+        DateTime(
+          int.parse(first.substring(0, 4)),
+          int.parse(first.substring(4, 6)),
+          int.parse(first.substring(6, 8)) + 1,
+        ),
       );
-    } catch (_) {
-      rethrow;
+      bodies = await Future.wait([get(parts.first), get(middle), get(parts.last)]);
     }
+    if (bodies.every((body) => body == null)) {
+      throw Exception('Could not load ${league.name} fixtures');
+    }
+    return (
+      [
+        for (final body in bodies.nonNulls)
+          for (final raw in (body['events'] as List? ?? const []))
+            if (raw is Map<String, dynamic>) raw,
+      ],
+      bodies.first,
+    );
   }
 
   static String? _leagueLogo(Map<String, dynamic>? body) {
@@ -340,6 +351,7 @@ abstract final class SportsSchedule {
         away: away == null ? null : team(away),
         broadcasts: broadcasts,
         venue: (comp['venue'] as Map?)?['fullName']?.toString(),
+        end: DateTime.tryParse((event['endDate'] ?? '').toString())?.toLocal(),
       );
     } catch (_) {
       return null;
@@ -376,7 +388,7 @@ const Map<String, String> _aliases = {
   'tudn': 'tudn',
   'apple tv': 'mls',
   'mls season pass': 'mls',
-  'nba league pass': 'nba_league_pass',
+  'nba league pass': 'nba',
   'dazn': 'dazn',
   'f1 tv': 'f1',
   'ufc fight pass': 'ufc',

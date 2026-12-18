@@ -1,7 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../services/iptv/hardcoded_channels.dart';
+import '../../../services/layout/form_factor.dart';
 import '../../../services/theme/design_tokens.dart';
 import '../../../widgets/common/focusable_card.dart';
 import '../../../widgets/common/section_header.dart';
@@ -24,11 +26,10 @@ class MatchDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final channels = match.channels;
-    final date = '${match.start.year}-'
-        '${match.start.month.toString().padLeft(2, '0')}-'
-        '${match.start.day.toString().padLeft(2, '0')} '
-        '${match.start.hour.toString().padLeft(2, '0')}:'
-        '${match.start.minute.toString().padLeft(2, '0')}';
+    final date = '${DateFormat.yMd().format(match.start)} '
+        '${formatKickoff(context, match.start)}';
+    final television =
+        FormFactorService.of(context) == FormFactor.television;
 
     return Scaffold(
       backgroundColor: tokens.bg,
@@ -98,7 +99,7 @@ class MatchDetailPage extends StatelessWidget {
                       const SizedBox(width: ZplaySpacing.s24),
                       Text(
                         match.state == MatchState.upcoming
-                            ? _kickoff(match.start)
+                            ? formatKickoff(context, match.start)
                             : '${match.home!.score ?? '-'}  –  '
                                 '${match.away!.score ?? '-'}',
                         style: ZplayType.display.toStyle(
@@ -145,10 +146,11 @@ class MatchDetailPage extends StatelessWidget {
                     spacing: ZplaySpacing.s12,
                     runSpacing: ZplaySpacing.s12,
                     children: [
-                      for (final channel in channels)
+                      for (final (index, channel) in channels.indexed)
                         SizedBox(
                           width: width,
                           child: FocusableCard(
+                            autofocus: television && index == 0,
                             onTap: () => onChannelTap(channel),
                             builder: (context, state) => AnimatedContainer(
                               duration: ZplayMotion.fast,
@@ -208,10 +210,6 @@ class MatchDetailPage extends StatelessWidget {
       ),
     );
   }
-
-  static String _kickoff(DateTime start) =>
-      '${start.hour.toString().padLeft(2, '0')}:'
-      '${start.minute.toString().padLeft(2, '0')}';
 }
 
 class _BigSide extends StatelessWidget {

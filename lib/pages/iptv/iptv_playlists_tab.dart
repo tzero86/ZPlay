@@ -45,10 +45,16 @@ class _IptvPlaylistsTabState extends State<IptvPlaylistsTab> {
     );
     if (values == null || values[1].isEmpty) return;
     final name = values[0].isEmpty ? 'Playlist' : values[0];
-    if (fromUrl) {
-      await _ctrl.addM3uFromUrl(name, values[1]);
-    } else {
-      await _ctrl.addM3uFromContent(name, values[1]);
+    try {
+      if (fromUrl) {
+        await _ctrl.addM3uFromUrl(name, values[1]);
+      } else {
+        await _ctrl.addM3uFromContent(name, values[1]);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      final reason = e is FormatException ? e.message : "Couldn't load that playlist";
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reason)));
     }
   }
 

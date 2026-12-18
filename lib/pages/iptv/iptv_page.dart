@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
@@ -47,6 +48,11 @@ class _IptvPageState extends State<IptvPage> {
   final IptvController _ctrl = IptvController.instance;
   final ScrollController _scrollController = ScrollController();
 
+  /// Vertical scroll of the visible tab, for the app bar's fill. Each tab keeps
+  /// its own position, so the fill follows whichever tab is showing.
+  final ValueNotifier<double> _barOffset = ValueNotifier<double>(0);
+  final Map<int, double> _tabOffsets = {};
+
   List<QuickChannel> _quickChannels = [];
 
   /// The last tab shown in this session. Matches is where a viewer lands; the
@@ -66,6 +72,7 @@ class _IptvPageState extends State<IptvPage> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _barOffset.dispose();
     DiscordRpcService.instance.clearToIdle();
     super.dispose();
   }
@@ -90,6 +97,8 @@ class _IptvPageState extends State<IptvPage> {
 
   void _pickTab(int index) {
     setState(() => _tab = _lastTab = index);
+    _barOffset.value = _tabOffsets[index] ?? 0;
+    if (index == LiveTvTab.portals.index) _ctrl.clearStaleStatus();
   }
 
   void _openChannel(HardcodedChannel channel) {
@@ -131,6 +140,7 @@ class _IptvPageState extends State<IptvPage> {
       MatchesTab(
         topInset: topInset,
         onChannelTap: _openChannel,
+        active: _tab == LiveTvTab.matches.index,
       ),
       IptvChannelsTab(
         scrollController: _scrollController,
@@ -150,7 +160,19 @@ class _IptvPageState extends State<IptvPage> {
       IptvPlaylistsTab(topInset: topInset),
     ];
 
-    final tabStack = IndexedStack(index: _tab, children: tabs);
+    final tabStack = NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification.depth == 0 &&
+            notification.metrics.axis == Axis.vertical &&
+            notification is! ScrollStartNotification) {
+          final pixels = notification.metrics.pixels;
+          _tabOffsets[_tab] = pixels;
+          _barOffset.value = pixels;
+        }
+        return false;
+      },
+      child: IndexedStack(index: _tab, children: tabs),
+    );
     final backgroundContent = IptvSettings.enableAmbientLights.value
         ? AnimatedAmbientBackground(child: tabStack)
         : Container(color: tokens.bg, child: tabStack);
@@ -162,11 +184,10 @@ class _IptvPageState extends State<IptvPage> {
         right: 0,
         child: _IptvGlassAppBar(
           topPadding: topPadding,
-          scrollController: _scrollController,
+          scrollOffset: _barOffset,
           selectedTab: LiveTvTab.values[_tab],
           onTabSelected: (tab) => _pickTab(tab.index),
-          portalCount: _ctrl.verified.length,
-          playlistCount: _ctrl.m3uPlaylists.length,
+          ctrl: _ctrl,
           onSearchTap: _navigateToSearch,
           onSettingsTap: _navigateToSettings,
           onMultiStreamsTap: _navigateToMultiStreams,
@@ -218,15 +239,15 @@ class _IptvGlassAppBar extends StatelessWidget {
   final VoidCallback onMultiStreamsTap;
   final LiveTvTab selectedTab;
   final ValueChanged<LiveTvTab> onTabSelected;
-  final int portalCount;
-  final int playlistCount;
+  /// Source of the Portals and Playlists counts in the tab strip.
+  final IptvController ctrl;
 
   /// The strip the shell's blended nav is resting on, charged to this page as
   /// its top `MediaQuery` padding rather than stacked above it.
   final double topPadding;
 
-  /// The page's own scroll, so the fill can follow it.
-  final ScrollController? scrollController;
+  /// The visible tab's scroll offset, so the fill can follow it.
+  final ValueListenable<double> scrollOffset;
 
   const _IptvGlassAppBar({
     required this.onSearchTap,
@@ -234,10 +255,9 @@ class _IptvGlassAppBar extends StatelessWidget {
     required this.onMultiStreamsTap,
     required this.selectedTab,
     required this.onTabSelected,
-    required this.portalCount,
-    required this.playlistCount,
+    required this.ctrl,
     required this.topPadding,
-    this.scrollController,
+    required this.scrollOffset,
   });
 
   static const double _scrollThreshold = 32.0;
@@ -271,14 +291,10 @@ class _IptvGlassAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = scrollController;
-    if (controller == null) return _chrome(context, 0);
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final offset = controller.hasClients ? controller.offset : 0.0;
-        return _chrome(context, (offset / _scrollThreshold).clamp(0.0, 1.0));
-      },
+    return ValueListenableBuilder<double>(
+      valueListenable: scrollOffset,
+      builder: (context, offset, _) =>
+          _chrome(context, (offset / _scrollThreshold).clamp(0.0, 1.0)),
     );
   }
 
@@ -345,11 +361,14 @@ class _IptvGlassAppBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: _stripGap),
-          IptvTabStrip(
-            selected: selectedTab,
-            onSelected: onTabSelected,
-            portalCount: portalCount,
-            playlistCount: playlistCount,
+          ListenableBuilder(
+            listenable: ctrl,
+            builder: (context, _) => IptvTabStrip(
+              selected: selectedTab,
+              onSelected: onTabSelected,
+              portalCount: ctrl.verified.length,
+              playlistCount: ctrl.m3uPlaylists.length,
+            ),
           ),
         ],
       ),

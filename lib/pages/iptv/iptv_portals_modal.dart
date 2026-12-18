@@ -124,7 +124,19 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
 
   Future<void> _submitAddM3u() async {
     if (_m3uUrlCtrl.text.trim().isEmpty) return;
-    await _ctrl.addM3uFromUrl(_m3uNameCtrl.text, _m3uUrlCtrl.text.trim());
+    try {
+      await _ctrl.addM3uFromUrl(_m3uNameCtrl.text, _m3uUrlCtrl.text.trim());
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e is FormatException ? e.message : "Couldn't load that playlist",
+          ),
+        ),
+      );
+      return;
+    }
     _m3uNameCtrl.clear();
     _m3uUrlCtrl.clear();
     setState(() => _showM3uForm = false);

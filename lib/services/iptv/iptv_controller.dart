@@ -405,6 +405,16 @@ class IptvController extends ChangeNotifier {
     return true;
   }
 
+  /// Drops a finished scrape/import/add message once nothing is running, so it
+  /// doesn't sit on the Portals tab forever.
+  void clearStaleStatus() {
+    if (isScraping || isImporting || isAdding) return;
+    if (statusText.isEmpty && addError == null) return;
+    statusText = '';
+    addError = null;
+    notifyListeners();
+  }
+
   String normalizeUrl(String raw) {
     var s = raw.trim();
     if (s.isEmpty) return '';
@@ -547,6 +557,9 @@ class IptvController extends ChangeNotifier {
     try {
       final body = await RemoteM3uSource.fetchPlaylistText(url);
       final channels = M3uParser.parse(body);
+      if (channels.isEmpty) {
+        throw const FormatException('No channels found in that playlist');
+      }
       final pl = M3uPlaylist(
         id: M3uStore.newId(),
         name: name.trim().isEmpty ? 'Playlist' : name.trim(),
@@ -569,6 +582,9 @@ class IptvController extends ChangeNotifier {
     notifyListeners();
     try {
       final channels = M3uParser.parse(content);
+      if (channels.isEmpty) {
+        throw const FormatException('No channels found in that playlist');
+      }
       final pl = M3uPlaylist(
         id: M3uStore.newId(),
         name: name.trim().isEmpty ? 'Uploaded Playlist' : name.trim(),
