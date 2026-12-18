@@ -11,6 +11,17 @@ import '../content/content_settings.dart';
 const String _baseUrl = 'https://weebcentral.com';
 const String _coverCdn = 'https://temp.compsci88.com/cover';
 
+/// The manga source could not be reached or is not serving content (HTTP
+/// error, or WeebCentral's maintenance page), as opposed to a genuinely empty
+/// result. The browse page shows [message] instead of "No manga found".
+class MangaSourceException implements Exception {
+  final String message;
+  const MangaSourceException(this.message);
+
+  @override
+  String toString() => message;
+}
+
 class MangaService {
   static const String _likedKey = 'liked_manga';
   static const String _historyKey = 'manga_reading_history';
@@ -33,12 +44,22 @@ class MangaService {
   Future<String> _fetchHtml(String url) async {
     final response = await _client.get(Uri.parse(url), headers: _headers);
     if (response.statusCode != 200) {
-      throw Exception('HTTP ${response.statusCode} for $url');
+      throw MangaSourceException(
+          'WeebCentral is not responding (HTTP ${response.statusCode}).');
+    }
+    if (looksLikeMaintenancePage(response.body)) {
+      throw const MangaSourceException(
+          'WeebCentral is down for maintenance. Try again later.');
     }
     return response.body;
   }
 
-  String? _extractSeriesId(String url) {
+  /// WeebCentral answers 200 with a bare image page while it is offline.
+  @visibleForTesting
+  static bool looksLikeMaintenancePage(String html) =>
+      html.contains('maintainance.jpg') && !html.contains('<article');
+
+  static String? _extractSeriesId(String url) {
     final match = RegExp(r'/series/([A-Z0-9]{26})').firstMatch(url);
     return match?.group(1);
   }
@@ -65,7 +86,8 @@ class MangaService {
       return _parseSearchResults(html);
     } catch (e) {
       debugPrint('[MangaService] Error fetching manga: $e');
-      return [];
+      if (e is MangaSourceException) rethrow;
+      throw MangaSourceException('Could not load manga: $e');
     }
   }
 
@@ -82,7 +104,8 @@ class MangaService {
       return _parseSearchResults(html);
     } catch (e) {
       debugPrint('[MangaService] Error searching manga: $e');
-      return [];
+      if (e is MangaSourceException) rethrow;
+      throw MangaSourceException('Could not search manga: $e');
     }
   }
 
@@ -114,7 +137,10 @@ class MangaService {
     'Tragedy',
   ];
 
-  List<Manga> _parseSearchResults(String html) {
+  @visibleForTesting
+  static List<Manga> parseSearchResults(String html) => _parseSearchResults(html);
+
+  static List<Manga> _parseSearchResults(String html) {
     final doc = html_parser.parse(html);
     final articles = doc.querySelectorAll('article');
     final results = <Manga>[];

@@ -59,6 +59,7 @@ class _MangaPageState extends State<MangaPage> {
   List<Map<String, dynamic>> _readingHistory = [];
   
   bool _isLoading = false;
+  String? _loadError;
   bool _isLoadingMore = false;
   int _currentPage = 1;
   String _searchQuery = '';
@@ -142,12 +143,18 @@ class _MangaPageState extends State<MangaPage> {
       _isLoading = true;
       _currentPage = 1;
       _mangaList.clear();
+      _loadError = null;
     });
-    
-    final results = await Future.wait([
-      _searchQuery.isEmpty 
+
+    String? error;
+    final results = await Future.wait<Object>([
+      (_searchQuery.isEmpty 
           ? _mangaService.getManga(page: _currentPage, tag: _selectedGenre == 'All' ? null : _selectedGenre)
-          : _mangaService.searchManga(_searchQuery, page: _currentPage),
+          : _mangaService.searchManga(_searchQuery, page: _currentPage))
+          .catchError((Object e) {
+        error = e.toString();
+        return <Manga>[];
+      }),
       _mangaService.getReadingHistory(),
     ]);
 
@@ -155,6 +162,7 @@ class _MangaPageState extends State<MangaPage> {
       setState(() {
         _mangaList = results[0] as List<Manga>;
         _readingHistory = results[1] as List<Map<String, dynamic>>;
+        _loadError = error;
         _isLoading = false;
         
         _cachedMangaList = _mangaList;
@@ -170,9 +178,14 @@ class _MangaPageState extends State<MangaPage> {
     setState(() => _isLoadingMore = true);
     
     _currentPage++;
-    final newManga = _searchQuery.isEmpty 
-        ? await _mangaService.getManga(page: _currentPage, tag: _selectedGenre == 'All' ? null : _selectedGenre)
-        : await _mangaService.searchManga(_searchQuery, page: _currentPage);
+    List<Manga> newManga = const [];
+    try {
+      newManga = _searchQuery.isEmpty 
+          ? await _mangaService.getManga(page: _currentPage, tag: _selectedGenre == 'All' ? null : _selectedGenre)
+          : await _mangaService.searchManga(_searchQuery, page: _currentPage);
+    } on MangaSourceException {
+      _currentPage--;
+    }
         
     if (mounted) {
       setState(() {
@@ -519,6 +532,35 @@ class _MangaPageState extends State<MangaPage> {
             hasScrollBody: false,
             child: Center(
               child: CircularProgressIndicator(color: tokens.textPrimary),
+            ),
+          )
+        else if (_mangaList.isEmpty && _loadError != null)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    "Couldn't load manga",
+                    style: ZplayType.title.toStyle(color: tokens.textEmphasis),
+                  ),
+                  const SizedBox(height: ZplaySpacing.s8),
+                  Text(
+                    _loadError!,
+                    textAlign: TextAlign.center,
+                    style: ZplayType.body.toStyle(color: tokens.textPrimary),
+                  ),
+                  const SizedBox(height: ZplaySpacing.s16),
+                  PillButton(
+                    label: 'Retry',
+                    variant: PillVariant.secondary,
+                    icon: Icons.refresh_rounded,
+                    autofocus: true,
+                    onPressed: _loadInitialData,
+                  ),
+                ],
+              ),
             ),
           )
         else if (_mangaList.isEmpty)
