@@ -314,6 +314,7 @@ class _PlayerPanelState extends State<PlayerPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
@@ -325,9 +326,9 @@ class _PlayerPanelState extends State<PlayerPanel> {
             final narrow = box.width < 640;
             final width = panelWidthFor(box);
             final radius = narrow
-                ? ZplayRadius.lgAll
+                ? BorderRadius.circular(ZplayLookRadius.panel)
                 : const BorderRadiusDirectional.horizontal(
-                    start: Radius.circular(ZplayRadius.lg),
+                    start: Radius.circular(ZplayLookRadius.panel),
                   );
             return Align(
               alignment: AlignmentDirectional.centerEnd,
@@ -339,11 +340,8 @@ class _PlayerPanelState extends State<PlayerPanel> {
                     width: width,
                     height: narrow ? box.height - 20 : box.height,
                     child: Material(
-                      color: PlayerTheme.elevated,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: radius,
-                        side: BorderSide(color: PlayerTheme.edgeSoft),
-                      ),
+                      color: tokens.surfaceOverlay,
+                      shape: RoundedRectangleBorder(borderRadius: radius),
                       clipBehavior: Clip.antiAlias,
                       child: _body(context, tab),
                     ),
@@ -464,7 +462,7 @@ class _PlayerPanelState extends State<PlayerPanel> {
         key: ValueKey('panel-tab-${t.name}'),
         focusNode: _tabNodes[t],
         railEntry: selected,
-        focusRadius: ZplayRadius.full,
+        focusRadius: ZplayLookRadius.chip,
         onTap: () {
           _select(t);
           _tabNodes[t]!.requestFocus();
@@ -483,11 +481,10 @@ class _PlayerPanelState extends State<PlayerPanel> {
               horizontal: selected ? ZplaySpacing.s12 : ZplaySpacing.s8,
             ),
             decoration: BoxDecoration(
-              color: selected ? PlayerTheme.raised : Colors.transparent,
-              borderRadius: ZplayRadius.fullAll,
-              border: Border.all(
-                color: selected ? PlayerTheme.edge : Colors.transparent,
-              ),
+              color: selected
+                  ? context.tokens.fillStrong
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

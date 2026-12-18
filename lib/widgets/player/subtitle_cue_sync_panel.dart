@@ -254,6 +254,7 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nOf(context);
+    final tokens = context.tokens;
     final shown = _shown;
     final count = shown?.length ?? _sorted.length;
     return Column(
@@ -298,8 +299,26 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
               style: ZplayType.label.toStyle(color: PlayerTheme.ink),
               decoration: InputDecoration(
                 isDense: true,
+                filled: true,
+                fillColor: tokens.fill,
                 hintText: l10n.playerSyncToLineSearch,
                 prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: ZplaySpacing.s12,
+                  vertical: ZplaySpacing.s8,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(
+                    ZplayLookRadius.control,
+                  ),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(
+                    ZplayLookRadius.control,
+                  ),
+                  borderSide: BorderSide(color: PlayerTheme.accent),
+                ),
               ),
             ),
           ),
@@ -339,15 +358,12 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
     return FocusableInkWell(
       key: ValueKey('cue-$index'),
       focusNode: index == _initialIndex ? _initialRowNode : null,
-      borderRadius: ZplayRadius.mdAll,
+      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
       onTap: () => _pick(cue),
       child: Container(
         decoration: BoxDecoration(
-          color: isHi ? PlayerTheme.raised : Colors.transparent,
-          borderRadius: ZplayRadius.mdAll,
-          border: Border.all(
-            color: isHi ? PlayerTheme.edge : Colors.transparent,
-          ),
+          color: isHi ? context.tokens.fillStrong : Colors.transparent,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         ),
         padding: const EdgeInsetsDirectional.symmetric(
           horizontal: ZplaySpacing.s12,
@@ -422,7 +438,9 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
                     ),
                   ),
                   FocusableInkWell(
-                    borderRadius: ZplayRadius.mdAll,
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.control,
+                    ),
                     onTap: _undo,
                     child: Container(
                       constraints: const BoxConstraints(
@@ -455,7 +473,7 @@ class _SubtitleCueSyncPanelState extends State<SubtitleCueSyncPanel> {
         excludeSemantics: true,
         child: FocusableInkWell(
           focusNode: node,
-          borderRadius: ZplayRadius.mdAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           onTap: () => _nudge(by),
           child: Container(
             constraints: const BoxConstraints(minHeight: kPanelTarget),

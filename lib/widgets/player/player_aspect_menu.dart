@@ -110,7 +110,7 @@ class PlayerAspectMenu extends StatelessWidget {
           ),
 
           const SizedBox(height: ZplaySpacing.s12),
-          Divider(color: tokens.borderDefault, height: 1),
+          const Divider(color: Colors.transparent, height: 1),
           const SizedBox(height: ZplaySpacing.s12),
 
           // Subtitle Size Scaling Slider

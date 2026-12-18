@@ -173,7 +173,7 @@ class PlayerTransport extends StatelessWidget {
       activeColor: activeColor,
       showActiveBadge: showActiveBadge,
       badgeColor: badgeColor,
-      borderRadius: 11,
+      borderRadius: ZplayLookRadius.control,
       onPressed: onPressed,
     );
 
@@ -383,7 +383,7 @@ class _PlayKey extends StatelessWidget {
     this.focusNode,
   });
 
-  static const double _radius = 17;
+  static const double _radius = ZplayLookRadius.control;
 
   @override
   Widget build(BuildContext context) {
@@ -408,13 +408,6 @@ class _PlayKey extends StatelessWidget {
             decoration: BoxDecoration(
               color: tokens.textPrimary,
               borderRadius: BorderRadius.circular(_radius),
-              boxShadow: [
-                BoxShadow(
-                  color: tokens.bg.withValues(alpha: 0.40),
-                  offset: const Offset(0, 6),
-                  blurRadius: 18,
-                ),
-              ],
             ),
             alignment: Alignment.center,
             child: AnimatedSwitcher(
@@ -444,13 +437,13 @@ class _ToolCapsule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = context.tokens;
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: tokens.textPrimary.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: tokens.textPrimary.withValues(alpha: 0.08)),
+        color: PlayerTheme.raised,
+        borderRadius: BorderRadius.circular(
+          ZplayLookRadius.control + 3,
+        ),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: children),
     );

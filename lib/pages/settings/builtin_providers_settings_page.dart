@@ -67,7 +67,9 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
                       return AlertDialog(
                         backgroundColor: tokens.surfaceOverlay,
                         shape: const RoundedRectangleBorder(
-                          borderRadius: ZplayRadius.lgAll,
+                          borderRadius: BorderRadius.all(
+                            Radius.circular(ZplayLookRadius.panel),
+                          ),
                         ),
                         title: Text(
                           'Reset Providers Order?',
@@ -316,13 +318,13 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
     final tokens = context.tokens;
     return InkWell(
       onTap: onTap,
-      borderRadius: ZplayRadius.smAll,
+      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
         decoration: BoxDecoration(
           color: isSelected ? tokens.accentSubtle : Colors.transparent,
-          borderRadius: ZplayRadius.smAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           border: Border.all(
             color: isSelected
                 ? activeColor.withValues(alpha: ZplayOpacity.borderStrong)
@@ -376,10 +378,7 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
       padding: EdgeInsets.all(isCompact ? 16 : 22),
       decoration: BoxDecoration(
         color: tokens.surface,
-        borderRadius: ZplayRadius.mdAll,
-        border: Border.all(
-          color: tokens.success.withValues(alpha: ZplayOpacity.borderStrong),
-        ),
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,7 +389,9 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: tokens.success.withValues(alpha: ZplayOpacity.borderStrong),
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.circular(
+                    ZplayLookRadius.control,
+                  ),
                 ),
                 child: Icon(Icons.check_circle_rounded, color: tokens.success, size: 24),
               ),
@@ -426,10 +427,13 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 foregroundColor: tokens.accent,
-                side: BorderSide(
-                  color: tokens.accent.withValues(alpha: ZplayOpacity.borderStrong),
+                backgroundColor: tokens.fill,
+                side: BorderSide.none,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(ZplayLookRadius.control),
+                  ),
                 ),
-                shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               ),
               icon: const Icon(Icons.tune_rounded, size: 17),
@@ -455,10 +459,7 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: ZplayRadius.mdAll,
-        border: Border.all(
-          color: tokens.accent.withValues(alpha: ZplayOpacity.borderStrong),
-        ),
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -467,7 +468,7 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: tokens.accent.withValues(alpha: ZplayOpacity.borderStrong),
-              borderRadius: ZplayRadius.smAll,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
             ),
             child: Icon(Icons.arrow_upward_rounded, color: tokens.accent, size: 18),
           ),
@@ -503,9 +504,8 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
           Container(
             height: 42,
             decoration: BoxDecoration(
-              color: tokens.surface,
-              borderRadius: ZplayRadius.smAll,
-              border: Border.fromBorderSide(tokens.hairline),
+              color: tokens.fill,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             ),
             child: TextField(
               controller: _searchController,
@@ -537,9 +537,8 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
-                  color: tokens.surface,
-                  borderRadius: ZplayRadius.smAll,
-                  border: Border.fromBorderSide(tokens.hairline),
+                  color: tokens.fill,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                 ),
                 child: Text(
                   '$activeCount / $totalCount Active',
@@ -588,9 +587,8 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
               child: Container(
                 height: 44,
                 decoration: BoxDecoration(
-                  color: tokens.surface,
-                  borderRadius: ZplayRadius.smAll,
-                  border: Border.fromBorderSide(tokens.hairline),
+                  color: tokens.fill,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                 ),
                 child: TextField(
                   controller: _searchController,
@@ -619,9 +617,8 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
-                color: tokens.surface,
-                borderRadius: ZplayRadius.smAll,
-                border: Border.fromBorderSide(tokens.hairline),
+                color: tokens.fill,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
               ),
               child: Text(
                 '$activeCount / $totalCount Active',
@@ -684,13 +681,11 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
         color: tokens.surface.withValues(
           alpha: isEnabled ? ZplayOpacity.textEmphasis : ZplayOpacity.textMuted,
         ),
-        borderRadius: ZplayRadius.mdAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
         border: Border.all(
-          color: isEnabled
-              ? (isTop3
-                  ? tokens.accent.withValues(alpha: ZplayOpacity.borderStrong)
-                  : tokens.borderDefault)
-              : tokens.borderSubtle,
+          color: isTop3 && isEnabled
+              ? tokens.accent.withValues(alpha: ZplayOpacity.borderStrong)
+              : Colors.transparent,
         ),
       ),
       child: Padding(
@@ -725,8 +720,8 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
               decoration: BoxDecoration(
                 color: isTop3 && isEnabled
                     ? tokens.accentSubtle
-                    : tokens.borderSubtle,
-                borderRadius: ZplayRadius.smAll,
+                    : tokens.fill,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                 border: Border.all(
                   color: isTop3 && isEnabled
                       ? tokens.accent.withValues(alpha: ZplayOpacity.borderStrong)
@@ -766,8 +761,10 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                           decoration: BoxDecoration(
-                            color: tokens.borderSubtle,
-                            borderRadius: ZplayRadius.xsAll,
+                            color: tokens.fill,
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.tag,
+                            ),
                           ),
                           child: Text(
                             'Off',

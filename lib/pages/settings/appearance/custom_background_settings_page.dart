@@ -89,7 +89,9 @@ class _CustomBackgroundSettingsPageState extends State<CustomBackgroundSettingsP
                     height: 200,
                     clipBehavior: Clip.antiAlias,
                     decoration: const BoxDecoration(
-                      borderRadius: ZplayRadius.lgAll,
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.card),
+                      ),
                     ),
                     child: Stack(
                       children: [
@@ -105,7 +107,7 @@ class _CustomBackgroundSettingsPageState extends State<CustomBackgroundSettingsP
                               // Scrim that keeps the caption legible over
                               // whatever wallpaper sits behind it.
                               color: palette.cardBackgroundColor.withValues(alpha: 0.82),
-                              borderRadius: ZplayRadius.mdAll,
+                              borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                             ),
                             child: Row(
                               children: [
@@ -114,7 +116,7 @@ class _CustomBackgroundSettingsPageState extends State<CustomBackgroundSettingsP
                                   height: 44,
                                   decoration: BoxDecoration(
                                     color: palette.primaryColor.withValues(alpha: 0.2),
-                                    borderRadius: ZplayRadius.smAll,
+                                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                                   ),
                                   child: Icon(
                                     Icons.auto_awesome_rounded,
@@ -173,7 +175,9 @@ class _CustomBackgroundSettingsPageState extends State<CustomBackgroundSettingsP
                             backgroundColor: palette.primaryColor,
                             foregroundColor: tokens.onAccent,
                             padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                            ),
                             elevation: 0,
                           ),
                         ),
@@ -186,7 +190,9 @@ class _CustomBackgroundSettingsPageState extends State<CustomBackgroundSettingsP
                           style: IconButton.styleFrom(
                             backgroundColor: tokens.danger.withValues(alpha: ZplayOpacity.borderStrong),
                             padding: const EdgeInsets.all(14),
-                            shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                            ),
                           ),
                           onPressed: () async {
                             await CustomBackgroundService.clearBackground();
@@ -204,8 +210,7 @@ class _CustomBackgroundSettingsPageState extends State<CustomBackgroundSettingsP
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     decoration: BoxDecoration(
                       color: tokens.surface,
-                      borderRadius: ZplayRadius.smAll,
-                      border: Border.fromBorderSide(tokens.hairline),
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     ),
                     child: Row(
                       children: [
@@ -277,12 +282,12 @@ class _CustomBackgroundSettingsPageState extends State<CustomBackgroundSettingsP
                           await CustomBackgroundService.applyPreset(preset);
                           _showSnack('Applied "${preset.title}" wallpaper');
                         },
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                         child: Container(
                           decoration: BoxDecoration(
-                            borderRadius: ZplayRadius.smAll,
+                            borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                             border: Border.all(
-                              color: isSelected ? palette.primaryColor : tokens.borderDefault,
+                              color: isSelected ? palette.primaryColor : Colors.transparent,
                               width: isSelected ? 2.5 : 1.0,
                             ),
                             image: DecorationImage(
@@ -295,7 +300,7 @@ class _CustomBackgroundSettingsPageState extends State<CustomBackgroundSettingsP
                               Positioned.fill(
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    borderRadius: ZplayRadius.smAll,
+                                    borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                                     // Scrim that makes the preset title legible
                                     // over the artwork, so it keeps its own alpha.
                                     gradient: LinearGradient(
@@ -451,7 +456,7 @@ class _CustomBackgroundSettingsPageState extends State<CustomBackgroundSettingsP
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
                 color: activeColor.withValues(alpha: 0.15),
-                borderRadius: ZplayRadius.xsAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 valueText,

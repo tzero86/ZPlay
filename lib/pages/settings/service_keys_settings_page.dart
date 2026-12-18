@@ -278,7 +278,9 @@ class _ServiceKeysSettingsPageState extends State<ServiceKeysSettingsPage> {
                         color: tokens.accent.withValues(
                           alpha: ZplayOpacity.borderStrong,
                         ),
-                        borderRadius: ZplayRadius.xsAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.tag,
+                        ),
                       ),
                       child: Text(
                         'SAVED',
@@ -315,22 +317,28 @@ class _ServiceKeysSettingsPageState extends State<ServiceKeysSettingsPage> {
                           color: tokens.textDisabled,
                         ),
                         filled: true,
-                        fillColor: tokens.bg,
+                        fillColor: tokens.fill,
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 10,
                         ),
-                        border: OutlineInputBorder(
-                          borderRadius: ZplayRadius.smAll,
-                          borderSide: BorderSide(color: tokens.borderDefault),
+                        border: const OutlineInputBorder(
+                          borderRadius: BorderRadius.all(
+                            Radius.circular(ZplayLookRadius.control),
+                          ),
+                          borderSide: BorderSide.none,
                         ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: ZplayRadius.smAll,
-                          borderSide: BorderSide(color: tokens.borderDefault),
+                        enabledBorder: const OutlineInputBorder(
+                          borderRadius: BorderRadius.all(
+                            Radius.circular(ZplayLookRadius.control),
+                          ),
+                          borderSide: BorderSide.none,
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: ZplayRadius.smAll,
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(ZplayLookRadius.control),
+                          ),
                           borderSide: BorderSide(color: tokens.accent),
                         ),
                         suffixIcon: Row(
@@ -381,7 +389,9 @@ class _ServiceKeysSettingsPageState extends State<ServiceKeysSettingsPage> {
                         vertical: 10,
                       ),
                       shape: const RoundedRectangleBorder(
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
                       ),
                       elevation: 0,
                     ),
@@ -431,7 +441,9 @@ class _ServiceKeysSettingsPageState extends State<ServiceKeysSettingsPage> {
                         vertical: ZplaySpacing.s4,
                       ),
                       shape: const RoundedRectangleBorder(
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
                       ),
                     ),
                     child: Text('Clear key', style: ZplayType.label.toStyle()),
@@ -447,7 +459,7 @@ class _ServiceKeysSettingsPageState extends State<ServiceKeysSettingsPage> {
 
   Widget _buildTmdbRow(ZplayTokens tokens) {
     return FocusableInkWell(
-      borderRadius: ZplayRadius.mdAll,
+      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (context) => const TmdbSettingsPage()),

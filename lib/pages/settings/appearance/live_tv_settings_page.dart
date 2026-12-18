@@ -96,11 +96,12 @@ class _LiveTvSettingsPageState extends State<LiveTvSettingsPage> {
         return Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            borderRadius: ZplayRadius.mdAll,
+            color: tokens.fill,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.card),
             border: Border.all(
               color: enabled
-                  ? palette.primaryColor.withValues(alpha: 0.35)
-                  : tokens.borderDefault,
+                  ? palette.primaryColor
+                  : Colors.transparent,
             ),
           ),
           child: Column(
@@ -114,7 +115,7 @@ class _LiveTvSettingsPageState extends State<LiveTvSettingsPage> {
                     height: 42,
                     decoration: BoxDecoration(
                       color: palette.primaryColor.withValues(alpha: ZplayOpacity.overlayHover),
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     ),
                     child: Icon(
                       Icons.tv_rounded,

@@ -374,16 +374,12 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
           width: panelWidth,
           height: MediaQuery.sizeOf(context).height,
           child: Container(
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: tokens.surfaceOverlay.withValues(alpha: 0.95),
-              border: Border(left: BorderSide(color: PlayerTheme.edge)),
-              boxShadow: [
-                BoxShadow(
-                  color: tokens.bg.withValues(alpha: 0.80),
-                  blurRadius: 36,
-                  offset: const Offset(-8, 0),
-                ),
-              ],
+              color: tokens.surfaceOverlay,
+              borderRadius: const BorderRadiusDirectional.horizontal(
+                start: Radius.circular(ZplayLookRadius.panel),
+              ),
             ),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
@@ -403,8 +399,9 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                         Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
-                            color: PlayerTheme.accent.withValues(alpha: 0.15),
-                            borderRadius: ZplayRadius.smAll,
+                            color: tokens.accentSubtle,
+                            borderRadius:
+                                BorderRadius.circular(ZplayLookRadius.chip),
                           ),
                           child: Icon(
                             Icons.sync_alt_rounded,
@@ -476,14 +473,16 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                     child: Container(
                       height: isLandscapeMobile ? 32 : 36,
                       decoration: BoxDecoration(
-                        color: PlayerTheme.raised,
-                        borderRadius: ZplayRadius.smAll,
+                        color: tokens.fill,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.control,
+                        ),
                         border: Border.all(
                           color:
                               _searchQuery.isNotEmpty &&
                                   _matchedIndices.isNotEmpty
                               ? tokens.warning.withValues(alpha: 0.45)
-                              : PlayerTheme.edge,
+                              : Colors.transparent,
                         ),
                       ),
                       padding: const EdgeInsets.symmetric(
@@ -531,10 +530,9 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                                     _searchQuery.length >= 3 &&
                                         _matchedIndices.isNotEmpty
                                     ? tokens.warning.withValues(alpha: 0.20)
-                                    : tokens.textPrimary.withValues(
-                                        alpha: 0.05,
-                                      ),
-                                borderRadius: ZplayRadius.xsAll,
+                                    : tokens.fill,
+                                borderRadius:
+                                    BorderRadius.circular(ZplayLookRadius.tag),
                               ),
                               child: Text(
                                 _searchQuery.length < 3
@@ -557,7 +555,8 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                             const SizedBox(width: ZplaySpacing.s2),
                             if (_searchQuery.length >= 3) ...[
                               FocusableInkWell(
-                                borderRadius: ZplayRadius.xsAll,
+                                borderRadius:
+                                    BorderRadius.circular(ZplayLookRadius.tag),
                                 onTap: _matchedIndices.isNotEmpty
                                     ? _goToPrevMatch
                                     : null,
@@ -576,7 +575,8 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                                 ),
                               ),
                               FocusableInkWell(
-                                borderRadius: ZplayRadius.xsAll,
+                                borderRadius:
+                                    BorderRadius.circular(ZplayLookRadius.tag),
                                 onTap: _matchedIndices.isNotEmpty
                                     ? _goToNextMatch
                                     : null,
@@ -596,7 +596,8 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                               ),
                             ],
                             FocusableInkWell(
-                              borderRadius: ZplayRadius.xsAll,
+                              borderRadius:
+                                  BorderRadius.circular(ZplayLookRadius.tag),
                               onTap: () => _searchController.clear(),
                               child: Padding(
                                 padding: const EdgeInsets.all(ZplaySpacing.s2),
@@ -736,10 +737,6 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                                         ),
                                         decoration: BoxDecoration(
                                           border: Border(
-                                            bottom: BorderSide(
-                                              color: tokens.textPrimary
-                                                  .withValues(alpha: 0.04),
-                                            ),
                                             left: isCurrentFocusedMatch
                                                 ? BorderSide(
                                                     color: tokens.warning,
@@ -831,8 +828,10 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                                                     ),
                                                 decoration: BoxDecoration(
                                                   color: PlayerTheme.accent,
-                                                  borderRadius:
-                                                      ZplayRadius.xsAll,
+                                                  borderRadius: BorderRadius
+                                                      .circular(
+                                                        ZplayLookRadius.tag,
+                                                      ),
                                                 ),
                                                 child: Text(
                                                   'NOW',
@@ -865,7 +864,7 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                                         horizontal: 14,
                                         vertical: 6,
                                       ),
-                                      color: PlayerTheme.raised,
+                                      color: tokens.fill,
                                       child: Row(
                                         children: [
                                           ElevatedButton.icon(
@@ -881,7 +880,12 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                                               shape:
                                                   const RoundedRectangleBorder(
                                                     borderRadius:
-                                                        ZplayRadius.xsAll,
+                                                        BorderRadius.all(
+                                                          Radius.circular(
+                                                            ZplayLookRadius
+                                                                .control,
+                                                          ),
+                                                        ),
                                                   ),
                                             ),
                                             icon: const Icon(
@@ -904,9 +908,8 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                                             style: OutlinedButton.styleFrom(
                                               foregroundColor:
                                                   PlayerTheme.inkMuted,
-                                              side: BorderSide(
-                                                color: PlayerTheme.edgeSoft,
-                                              ),
+                                              backgroundColor: tokens.fill,
+                                              side: BorderSide.none,
                                               padding:
                                                   const EdgeInsets.symmetric(
                                                     horizontal: 8,
@@ -915,7 +918,12 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                                               shape:
                                                   const RoundedRectangleBorder(
                                                     borderRadius:
-                                                        ZplayRadius.xsAll,
+                                                        BorderRadius.all(
+                                                          Radius.circular(
+                                                            ZplayLookRadius
+                                                                .control,
+                                                          ),
+                                                        ),
                                                   ),
                                             ),
                                             icon: const Icon(
@@ -950,10 +958,13 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                                     backgroundColor: PlayerTheme.accent,
                                     foregroundColor: tokens.onAccent,
                                     shape: const RoundedRectangleBorder(
-                                      borderRadius: ZplayRadius.mdAll,
+                                      borderRadius: BorderRadius.all(
+                                        Radius.circular(
+                                          ZplayLookRadius.control,
+                                        ),
+                                      ),
                                     ),
-                                    shadowColor: tokens.bg,
-                                    elevation: 6,
+                                    elevation: 0,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 6,
@@ -993,10 +1004,7 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
     final tokens = context.tokens;
 
     return Container(
-      decoration: BoxDecoration(
-        color: tokens.surfaceRaised,
-        border: Border(top: BorderSide(color: PlayerTheme.edgeSoft)),
-      ),
+      decoration: BoxDecoration(color: tokens.surfaceRaised),
       padding: EdgeInsets.fromLTRB(
         12,
         isLandscapeMobile ? 6 : 8,
@@ -1014,9 +1022,8 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                 decoration: BoxDecoration(
-                  color: PlayerTheme.raised,
-                  borderRadius: ZplayRadius.xsAll,
-                  border: Border.all(color: PlayerTheme.edge),
+                  color: tokens.fill,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                 ),
                 child: Text(
                   '${currentDelta >= 0 ? '+' : ''}${currentDelta.toStringAsFixed(2)}s',
@@ -1034,10 +1041,12 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                       ? PlayerTheme.accent
                       : PlayerTheme.inkMuted,
                   backgroundColor: _sectionMode
-                      ? PlayerTheme.accent.withValues(alpha: 0.18)
-                      : tokens.textPrimary.withValues(alpha: 0.05),
+                      ? tokens.accentSubtle
+                      : tokens.fill,
                   shape: const RoundedRectangleBorder(
-                    borderRadius: ZplayRadius.xsAll,
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(ZplayLookRadius.control),
+                    ),
                   ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: ZplaySpacing.s8,
@@ -1089,12 +1098,15 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: tokens.textPrimary,
-                    side: BorderSide(color: PlayerTheme.edgeSoft),
+                    backgroundColor: tokens.fill,
+                    side: BorderSide.none,
                     padding: EdgeInsets.symmetric(
                       vertical: isLandscapeMobile ? 6 : 8,
                     ),
                     shape: const RoundedRectangleBorder(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
                     ),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1133,7 +1145,9 @@ class _TextSyncOverlayState extends State<TextSyncOverlay> {
                       vertical: isLandscapeMobile ? 6 : 8,
                     ),
                     shape: const RoundedRectangleBorder(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
                     ),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1240,14 +1254,12 @@ class _NudgeButton extends StatelessWidget {
     final tokens = context.tokens;
 
     return FocusableInkWell(
-      borderRadius: ZplayRadius.xsAll,
+      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: tokens.textPrimary.withValues(
-            alpha: ZplayOpacity.borderSubtle,
-          ),
-          borderRadius: ZplayRadius.xsAll,
+          color: tokens.fill,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         ),
         padding: const EdgeInsets.symmetric(
           horizontal: ZplaySpacing.s8,

@@ -1477,13 +1477,8 @@ class _WatchScreenState extends State<WatchScreen>
               vertical: 6,
             ),
             decoration: BoxDecoration(
-              color: context.tokens.accent.withValues(
-                alpha: ZplayOpacity.overlayHover,
-              ),
-              borderRadius: ZplayRadius.smAll,
-              border: Border.all(
-                color: context.tokens.accent.withValues(alpha: 0.3),
-              ),
+              color: context.tokens.accentSubtle,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
             ),
             child: Text(
               _isCollection
@@ -1627,10 +1622,7 @@ class _WatchScreenState extends State<WatchScreen>
             color: context.tokens.warning.withValues(
               alpha: ZplayOpacity.overlayHover,
             ),
-            borderRadius: ZplayRadius.xsAll,
-            border: Border.all(
-              color: context.tokens.warning.withValues(alpha: 0.4),
-            ),
+            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1684,15 +1676,8 @@ class _WatchScreenState extends State<WatchScreen>
                 vertical: 6,
               ),
               decoration: BoxDecoration(
-                color: context.tokens.textPrimary.withValues(
-                  alpha: ZplayOpacity.borderDefault,
-                ),
-                borderRadius: ZplayRadius.fullAll,
-                border: Border.all(
-                  color: context.tokens.textPrimary.withValues(
-                    alpha: ZplayOpacity.borderMedium,
-                  ),
-                ),
+                color: context.tokens.fill,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
               ),
               child: Text(
                 g,
@@ -1785,7 +1770,7 @@ class _WatchScreenState extends State<WatchScreen>
                   ),
                   decoration: BoxDecoration(
                     color: context.tokens.surfaceRaised,
-                    borderRadius: ZplayRadius.fullAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                   ),
                   child: Text(
                     name,
@@ -1897,13 +1882,8 @@ class _WatchScreenState extends State<WatchScreen>
       builder: (context, _) => Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: context.tokens.surface.withValues(alpha: 0.6),
-          borderRadius: ZplayRadius.smAll,
-          border: Border.all(
-            color: context.tokens.textPrimary.withValues(
-              alpha: ZplayOpacity.borderSubtle,
-            ),
-          ),
+          color: context.tokens.fill,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2051,13 +2031,9 @@ class _WatchScreenState extends State<WatchScreen>
           color: isSelected
               ? activeColor.withValues(alpha: 0.25)
               : context.tokens.surface,
-          borderRadius: ZplayRadius.smAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
           border: Border.all(
-            color: isSelected
-                ? activeColor
-                : context.tokens.textPrimary.withValues(
-                    alpha: ZplayOpacity.borderMedium,
-                  ),
+            color: isSelected ? activeColor : Colors.transparent,
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
@@ -2317,14 +2293,7 @@ class _WatchScreenState extends State<WatchScreen>
               : _showFilterSheet(menu),
           builder: (context, _) => DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: ZplayRadius.mdAll,
-              boxShadow: [
-                BoxShadow(
-                  color: context.tokens.bg.withValues(alpha: 0.25),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
             ),
             child: PerformanceLiquidLens(
               style: PerformanceGlassStyles.menuButton,
@@ -2332,13 +2301,11 @@ class _WatchScreenState extends State<WatchScreen>
                 height: 36,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  borderRadius: ZplayRadius.mdAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                   border: Border.all(
                     color: menu.isActive
-                        ? menu.accent.withValues(alpha: 0.6)
-                        : context.tokens.textPrimary.withValues(
-                            alpha: ZplayOpacity.overlayHover,
-                          ),
+                        ? menu.accent
+                        : Colors.transparent,
                   ),
                 ),
                 child: Row(
@@ -2443,51 +2410,36 @@ class _WatchScreenState extends State<WatchScreen>
                       ),
                     );
                   },
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: ZplayRadius.mdAll,
-                      boxShadow: [
-                        BoxShadow(
-                          color: context.tokens.bg.withValues(alpha: 0.60),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
+                  child: PerformanceLiquidLens(
+                    style: PerformanceGlassStyles.menu,
+                    child: Container(
+                      width: dialogWidth,
+                      constraints: BoxConstraints(maxHeight: maxMenuHeight),
+                      padding: const EdgeInsets.all(ZplaySpacing.s8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.panel,
                         ),
-                      ],
-                    ),
-                    child: PerformanceLiquidLens(
-                      style: PerformanceGlassStyles.menu,
-                      child: Container(
-                        width: dialogWidth,
-                        constraints: BoxConstraints(maxHeight: maxMenuHeight),
-                        padding: const EdgeInsets.all(ZplaySpacing.s8),
-                        decoration: BoxDecoration(
-                          borderRadius: ZplayRadius.mdAll,
-                          border: Border.all(
-                            color: context.tokens.textPrimary.withValues(
-                              alpha: ZplayOpacity.overlayHover,
-                            ),
-                          ),
-                        ),
-                        child: SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              for (final option in menu.options) ...[
-                                if (option.dividerBefore) ..._filterDivider(),
-                                _buildFilterOptionRow(
-                                  title: option.label,
-                                  isSelected: option.value == menu.value,
-                                  activeColor: option.tint ?? menu.accent,
-                                  onTap: () {
-                                    menu.onChanged(option.value);
-                                    Navigator.pop(dialogContext);
-                                  },
-                                ),
-                              ],
+                      ),
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final option in menu.options) ...[
+                              if (option.dividerBefore) ..._filterDivider(),
+                              _buildFilterOptionRow(
+                                title: option.label,
+                                isSelected: option.value == menu.value,
+                                activeColor: option.tint ?? menu.accent,
+                                onTap: () {
+                                  menu.onChanged(option.value);
+                                  Navigator.pop(dialogContext);
+                                },
+                              ),
                             ],
-                          ),
+                          ],
                         ),
                       ),
                     ),
@@ -2519,7 +2471,7 @@ class _WatchScreenState extends State<WatchScreen>
                   color: menu.accent.withValues(
                     alpha: ZplayOpacity.overlayHover,
                   ),
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                 ),
                 child: Icon(
                   menu.sheetIcon ?? menu.icon,
@@ -2601,23 +2553,11 @@ class _WatchScreenState extends State<WatchScreen>
           vertical: ZplaySpacing.s12,
         ),
         decoration: BoxDecoration(
-          borderRadius: ZplayRadius.lgAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
           color: context.tokens.surfaceOverlay.withValues(alpha: 0.96),
-          border: Border.all(
-            color: context.tokens.textPrimary.withValues(
-              alpha: ZplayOpacity.borderStrong,
-            ),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: context.tokens.bg.withValues(alpha: 0.5),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
         ),
         child: ClipRRect(
-          borderRadius: ZplayRadius.lgAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: Padding(
@@ -2631,10 +2571,8 @@ class _WatchScreenState extends State<WatchScreen>
                       height: 4,
                       margin: const EdgeInsets.only(bottom: ZplaySpacing.s12),
                       decoration: BoxDecoration(
-                        color: context.tokens.textPrimary.withValues(
-                          alpha: 0.3,
-                        ),
-                        borderRadius: ZplayRadius.xsAll,
+                        color: context.tokens.fillStrong,
+                        borderRadius: ZplayRadius.fullAll,
                       ),
                     ),
                   ),
@@ -2671,7 +2609,7 @@ class _WatchScreenState extends State<WatchScreen>
         HapticFeedback.lightImpact();
         onTap();
       },
-      borderRadius: ZplayRadius.mdAll,
+      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(
@@ -2680,12 +2618,12 @@ class _WatchScreenState extends State<WatchScreen>
         ),
         margin: const EdgeInsets.only(bottom: ZplaySpacing.s4),
         decoration: BoxDecoration(
-          borderRadius: ZplayRadius.mdAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           color: isSelected
               ? activeColor.withValues(alpha: ZplayOpacity.overlayHover)
               : Colors.transparent,
           border: isSelected
-              ? Border.all(color: activeColor.withValues(alpha: 0.4))
+              ? Border.all(color: activeColor)
               : Border.all(color: Colors.transparent),
         ),
         child: Row(
@@ -2722,11 +2660,6 @@ class _WatchScreenState extends State<WatchScreen>
       decoration: BoxDecoration(
         color: context.tokens.bg.withValues(alpha: 0.7),
         shape: BoxShape.circle,
-        border: Border.all(
-          color: context.tokens.textPrimary.withValues(
-            alpha: ZplayOpacity.borderStrong,
-          ),
-        ),
       ),
       child: IconButton(
         icon: Icon(
@@ -3029,26 +2962,12 @@ class _SourceCardState extends State<_SourceCard> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: lit
-                  ? context.tokens.surfaceRaised.withValues(alpha: 0.9)
-                  : context.tokens.surface.withValues(alpha: 0.7),
-              borderRadius: ZplayRadius.smAll,
+                  ? context.tokens.surfaceRaised
+                  : context.tokens.surface,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.card),
               border: Border.all(
-                color: lit
-                    ? context.tokens.accent.withValues(alpha: 0.3)
-                    : context.tokens.textPrimary.withValues(
-                        alpha: ZplayOpacity.borderSubtle,
-                      ),
+                color: lit ? context.tokens.accent : Colors.transparent,
               ),
-              boxShadow: lit
-                  ? [
-                      BoxShadow(
-                        color: context.tokens.accent.withValues(
-                          alpha: ZplayOpacity.borderDefault,
-                        ),
-                        blurRadius: 16,
-                      ),
-                    ]
-                  : [],
             ),
             child: Row(
               children: [
@@ -3108,10 +3027,8 @@ class _SourceCardState extends State<_SourceCard> {
                   height: 36,
                   decoration: BoxDecoration(
                     color: lit
-                        ? context.tokens.accent.withValues(alpha: 0.2)
-                        : context.tokens.textPrimary.withValues(
-                            alpha: ZplayOpacity.borderSubtle,
-                          ),
+                        ? context.tokens.accentSubtle
+                        : context.tokens.fill,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -3137,8 +3054,7 @@ class _SourceCardState extends State<_SourceCard> {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: ZplayOpacity.overlayHover),
-        borderRadius: ZplayRadius.xsAll,
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
       ),
       child: Text(
         text,
@@ -3172,13 +3088,8 @@ class _AddonSourceIcon extends StatelessWidget {
         height: 40,
         padding: const EdgeInsets.all(5),
         decoration: BoxDecoration(
-          color: context.tokens.textPrimary.withValues(
-            alpha: ZplayOpacity.borderFaint,
-          ),
-          borderRadius: ZplayRadius.smAll,
-          border: Border.all(
-            color: context.tokens.accent.withValues(alpha: 0.25),
-          ),
+          color: context.tokens.fill,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
         ),
         child: const ZplayLogo(size: 30),
       );
@@ -3194,18 +3105,13 @@ class _AddonSourceIcon extends StatelessWidget {
           height: 40,
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: context.tokens.textPrimary.withValues(
-              alpha: ZplayOpacity.borderFaint,
-            ),
-            borderRadius: ZplayRadius.smAll,
-            border: Border.all(
-              color: context.tokens.textPrimary.withValues(
-                alpha: ZplayOpacity.borderStrong,
-              ),
-            ),
+            color: context.tokens.fill,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
           ),
           child: ClipRRect(
-            borderRadius: ZplayRadius.xsAll,
+            borderRadius: BorderRadius.circular(
+              ZplayLookRadius.inside(ZplayLookRadius.tag, 5),
+            ),
             child: Image.asset(
               assetPath,
               width: 30,
@@ -3221,18 +3127,13 @@ class _AddonSourceIcon extends StatelessWidget {
         height: 40,
         padding: const EdgeInsets.all(ZplaySpacing.s4),
         decoration: BoxDecoration(
-          color: context.tokens.textPrimary.withValues(
-            alpha: ZplayOpacity.borderFaint,
-          ),
-          borderRadius: ZplayRadius.smAll,
-          border: Border.all(
-            color: context.tokens.textPrimary.withValues(
-              alpha: ZplayOpacity.borderStrong,
-            ),
-          ),
+          color: context.tokens.fill,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
         ),
         child: ClipRRect(
-          borderRadius: ZplayRadius.xsAll,
+          borderRadius: BorderRadius.circular(
+            ZplayLookRadius.inside(ZplayLookRadius.tag, ZplaySpacing.s4),
+          ),
           child: CachedNetworkImage(
             imageUrl: logoUrl,
             cacheManager: AppImageCache.manager,
@@ -3241,9 +3142,7 @@ class _AddonSourceIcon extends StatelessWidget {
             height: 32,
             fit: BoxFit.contain,
             placeholder: (context, url) => Container(
-              color: context.tokens.textPrimary.withValues(
-                alpha: ZplayOpacity.borderFaint,
-              ),
+              color: context.tokens.fill,
               child: Center(
                 child: SizedBox(
                   width: 14,
@@ -3270,13 +3169,8 @@ class _AddonSourceIcon extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: AppThemeService.currentTokens.accent.withValues(
-          alpha: ZplayOpacity.overlayHover,
-        ),
-        borderRadius: ZplayRadius.smAll,
-        border: Border.all(
-          color: AppThemeService.currentTokens.accent.withValues(alpha: 0.3),
-        ),
+        color: AppThemeService.currentTokens.accentSubtle,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
       ),
       child: Center(
         child: Text(
@@ -3354,7 +3248,11 @@ class _CopyMagnetButtonState extends State<_CopyMagnetButton> {
         ),
         backgroundColor: context.tokens.surfaceRaised,
         behavior: SnackBarBehavior.floating,
-        shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(
+            Radius.circular(ZplayLookRadius.control),
+          ),
+        ),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -3374,7 +3272,7 @@ class _CopyMagnetButtonState extends State<_CopyMagnetButton> {
               color: Colors.transparent,
               child: InkWell(
                 onTap: _copy,
-                borderRadius: ZplayRadius.mdAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   width: 36,
@@ -3384,20 +3282,8 @@ class _CopyMagnetButtonState extends State<_CopyMagnetButton> {
                         ? context.tokens.success.withValues(alpha: 0.2)
                         : (_hovered
                               ? context.tokens.info.withValues(alpha: 0.18)
-                              : context.tokens.textPrimary.withValues(
-                                  alpha: ZplayOpacity.borderSubtle,
-                                )),
+                              : context.tokens.fill),
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: _copied
-                          ? context.tokens.success.withValues(alpha: 0.5)
-                          : (_hovered
-                                ? context.tokens.info.withValues(alpha: 0.4)
-                                : context.tokens.textPrimary.withValues(
-                                    alpha: ZplayOpacity.borderDefault,
-                                  )),
-                      width: 1,
-                    ),
                   ),
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 200),
@@ -3459,17 +3345,12 @@ class _ShimmerCardState extends State<_ShimmerCard>
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: context.tokens.surface.withValues(alpha: 0.5),
-            borderRadius: ZplayRadius.smAll,
-            border: Border.all(
-              color: context.tokens.textPrimary.withValues(
-                alpha: ZplayOpacity.borderFaint,
-              ),
-            ),
+            color: context.tokens.surface,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.card),
           ),
           child: Row(
             children: [
-              _shimmerBox(40, 40, 10),
+              _shimmerBox(40, 40, ZplayLookRadius.tag),
               const SizedBox(width: ZplaySpacing.s12),
               Expanded(
                 child: Column(
@@ -3579,13 +3460,8 @@ class _EmptySourcesStateWidgetState extends State<_EmptySourcesStateWidget>
         horizontal: ZplaySpacing.s24,
       ),
       decoration: BoxDecoration(
-        color: context.tokens.surfaceRaised.withValues(alpha: 0.94),
-        border: Border.all(
-          color: context.tokens.textPrimary.withValues(
-            alpha: ZplayOpacity.borderDefault,
-          ),
-        ),
-        borderRadius: ZplayRadius.lgAll,
+        color: context.tokens.surfaceRaised,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -3594,12 +3470,7 @@ class _EmptySourcesStateWidgetState extends State<_EmptySourcesStateWidget>
             padding: const EdgeInsets.all(ZplaySpacing.s16),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: context.tokens.accent.withValues(
-                alpha: ZplayOpacity.borderMedium,
-              ),
-              border: Border.all(
-                color: context.tokens.accent.withValues(alpha: 0.3),
-              ),
+              color: context.tokens.accentSubtle,
             ),
             child: Icon(
               Icons.radar_rounded,
@@ -3642,19 +3513,10 @@ class _EmptySourcesStateWidgetState extends State<_EmptySourcesStateWidget>
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  borderRadius: ZplayRadius.xlAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                   gradient: LinearGradient(
                     colors: [context.tokens.accent, context.tokens.success],
                   ),
-                  boxShadow: isHovering
-                      ? [
-                          BoxShadow(
-                            color: context.tokens.accent.withValues(alpha: 0.4),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : [],
                 ),
                 child: AnimatedScale(
                   scale: isHovering ? 1.05 : 1.0,
@@ -3684,22 +3546,6 @@ class _EmptySourcesStateWidgetState extends State<_EmptySourcesStateWidget>
       ),
     );
 
-    // The glass card — blur is static, not animated
-    final glassCard = Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: ZplayRadius.lgAll,
-        boxShadow: [
-          BoxShadow(
-            color: context.tokens.bg.withValues(alpha: 0.3),
-            blurRadius: 30,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: cardContent,
-    );
-
     // Only the initial fade/scale is animated (runs once, then stops)
     return AnimatedBuilder(
       animation: _fadeAnim,
@@ -3709,7 +3555,7 @@ class _EmptySourcesStateWidgetState extends State<_EmptySourcesStateWidget>
           child: Transform.scale(scale: _scaleAnim.value, child: child),
         );
       },
-      child: glassCard,
+      child: cardContent,
     );
   }
 }

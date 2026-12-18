@@ -37,6 +37,7 @@ class PanelRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     return Semantics(
       container: true,
       button: true,
@@ -46,7 +47,7 @@ class PanelRow extends StatelessWidget {
       onTap: onTap,
       child: FocusableInkWell(
         focusNode: focusNode,
-        borderRadius: ZplayRadius.mdAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: kPanelTarget),
@@ -55,11 +56,8 @@ class PanelRow extends StatelessWidget {
             vertical: ZplaySpacing.s8,
           ),
           decoration: BoxDecoration(
-            color: selected ? PlayerTheme.raised : Colors.transparent,
-            borderRadius: ZplayRadius.mdAll,
-            border: Border.all(
-              color: selected ? PlayerTheme.edge : Colors.transparent,
-            ),
+            color: selected ? tokens.fillStrong : Colors.transparent,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           ),
           child: Row(
             children: [
@@ -186,14 +184,16 @@ class _PanelSegmentsState<T> extends State<PanelSegments<T>> {
         if (!focused && mounted) setState(() => _cursor = _valueIndex);
       },
       child: FocusableCard(
-        focusRadius: ZplayRadius.md,
+        focusRadius: ZplayLookRadius.control,
         onTap: () => _commit(_cursor),
-        builder: (context, state) => Container(
+        builder: (context, state) {
+          final tokens = context.tokens;
+          return Container(
           constraints: const BoxConstraints(minHeight: kPanelTarget),
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            color: PlayerTheme.surfaceHover,
-            borderRadius: ZplayRadius.mdAll,
+            color: tokens.fill,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           ),
           child: Row(
             children: [
@@ -211,14 +211,14 @@ class _PanelSegmentsState<T> extends State<PanelSegments<T>> {
                         horizontal: ZplaySpacing.s4,
                       ),
                       decoration: BoxDecoration(
-                        color: i == lit ? PlayerTheme.raised : null,
-                        borderRadius: ZplayRadius.smAll,
+                        color: i == lit ? tokens.fillStrong : null,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.inside(ZplayLookRadius.control, 3),
+                        ),
                         border: Border.all(
                           color: i == _cursor && state.focused
                               ? PlayerTheme.accent
-                              : (i == lit
-                                    ? PlayerTheme.edge
-                                    : Colors.transparent),
+                              : Colors.transparent,
                         ),
                       ),
                       child: Text(
@@ -233,7 +233,8 @@ class _PanelSegmentsState<T> extends State<PanelSegments<T>> {
                 ),
             ],
           ),
-        ),
+        );
+        },
       ),
     );
   }
@@ -278,7 +279,7 @@ class PanelStepper extends StatelessWidget {
       skipTraversal: true,
       onKeyEvent: (_, e) => _onKey(context, e),
       child: FocusableCard(
-        focusRadius: ZplayRadius.md,
+        focusRadius: ZplayLookRadius.control,
         onTap: onReset ?? () {},
         builder: (context, state) => Container(
           constraints: const BoxConstraints(minHeight: kPanelTarget),
@@ -334,7 +335,7 @@ class _StepButton extends StatelessWidget {
           height: 32,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: PlayerTheme.raised,
+            color: context.tokens.fillStrong,
           ),
           child: Icon(icon, size: 18, color: PlayerTheme.ink),
         ),
@@ -358,6 +359,7 @@ class PanelToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     void flip() => onChanged(!value);
     return Semantics(
       container: true,
@@ -366,7 +368,7 @@ class PanelToggle extends StatelessWidget {
       label: label,
       onTap: flip,
       child: FocusableInkWell(
-        borderRadius: ZplayRadius.mdAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         onTap: flip,
         child: Container(
           constraints: const BoxConstraints(minHeight: kPanelTarget),
@@ -387,7 +389,7 @@ class PanelToggle extends StatelessWidget {
                     ? AlignmentDirectional.centerEnd
                     : AlignmentDirectional.centerStart,
                 decoration: BoxDecoration(
-                  color: value ? PlayerTheme.accent : PlayerTheme.raised,
+                  color: value ? PlayerTheme.accent : tokens.fillStrong,
                   borderRadius: ZplayRadius.fullAll,
                 ),
                 child: Container(

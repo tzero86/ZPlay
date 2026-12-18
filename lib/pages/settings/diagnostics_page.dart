@@ -185,8 +185,8 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
       ),
       decoration: BoxDecoration(
         color: tokens.surfaceRaised,
-        borderRadius: ZplayRadius.smAll,
-        border: Border.fromBorderSide(tokens.hairline),
+        borderRadius:
+            const BorderRadius.all(Radius.circular(ZplayLookRadius.card)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,8 +275,8 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
           padding: const EdgeInsets.all(ZplaySpacing.s12),
           decoration: BoxDecoration(
             color: tokens.surfaceRaised,
-            borderRadius: ZplayRadius.smAll,
-            border: Border.fromBorderSide(tokens.hairline),
+            borderRadius:
+                const BorderRadius.all(Radius.circular(ZplayLookRadius.card)),
           ),
           child: lines.isEmpty
               ? Text(

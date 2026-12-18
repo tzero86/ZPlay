@@ -139,7 +139,9 @@ class _CustomScrollTrackState extends State<CustomScrollTrack> {
           opacity: _isVisible ? 1.0 : 0.0,
           duration: ZplayMotion.base,
           child: ClipRRect(
-            borderRadius: ZplayRadius.lgAll,
+            borderRadius: const BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
               child: Container(
@@ -148,9 +150,10 @@ class _CustomScrollTrackState extends State<CustomScrollTrack> {
                   horizontal: isVert ? ZplaySpacing.s8 : ZplaySpacing.s16,
                 ),
                 decoration: BoxDecoration(
-                  color: tokens.borderSubtle,
-                  borderRadius: ZplayRadius.lgAll,
-                  border: Border.all(color: tokens.borderStrong, width: 1.5),
+                  color: tokens.fill,
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(ZplayLookRadius.panel),
+                  ),
                 ),
                 child: ValueListenableBuilder<double>(
                   valueListenable: _thumbFraction,
@@ -243,8 +246,8 @@ class _CustomScrollTrackState extends State<CustomScrollTrack> {
           height: isVert ? widget.length : 6, // Visual track
           width: isVert ? 6 : widget.length,
           decoration: BoxDecoration(
-            color: tokens.borderDefault,
-            borderRadius: ZplayRadius.smAll,
+            color: tokens.fill,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
           ),
           child: Stack(
             clipBehavior: Clip.none,
@@ -259,14 +262,9 @@ class _CustomScrollTrackState extends State<CustomScrollTrack> {
                   width: isVert ? null : _thumbSize,
                   decoration: BoxDecoration(
                     color: tokens.accent,
-                    borderRadius: ZplayRadius.smAll,
-                    boxShadow: [
-                      BoxShadow(
-                        color: tokens.accent.withValues(alpha: 0.6),
-                        blurRadius: 12,
-                        spreadRadius: 2,
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.chip,
+                    ),
                   ),
                 ),
               ),
@@ -306,10 +304,7 @@ class _HoverArrowState extends State<_HoverArrow> {
           height: 38,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: _isHovering
-                ? Colors.white.withValues(alpha: ZplayOpacity.overlayHover)
-                : tokens.borderSubtle,
-            border: Border.all(color: tokens.borderDefault, width: 1),
+            color: _isHovering ? tokens.fillHover : tokens.fill,
           ),
           child: Icon(
             widget.icon,

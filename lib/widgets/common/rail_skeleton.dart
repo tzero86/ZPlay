@@ -119,7 +119,7 @@ class _RailSkeletonState extends State<RailSkeleton>
         tokens,
         width: sizing.cardWidth,
         height: sizing.posterHeight,
-        radius: ZplayRadius.md,
+        radius: ZplayLookRadius.card,
       );
     }
 
@@ -132,7 +132,7 @@ class _RailSkeletonState extends State<RailSkeleton>
             tokens,
             width: sizing.cardWidth,
             height: sizing.posterHeight,
-            radius: ZplayRadius.md,
+            radius: ZplayLookRadius.card,
           ),
           const SizedBox(height: 9),
           _block(tokens, width: sizing.cardWidth * 0.74, height: 12),
@@ -147,7 +147,7 @@ class _RailSkeletonState extends State<RailSkeleton>
     ZplayTokens tokens, {
     required double width,
     required double height,
-    double radius = ZplayRadius.xs,
+    double radius = ZplayLookRadius.tag,
   }) => Container(
     width: width,
     height: height,

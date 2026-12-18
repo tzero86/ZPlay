@@ -33,7 +33,7 @@ class PerformanceLiquidLens extends StatelessWidget {
   static const double _fallbackAlpha = 0.94;
 
   BoxDecoration _fallbackDecoration(ZplayTokens tokens) => BoxDecoration(
-    borderRadius: ZplayRadius.lgAll,
+    borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
     gradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,

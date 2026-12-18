@@ -58,14 +58,9 @@ class ZplaySheet extends StatelessWidget {
       constraints: BoxConstraints(maxHeight: screenHeight * maxHeightFactor),
       decoration: BoxDecoration(
         color: tokens.surfaceRaised,
-        borderRadius: ZplayRadius.sheetTop,
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black54,
-            blurRadius: 32,
-            offset: Offset(0, -8),
-          ),
-        ],
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(ZplayLookRadius.sheet),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -130,20 +125,23 @@ class _DragHandle extends StatelessWidget {
   const _DragHandle();
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Container(
-      margin: const EdgeInsets.only(
-        top: ZplaySpacing.s12,
-        bottom: ZplaySpacing.s8,
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.only(
+          top: ZplaySpacing.s12,
+          bottom: ZplaySpacing.s8,
+        ),
+        width: 40,
+        height: 4,
+        decoration: BoxDecoration(
+          color: tokens.fillStrong,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
+        ),
       ),
-      width: 40,
-      height: 4,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.24),
-        borderRadius: BorderRadius.circular(2),
-      ),
-    ),
-  );
+    );
+  }
 }
 
 /// One row in a sheet.
@@ -177,7 +175,9 @@ class ZplaySheetItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ZplayTokens.of(context);
-    const radius = ZplayRadius.smAll;
+    const radius = BorderRadius.all(
+      Radius.circular(ZplayLookRadius.control),
+    );
 
     return FocusableCard(
       onTap: onTap,
@@ -193,7 +193,7 @@ class ZplaySheetItem extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: radius,
           color: state.highlighted && !selected
-              ? Colors.white.withValues(alpha: 0.06)
+              ? tokens.fill
               : Colors.transparent,
         ),
         child: Row(
@@ -207,7 +207,7 @@ class ZplaySheetItem extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s8),
               decoration: BoxDecoration(
                 color: tokens.accent,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
               ),
             ),
             if (leading != null) ...[

@@ -449,10 +449,14 @@ class _TrailerModalState extends State<TrailerModal> {
             // inside the first.
             decoration: BoxDecoration(
               color: tokens.surfaceOverlay,
-              borderRadius: ZplayRadius.lgAll,
+              borderRadius: const BorderRadius.all(
+                Radius.circular(ZplayLookRadius.panel),
+              ),
             ),
             child: ClipRRect(
-              borderRadius: ZplayRadius.lgAll,
+              borderRadius: const BorderRadius.all(
+                Radius.circular(ZplayLookRadius.panel),
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -541,10 +545,8 @@ class _CloseButton extends StatelessWidget {
           height: size,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: state.highlighted
-                ? tokens.surfaceRaised
-                : Colors.transparent,
-            borderRadius: ZplayRadius.smAll,
+            color: state.highlighted ? tokens.fillHover : tokens.fill,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           ),
           child: Icon(
             Icons.close_rounded,

@@ -56,7 +56,9 @@ class PalettePicker extends StatelessWidget {
                       color: selected
                           ? tokens.accentSubtle
                           : Colors.transparent,
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.card,
+                      ),
                       // Always transparent, never absent: the border is
                       // reserved so that selecting a swatch cannot change the
                       // card's size, and the only ring ever drawn is
@@ -82,11 +84,6 @@ class PalettePicker extends StatelessWidget {
                               ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                            ),
-                            border: Border.all(
-                              color: tokens.textPrimary.withValues(
-                                alpha: ZplayOpacity.borderMedium,
-                              ),
                             ),
                           ),
                           child: selected

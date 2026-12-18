@@ -95,9 +95,10 @@ class _SettingsPageState extends State<SettingsPage> {
         final l10n = l10nOf(ctx);
         return Dialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: RoundedRectangleBorder(
-            borderRadius: ZplayRadius.lgAll,
-            side: tokens.hairlineStrong,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
@@ -115,7 +116,9 @@ class _SettingsPageState extends State<SettingsPage> {
                           color: tokens.success.withValues(
                             alpha: ZplayOpacity.overlayHover,
                           ),
-                          borderRadius: ZplayRadius.smAll,
+                          borderRadius: BorderRadius.circular(
+                            ZplayLookRadius.chip,
+                          ),
                         ),
                         child: Icon(
                           Icons.backup_rounded,
@@ -172,10 +175,24 @@ class _SettingsPageState extends State<SettingsPage> {
                         color: tokens.textSecondary,
                       ),
                       filled: true,
-                      fillColor: tokens.surface,
-                      border: OutlineInputBorder(
-                        borderRadius: ZplayRadius.smAll,
-                        borderSide: BorderSide(color: tokens.borderDefault),
+                      fillColor: tokens.fill,
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide(color: tokens.accent),
                       ),
                       contentPadding: const EdgeInsets.all(12),
                     ),
@@ -190,7 +207,9 @@ class _SettingsPageState extends State<SettingsPage> {
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: const RoundedRectangleBorder(
-                              borderRadius: ZplayRadius.smAll,
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(ZplayLookRadius.control),
+                              ),
                             ),
                           ),
                           icon: const Icon(
@@ -246,10 +265,13 @@ class _SettingsPageState extends State<SettingsPage> {
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: tokens.textPrimary,
-                            side: BorderSide(color: tokens.borderStrong),
+                            backgroundColor: tokens.fill,
+                            side: BorderSide.none,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: const RoundedRectangleBorder(
-                              borderRadius: ZplayRadius.smAll,
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(ZplayLookRadius.control),
+                              ),
                             ),
                           ),
                           icon: const Icon(
@@ -289,9 +311,10 @@ class _SettingsPageState extends State<SettingsPage> {
         final l10n = l10nOf(ctx);
         return Dialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: RoundedRectangleBorder(
-            borderRadius: ZplayRadius.lgAll,
-            side: tokens.hairlineStrong,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
@@ -339,10 +362,24 @@ class _SettingsPageState extends State<SettingsPage> {
                         color: tokens.textDisabled,
                       ),
                       filled: true,
-                      fillColor: tokens.surface,
-                      border: OutlineInputBorder(
-                        borderRadius: ZplayRadius.smAll,
-                        borderSide: BorderSide(color: tokens.borderDefault),
+                      fillColor: tokens.fill,
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide(color: tokens.accent),
                       ),
                       contentPadding: const EdgeInsets.all(12),
                     ),
@@ -361,10 +398,24 @@ class _SettingsPageState extends State<SettingsPage> {
                         color: tokens.textSecondary,
                       ),
                       filled: true,
-                      fillColor: tokens.surface,
-                      border: OutlineInputBorder(
-                        borderRadius: ZplayRadius.smAll,
-                        borderSide: BorderSide(color: tokens.borderDefault),
+                      fillColor: tokens.fill,
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide(color: tokens.accent),
                       ),
                       contentPadding: const EdgeInsets.all(12),
                     ),
@@ -420,7 +471,9 @@ class _SettingsPageState extends State<SettingsPage> {
                             vertical: 10,
                           ),
                           shape: const RoundedRectangleBorder(
-                            borderRadius: ZplayRadius.smAll,
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(ZplayLookRadius.control),
+                            ),
                           ),
                         ),
                         child: Text(
@@ -625,7 +678,11 @@ class _SettingsPageState extends State<SettingsPage> {
         final l10n = l10nOf(ctx);
         return AlertDialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.lgAll),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
+          ),
           title: Text(
             l10n.settingsClearCacheConfirmTitle,
             style: ZplayType.title.toStyle(color: tokens.textPrimary),

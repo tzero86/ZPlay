@@ -93,37 +93,10 @@ class _PlayerSkipButtonState extends State<PlayerSkipButton>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           decoration: BoxDecoration(
-            borderRadius: isCompact ? ZplayRadius.smAll : ZplayRadius.mdAll,
-            border: Border.all(
-              color: _isHovered
-                  ? accentGlow.withValues(alpha: 0.85)
-                  : tokens.borderStrong,
-              width: _isHovered ? 1.5 : 1.0,
-            ),
-            boxShadow: [
-              // Deep ambient drop shadow
-              BoxShadow(
-                color: tokens.bg.withValues(alpha: 0.75),
-                offset: const Offset(0, 8),
-                blurRadius: 28,
-              ),
-              // Reactive neon hover glow
-              if (_isHovered) ...[
-                BoxShadow(
-                  color: accentColor.withValues(alpha: 0.40),
-                  blurRadius: 22,
-                  spreadRadius: 2,
-                ),
-                BoxShadow(
-                  color: accentGlow.withValues(alpha: 0.20),
-                  blurRadius: 40,
-                  spreadRadius: 4,
-                ),
-              ],
-            ],
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           ),
           child: ClipRRect(
-            borderRadius: isCompact ? ZplayRadius.smAll : ZplayRadius.mdAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
               child: Container(
@@ -230,7 +203,7 @@ class _PlayerSkipButtonState extends State<PlayerSkipButton>
                           Container(
                             width: 1,
                             margin: const EdgeInsets.symmetric(vertical: 6),
-                            color: tokens.borderStrong,
+                            color: tokens.fillHover,
                           ),
 
                           // '✕' Dismiss Button
@@ -302,14 +275,6 @@ class _PlayerSkipButtonState extends State<PlayerSkipButton>
                                   ],
                                   stops: const [0.0, 0.85, 1.0],
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: accentGlow.withValues(alpha: 0.8),
-                                    blurRadius: 6,
-                                    spreadRadius: 1,
-                                    offset: const Offset(0, -0.5),
-                                  ),
-                                ],
                               ),
                             ),
                           );

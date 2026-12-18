@@ -49,7 +49,11 @@ void main() {
     )));
     await tester.pump();
 
-    expect(shellDecoration(tester).borderRadius, ZplayRadius.sheetTop,
+    expect(
+        shellDecoration(tester).borderRadius,
+        const BorderRadius.vertical(
+          top: Radius.circular(ZplayLookRadius.sheet),
+        ),
         reason: 'a hand-written radius here is the bug this component removes');
   });
 

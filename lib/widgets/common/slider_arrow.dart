@@ -82,10 +82,9 @@ class _SliderArrowState extends State<SliderArrow> {
           color: state.highlighted
               ? tokens.surfaceRaised
               : tokens.surfaceOverlay,
-          border: Border.all(
-            color: state.highlighted ? tokens.accent : tokens.borderStrong,
-            width: 1.5,
-          ),
+          border: state.highlighted
+              ? Border.all(color: tokens.accent, width: 1.5)
+              : null,
         ),
         child: Icon(
           widget.icon,
@@ -130,25 +129,8 @@ class _SliderArrowState extends State<SliderArrow> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: _isHovered
-                      ? tokens.textPrimary.withValues(
-                          alpha: ZplayOpacity.overlayHover,
-                        )
+                      ? tokens.fillHover
                       : tokens.bg.withValues(alpha: 0.5),
-                  border: Border.all(
-                    color: _isHovered
-                        ? tokens.borderStrong
-                        : tokens.borderDefault,
-                    width: 1.5,
-                  ),
-                  boxShadow: _isHovered
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : [],
                 ),
                 child: Icon(
                   widget.icon,

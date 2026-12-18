@@ -160,7 +160,7 @@ class PlayerTopBar extends StatelessWidget {
     Widget toolsCapsule(List<Widget> children) => Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: tokens.textPrimary.withValues(alpha: 0.12),
+        color: PlayerTheme.raised,
         borderRadius: BorderRadius.circular(ZplayRadius.full),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: children),
@@ -251,7 +251,7 @@ class PlayerTopBar extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              color: tokens.textPrimary.withValues(alpha: 0.12),
+              color: PlayerTheme.raised,
               borderRadius: BorderRadius.circular(ZplayRadius.full),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: iconActions),
@@ -414,8 +414,8 @@ class PlayerTopBar extends StatelessWidget {
   }
 }
 
-/// The Episodes / Sources pill: a capsule on a translucent wash, with an accent
-/// border and glow while its panel is the one open.
+/// The Episodes / Sources pill: a chip on a translucent wash, with an accent
+/// border while its panel is the one open.
 class _TopBarBadge extends StatelessWidget {
   /// Everything in a pill but its label: padding, icon, gap and border.
   static const double chromeWidth = ZplaySpacing.s12 * 2 + 18 + 7 + 1.2 * 2;
@@ -441,7 +441,7 @@ class _TopBarBadge extends StatelessWidget {
     final tokens = context.tokens;
     return FocusableInkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(ZplayRadius.full),
+      borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
       child: AnimatedContainer(
         duration: ZplayMotion.of(context, ZplayMotion.fast),
         constraints: const BoxConstraints(minHeight: 36),
@@ -453,23 +453,14 @@ class _TopBarBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: active
               ? PlayerTheme.accent.withValues(alpha: 0.30)
-              : tokens.textPrimary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(ZplayRadius.full),
+              : PlayerTheme.raised,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
           border: Border.all(
             color: active
                 ? PlayerTheme.accent.withValues(alpha: 0.85)
                 : Colors.transparent,
             width: 1.2,
           ),
-          boxShadow: active
-              ? [
-                  BoxShadow(
-                    color: PlayerTheme.accent.withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

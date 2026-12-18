@@ -196,7 +196,7 @@ class _DebridSettingsPageState extends State<DebridSettingsPage> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              borderRadius: ZplayRadius.mdAll,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.card),
               border: Border.all(
                 color: _useDebrid
                     ? tokens.accent.withValues(alpha: ZplayOpacity.borderStrong)
@@ -213,7 +213,9 @@ class _DebridSettingsPageState extends State<DebridSettingsPage> {
                       height: 44,
                       decoration: BoxDecoration(
                         color: tokens.accent.withValues(alpha: ZplayOpacity.borderStrong),
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.control,
+                        ),
                       ),
                       child: Icon(
                         Icons.cloud_download_rounded,
@@ -317,18 +319,24 @@ class _DebridSettingsPageState extends State<DebridSettingsPage> {
                   dropdownColor: tokens.surfaceOverlay,
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: tokens.bg,
+                    fillColor: tokens.fill,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    border: OutlineInputBorder(
-                      borderRadius: ZplayRadius.smAll,
-                      borderSide: BorderSide(color: tokens.borderDefault),
+                    border: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
+                      borderSide: BorderSide.none,
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: ZplayRadius.smAll,
-                      borderSide: BorderSide(color: tokens.borderDefault),
+                    enabledBorder: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
                       borderSide: BorderSide(color: tokens.accent),
                     ),
                   ),
@@ -464,7 +472,7 @@ class _DebridSettingsPageState extends State<DebridSettingsPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
-        borderRadius: ZplayRadius.mdAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
         border: Border.all(
           color: isActive
               ? tokens.accent.withValues(alpha: ZplayOpacity.borderStrong)
@@ -488,7 +496,7 @@ class _DebridSettingsPageState extends State<DebridSettingsPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
                     color: tokens.accent.withValues(alpha: ZplayOpacity.borderStrong),
-                    borderRadius: ZplayRadius.xsAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                   ),
                   child: Text(
                     'ACTIVE',
@@ -502,7 +510,7 @@ class _DebridSettingsPageState extends State<DebridSettingsPage> {
                     color: (badgeColor ?? tokens.success).withValues(
                       alpha: ZplayOpacity.borderStrong,
                     ),
-                    borderRadius: ZplayRadius.xsAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                   ),
                   child: Text(
                     statusBadge,
@@ -536,19 +544,25 @@ class _DebridSettingsPageState extends State<DebridSettingsPage> {
                       color: tokens.textDisabled,
                     ),
                     filled: true,
-                    fillColor: tokens.bg,
+                    fillColor: tokens.fill,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: ZplayRadius.smAll,
-                      borderSide: BorderSide(color: tokens.borderDefault),
+                    border: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
+                      borderSide: BorderSide.none,
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: ZplayRadius.smAll,
-                      borderSide: BorderSide(color: tokens.borderDefault),
+                    enabledBorder: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
                       borderSide: BorderSide(color: tokens.accent),
                     ),
                     suffixIcon: Row(
@@ -600,7 +614,10 @@ class _DebridSettingsPageState extends State<DebridSettingsPage> {
                   backgroundColor: tokens.accent,
                   foregroundColor: tokens.onAccent,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                  ),
                   elevation: 0,
                 ),
                 child: isLoading

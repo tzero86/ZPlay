@@ -663,17 +663,15 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
     final tokens = AppThemeService.currentTokens;
 
     return FocusableInkWell(
-      borderRadius: ZplayRadius.lgAll,
+      borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: selected
-              ? PlayerTheme.accent.withValues(alpha: 0.35)
-              : PlayerTheme.raised,
-          borderRadius: ZplayRadius.lgAll,
+          color: selected ? tokens.accentSubtle : tokens.fill,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
           border: Border.all(
-            color: selected ? PlayerTheme.accent : PlayerTheme.edgeSoft,
+            color: selected ? PlayerTheme.accent : Colors.transparent,
             width: 1,
           ),
         ),
@@ -700,9 +698,7 @@ class _PlayerSubtitleMenuState extends State<PlayerSubtitleMenu> {
                   vertical: 1,
                 ),
                 decoration: BoxDecoration(
-                  color: selected
-                      ? PlayerTheme.accent
-                      : PlayerTheme.surfaceHover,
+                  color: selected ? PlayerTheme.accent : tokens.fillStrong,
                   borderRadius: ZplayRadius.fullAll,
                 ),
                 child: Text(

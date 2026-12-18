@@ -80,9 +80,11 @@ class _LanguageTile extends StatelessWidget {
         color: selected
             ? tokens.accent.withValues(alpha: ZplayOpacity.overlayHover)
             : tokens.surface,
-        borderRadius: ZplayRadius.mdAll,
+        borderRadius:
+            const BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
         child: InkWell(
-          borderRadius: ZplayRadius.mdAll,
+          borderRadius:
+              const BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(

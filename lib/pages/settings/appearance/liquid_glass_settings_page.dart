@@ -52,11 +52,12 @@ class _LiquidGlassSettingsPageState extends State<LiquidGlassSettingsPage> {
               return Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  borderRadius: ZplayRadius.mdAll,
+                  color: tokens.fill,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                   border: Border.all(
                     color: enabled
-                        ? AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.45)
-                        : tokens.borderDefault,
+                        ? AppThemeService.currentPalette.value.primaryColor
+                        : Colors.transparent,
                   ),
                 ),
                 child: Row(
@@ -66,7 +67,7 @@ class _LiquidGlassSettingsPageState extends State<LiquidGlassSettingsPage> {
                       height: 44,
                       decoration: BoxDecoration(
                         color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: ZplayOpacity.overlayHover),
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                       ),
                       child: Icon(Icons.blur_on_rounded, color: AppThemeService.currentPalette.value.primaryColor, size: 24),
                     ),
@@ -286,7 +287,7 @@ class _LiquidGlassSettingsPageState extends State<LiquidGlassSettingsPage> {
         return Container(
           height: 200,
           decoration: const BoxDecoration(
-            borderRadius: ZplayRadius.lgAll,
+            borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.card)),
             // The sandbox backdrop is simulated content (a scene to refract),
             // not chrome, so it keeps its own hues.
             gradient: LinearGradient(
@@ -342,7 +343,7 @@ class _LiquidGlassSettingsPageState extends State<LiquidGlassSettingsPage> {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
                         color: tokens.bg.withValues(alpha: 0.4),
-                        borderRadius: ZplayRadius.xsAll,
+                        borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                       ),
                       child: Row(
                         children: [
@@ -382,7 +383,7 @@ class _LiquidGlassSettingsPageState extends State<LiquidGlassSettingsPage> {
                         height: _previewHovered ? 56 * hoverScaleVal : 56,
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: ZplayOpacity.overlayHover),
-                          borderRadius: ZplayRadius.mdAll,
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                           border: Border.all(
                             color: Colors.white.withValues(alpha: ZplayOpacity.textMuted),
                             width: GlassSettings.borderWidth.value,
@@ -399,7 +400,7 @@ class _LiquidGlassSettingsPageState extends State<LiquidGlassSettingsPage> {
                       height: 56,
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: ZplayOpacity.overlayHover),
-                        borderRadius: ZplayRadius.mdAll,
+                        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                         border: Border.all(
                           color: Colors.white.withValues(alpha: ZplayOpacity.textMuted),
                           width: GlassSettings.borderWidth.value,
@@ -415,7 +416,7 @@ class _LiquidGlassSettingsPageState extends State<LiquidGlassSettingsPage> {
                       height: 56,
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: ZplayOpacity.overlayHover),
-                        borderRadius: ZplayRadius.mdAll,
+                        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                         border: Border.all(
                           color: Colors.white.withValues(alpha: ZplayOpacity.textMuted),
                           width: GlassSettings.borderWidth.value,
@@ -497,7 +498,7 @@ class _LiquidGlassSettingsPageState extends State<LiquidGlassSettingsPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: ZplayOpacity.overlayHover),
-                  borderRadius: ZplayRadius.xsAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                 ),
                 child: Text(
                   valueDisplay,

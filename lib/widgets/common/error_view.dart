@@ -70,6 +70,11 @@ class ErrorView extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: tokens.accent,
                     foregroundColor: tokens.onAccent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.control,
+                      ),
+                    ),
                   ),
                 ),
                 if (secondaryActionLabel != null && onSecondaryAction != null)
@@ -79,7 +84,13 @@ class ErrorView extends StatelessWidget {
                     label: Text(secondaryActionLabel!),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: tokens.textPrimary,
-                      side: BorderSide(color: tokens.borderStrong),
+                      backgroundColor: tokens.fill,
+                      side: BorderSide.none,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.control,
+                        ),
+                      ),
                     ),
                   ),
               ],

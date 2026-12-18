@@ -72,7 +72,7 @@ class _SubSyncBarState extends State<SubSyncBar> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s12),
         child: PlayerGlassCard(
-          borderRadius: ZplayRadius.md,
+          borderRadius: ZplayLookRadius.panel,
           padding: const EdgeInsets.symmetric(
             horizontal: 10,
             vertical: ZplaySpacing.s8,
@@ -85,7 +85,7 @@ class _SubSyncBarState extends State<SubSyncBar> {
                 // Left: Speech Text Sync button
                 if (widget.onEnterTextSync != null) ...[
                   FocusableInkWell(
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     onTap: widget.isTextSyncAvailable
                         ? widget.onEnterTextSync
                         : null,
@@ -97,9 +97,11 @@ class _SubSyncBarState extends State<SubSyncBar> {
                       ),
                       decoration: BoxDecoration(
                         color: widget.isTextSyncAvailable
-                            ? PlayerTheme.accent.withValues(alpha: 0.18)
-                            : tokens.textPrimary.withValues(alpha: 0.04),
-                        borderRadius: ZplayRadius.smAll,
+                            ? tokens.accentSubtle
+                            : tokens.fill,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.control,
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -133,9 +135,10 @@ class _SubSyncBarState extends State<SubSyncBar> {
                 Container(
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
-                    color: tokens.bg.withValues(alpha: 0.4),
-                    borderRadius: ZplayRadius.smAll,
-                    border: Border.all(color: PlayerTheme.edgeSoft),
+                    color: tokens.fill,
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.control,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -158,12 +161,11 @@ class _SubSyncBarState extends State<SubSyncBar> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: PlayerTheme.raised,
-                          borderRadius: ZplayRadius.smAll,
-                          border: Border.all(
-                            color: isNonZero
-                                ? PlayerTheme.edge
-                                : Colors.transparent,
+                          color: isNonZero
+                              ? tokens.fillStrong
+                              : tokens.fill,
+                          borderRadius: BorderRadius.circular(
+                            ZplayLookRadius.chip,
                           ),
                         ),
                         child: Row(
@@ -240,7 +242,9 @@ class _SubSyncBarState extends State<SubSyncBar> {
                       vertical: 7,
                     ),
                     shape: const RoundedRectangleBorder(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
                     ),
                     minimumSize: const Size(0, 32),
                   ),
@@ -287,7 +291,7 @@ class _StepButton extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: FocusableInkWell(
-        borderRadius: ZplayRadius.xsAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
         onTap: onTap,
         child: Container(
           width: isWide ? 44 : 38,

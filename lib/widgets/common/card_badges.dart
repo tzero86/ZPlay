@@ -33,7 +33,9 @@ class CardTypeBadge extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: tokens.accent,
-          borderRadius: ZplayRadius.xsAll,
+          borderRadius: const BorderRadius.all(
+            Radius.circular(ZplayLookRadius.tag),
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
@@ -68,7 +70,9 @@ class CardRatingBadge extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: tokens.bg.withValues(alpha: 0.85),
-          borderRadius: ZplayRadius.xsAll,
+          borderRadius: const BorderRadius.all(
+            Radius.circular(ZplayLookRadius.tag),
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
@@ -108,7 +112,7 @@ class CardStatusTag extends StatelessWidget {
         decoration: BoxDecoration(
           color: tokens.accent,
           borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(ZplaySpacing.s4),
+            top: Radius.circular(ZplayLookRadius.tag),
           ),
         ),
         child: Padding(
@@ -145,7 +149,7 @@ class CardRankBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: tokens.accent,
           borderRadius: const BorderRadius.only(
-            bottomRight: Radius.circular(ZplaySpacing.s4),
+            bottomRight: Radius.circular(ZplayLookRadius.tag),
           ),
         ),
         child: Padding(

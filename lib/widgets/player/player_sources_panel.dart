@@ -396,18 +396,11 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
         color: tokens.danger.withValues(alpha: 0.20),
-        borderRadius: ZplayRadius.smAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         border: Border.all(
           color: tokens.danger.withValues(alpha: 0.60),
           width: 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: tokens.danger.withValues(alpha: 0.20),
-            blurRadius: 12,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Row(
         children: [
@@ -487,7 +480,9 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
                 backgroundColor: PlayerTheme.accent,
                 foregroundColor: tokens.onAccent,
                 shape: const RoundedRectangleBorder(
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(ZplayLookRadius.control),
+                  ),
                 ),
               ),
             ),
@@ -550,28 +545,14 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             decoration: BoxDecoration(
-              color: isHovered
-                  ? tokens.textPrimary.withValues(
-                      alpha: ZplayOpacity.overlayHover,
-                    )
-                  : tokens.bg.withValues(alpha: 0.12),
-              borderRadius: ZplayRadius.smAll,
+              color: isHovered ? tokens.fillHover : tokens.fill,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.card),
               border: Border.all(
                 color: isHovered
-                    ? PlayerTheme.accent.withValues(alpha: 0.80)
-                    : tokens.textPrimary.withValues(
-                        alpha: ZplayOpacity.borderMedium,
-                      ),
+                    ? PlayerTheme.accent
+                    : Colors.transparent,
                 width: isHovered ? 1.4 : 1.0,
               ),
-              boxShadow: [
-                if (isHovered)
-                  BoxShadow(
-                    color: PlayerTheme.accent.withValues(alpha: 0.25),
-                    blurRadius: 14,
-                    offset: const Offset(0, 3),
-                  ),
-              ],
             ),
             padding: EdgeInsets.all(isCompact ? 10 : ZplaySpacing.s12),
             child: Row(
@@ -583,7 +564,7 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
                     color: isTorrent
                         ? tokens.warning.withValues(alpha: 0.20)
                         : PlayerTheme.accent.withValues(alpha: 0.2),
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                   ),
                   child: Icon(
                     isTorrent
@@ -613,7 +594,8 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
                               margin: const EdgeInsets.only(right: 6),
                               decoration: BoxDecoration(
                                 color: _getResolutionColor(resolution),
-                                borderRadius: ZplayRadius.xsAll,
+                                borderRadius:
+                                    BorderRadius.circular(ZplayLookRadius.tag),
                               ),
                               child: Text(
                                 resolution,
@@ -634,10 +616,9 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
                             ),
                             margin: const EdgeInsets.only(right: 6),
                             decoration: BoxDecoration(
-                              color: tokens.textPrimary.withValues(
-                                alpha: ZplayOpacity.borderMedium,
-                              ),
-                              borderRadius: ZplayRadius.xsAll,
+                              color: tokens.fill,
+                              borderRadius:
+                                  BorderRadius.circular(ZplayLookRadius.tag),
                             ),
                             child: Text(
                               isTorrent ? 'P2P' : 'HTTP',
@@ -686,7 +667,9 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
 
                 if (source.isMagnet && source.magnetUrl != null) ...[
                   FocusableInkWell(
-                    borderRadius: ZplayRadius.mdAll,
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.control,
+                    ),
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: source.magnetUrl!));
                       HapticFeedback.lightImpact();
@@ -713,7 +696,9 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
                           backgroundColor: tokens.surfaceOverlay,
                           behavior: SnackBarBehavior.floating,
                           shape: const RoundedRectangleBorder(
-                            borderRadius: ZplayRadius.smAll,
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(ZplayLookRadius.control),
+                            ),
                           ),
                           duration: const Duration(seconds: 2),
                         ),
@@ -722,9 +707,7 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
                     child: Container(
                       padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color: tokens.textPrimary.withValues(
-                          alpha: ZplayOpacity.borderDefault,
-                        ),
+                        color: tokens.fill,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -741,11 +724,7 @@ class _PlayerSourcesPanelState extends State<PlayerSourcesPanel> {
                 Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: (isHovered
-                        ? PlayerTheme.accent
-                        : tokens.textPrimary.withValues(
-                            alpha: ZplayOpacity.borderDefault,
-                          )),
+                    color: isHovered ? PlayerTheme.accent : tokens.fill,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(

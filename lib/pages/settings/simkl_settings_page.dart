@@ -169,7 +169,9 @@ class _SimklSettingsPageState extends State<SimklSettingsPage> {
                       height: 44,
                       decoration: BoxDecoration(
                         color: _simklBrand.withValues(alpha: ZplayOpacity.borderStrong),
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.control,
+                        ),
                       ),
                       child: const Icon(Icons.tv_rounded, color: _simklBrand, size: 24),
                     ),
@@ -190,8 +192,12 @@ class _SimklSettingsPageState extends State<SimklSettingsPage> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s8, vertical: ZplaySpacing.s2),
                                 decoration: BoxDecoration(
-                                  color: (_isAuthed ? tokens.success : tokens.borderDefault).withValues(alpha: ZplayOpacity.overlayHover),
-                                  borderRadius: ZplayRadius.xsAll,
+                                  color: _isAuthed
+                                      ? tokens.success.withValues(alpha: ZplayOpacity.overlayHover)
+                                      : tokens.fill,
+                                  borderRadius: BorderRadius.circular(
+                                    ZplayLookRadius.tag,
+                                  ),
                                 ),
                                 child: Text(
                                   _isAuthed ? 'CONNECTED' : 'DISCONNECTED',
@@ -224,10 +230,12 @@ class _SimklSettingsPageState extends State<SimklSettingsPage> {
                   actionWidget = OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: tokens.danger,
-                      side: BorderSide(
-                        color: tokens.danger.withValues(alpha: ZplayOpacity.textMuted),
+                      backgroundColor: tokens.fill,
+                      side: BorderSide.none,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
                       ),
-                      shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     ),
                     onPressed: _logout,
@@ -238,7 +246,10 @@ class _SimklSettingsPageState extends State<SimklSettingsPage> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _simklBrand,
                       foregroundColor: tokens.textPrimary,
-                      shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                      ),
                       padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s16, vertical: 10),
                     ),
                     onPressed: _startPairing,
@@ -286,13 +297,16 @@ class _SimklSettingsPageState extends State<SimklSettingsPage> {
                                   const SnackBar(content: Text('PIN copied to clipboard!')),
                                 );
                               },
-                              borderRadius: ZplayRadius.smAll,
+                              borderRadius: BorderRadius.circular(
+                                ZplayLookRadius.control,
+                              ),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s24, vertical: 14),
                                 decoration: BoxDecoration(
-                                  color: tokens.bg,
-                                  borderRadius: ZplayRadius.smAll,
-                                  border: Border.all(color: _simklBrand.withValues(alpha: ZplayOpacity.textSecondary)),
+                                  color: tokens.fill,
+                                  borderRadius: BorderRadius.circular(
+                                    ZplayLookRadius.control,
+                                  ),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -314,10 +328,13 @@ class _SimklSettingsPageState extends State<SimklSettingsPage> {
                             const SizedBox(height: 14),
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: tokens.borderStrong,
+                                backgroundColor: tokens.fillStrong,
                                 foregroundColor: tokens.textPrimary,
                                 elevation: 0,
-                                shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                                ),
                                 padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s16, vertical: ZplaySpacing.s8),
                               ),
                               onPressed: () => _openBrowser('https://simkl.com/pin'),

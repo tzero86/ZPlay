@@ -181,7 +181,9 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: tokens.surfaceOverlay,
-        shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.mdAll),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.panel)),
+        ),
         title: Row(
           children: [
             Icon(Icons.delete_sweep_rounded, color: tokens.danger, size: 22),
@@ -206,7 +208,10 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
             style: ElevatedButton.styleFrom(
               backgroundColor: tokens.danger,
               foregroundColor: tokens.onAccent,
-              shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+              shape: const RoundedRectangleBorder(
+                borderRadius:
+                    BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+              ),
             ),
             child: Text('Remove All (${installedList.length})', style: ZplayType.label.toStyle()),
           ),
@@ -242,14 +247,9 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
         return Container(
           decoration: BoxDecoration(
             color: tokens.surfaceOverlay,
-            borderRadius: ZplayRadius.sheetTop,
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black54,
-                blurRadius: 30,
-                offset: Offset(0, -5),
-              ),
-            ],
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(ZplayLookRadius.sheet),
+            ),
           ),
           child: Column(
             children: [
@@ -261,7 +261,7 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
                   height: 4,
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: ZplayOpacity.overlayHover),
-                    borderRadius: ZplayRadius.xsAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                   ),
                 ),
               ),
@@ -289,16 +289,14 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               style: OutlinedButton.styleFrom(
-                                side: BorderSide(
-                                  color: tokens.danger.withValues(
-                                    alpha: ZplayOpacity.textSecondary,
+                                side: BorderSide.none,
+                                backgroundColor: tokens.fill,
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(ZplayLookRadius.control),
                                   ),
                                 ),
-                                backgroundColor: tokens.danger.withValues(
-                                  alpha: ZplayOpacity.borderDefault,
-                                ),
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
                                 visualDensity: VisualDensity.compact,
                               ),
                             );
@@ -320,7 +318,11 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
                                 backgroundColor: tokens.accent,
                                 foregroundColor: tokens.onAccent,
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(ZplayLookRadius.control),
+                                  ),
+                                ),
                                 visualDensity: VisualDensity.compact,
                               ),
                             );
@@ -401,11 +403,8 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         decoration: BoxDecoration(
                           color: tokens.accentSubtle,
-                          borderRadius: ZplayRadius.smAll,
-                          border: Border.all(
-                            color: tokens.accent.withValues(
-                              alpha: ZplayOpacity.borderStrong,
-                            ),
+                          borderRadius: BorderRadius.circular(
+                            ZplayLookRadius.control,
                           ),
                         ),
                         child: Row(
@@ -448,10 +447,12 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
                       color: tokens.textSecondary,
                     ),
                     filled: true,
-                    fillColor: tokens.surfaceRaised,
+                    fillColor: tokens.fill,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     border: const OutlineInputBorder(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -494,7 +495,9 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
                                   children: [
                                     // Plugin logo
                                     ClipRRect(
-                                      borderRadius: ZplayRadius.smAll,
+                                      borderRadius: BorderRadius.circular(
+                                        ZplayLookRadius.chip,
+                                      ),
                                       child: SizedBox(
                                         width: 40,
                                         height: 40,
@@ -537,7 +540,9 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
                                                     color: tokens.danger.withValues(
                                                       alpha: ZplayOpacity.borderStrong,
                                                     ),
-                                                    borderRadius: ZplayRadius.xsAll,
+                                                    borderRadius: BorderRadius.circular(
+                                                      ZplayLookRadius.tag,
+                                                    ),
                                                   ),
                                                   child: Text(
                                                     '18+',
@@ -556,7 +561,9 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
                                                   color: tokens.accent.withValues(
                                                     alpha: ZplayOpacity.borderStrong,
                                                   ),
-                                                  borderRadius: ZplayRadius.xsAll,
+                                                  borderRadius: BorderRadius.circular(
+                                                    ZplayLookRadius.tag,
+                                                  ),
                                                 ),
                                                 child: Text(
                                                   plugin.effectiveLanguage.toUpperCase(),
@@ -591,7 +598,9 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
                                               color: tokens.success.withValues(
                                                 alpha: ZplayOpacity.borderStrong,
                                               ),
-                                              borderRadius: ZplayRadius.smAll,
+                                              borderRadius: BorderRadius.circular(
+                                                ZplayLookRadius.chip,
+                                              ),
                                             ),
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
@@ -633,7 +642,11 @@ class _CloudStreamRepoModalState extends State<CloudStreamRepoModal> {
                                           backgroundColor: tokens.accent,
                                           foregroundColor: tokens.onAccent,
                                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                          shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                                          shape: const RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.all(
+                                              Radius.circular(ZplayLookRadius.control),
+                                            ),
+                                          ),
                                           visualDensity: VisualDensity.compact,
                                         ),
                                         child: Text(

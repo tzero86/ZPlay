@@ -219,12 +219,10 @@ class _PlayerVolumeControlState extends State<PlayerVolumeControl> {
                         Container(
                           height: 6,
                           width: _trackWidth,
-                          decoration: BoxDecoration(
-                            color: tokens.textPrimary.withValues(
-                              alpha: ZplayOpacity.overlayHover,
+                            decoration: BoxDecoration(
+                              color: tokens.fillHover,
+                              borderRadius: ZplayRadius.fullAll,
                             ),
-                            borderRadius: ZplayRadius.fullAll,
-                          ),
                         ),
 
                         // 100% Threshold Notch Line
@@ -273,16 +271,6 @@ class _PlayerVolumeControlState extends State<PlayerVolumeControl> {
                                   ? boostColor
                                   : tokens.textPrimary,
                               shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: isBoosting
-                                      ? boostColor.withValues(alpha: 0.6)
-                                      : tokens.bg.withValues(alpha: 0.54),
-                                  blurRadius: isBoosting ? 6 : 4,
-                                  spreadRadius: isBoosting ? 1 : 0,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
                             ),
                           ),
                         ),

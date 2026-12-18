@@ -196,11 +196,10 @@ class _MangaSettingsPageState extends State<MangaSettingsPage> {
             height: 80,
             width: double.infinity,
             decoration: BoxDecoration(
-              borderRadius: ZplayRadius.smAll,
-              border: Border.fromBorderSide(tokens.hairline),
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             ),
             child: ClipRRect(
-              borderRadius: ZplayRadius.smAll,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
               child: Stack(
                 children: [
                   const Positioned.fill(child: AnimatedAmbientBackground()),
@@ -209,8 +208,7 @@ class _MangaSettingsPageState extends State<MangaSettingsPage> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
                         color: tokens.bg.withValues(alpha: ZplayOpacity.textSecondary),
-                        borderRadius: ZplayRadius.lgAll,
-                        border: Border.fromBorderSide(tokens.hairlineStrong),
+                        borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -401,22 +399,17 @@ class _MangaSettingsPageState extends State<MangaSettingsPage> {
                       decoration: BoxDecoration(
                         color: b.color,
                         shape: BoxShape.circle,
-                        border: Border.fromBorderSide(
-                          BorderSide(
-                            color: Colors.white.withValues(alpha: ZplayOpacity.textDisabled),
-                          ),
-                        ),
                       ),
                     ),
                     label: Text(b.label),
                     selected: isSelected,
-                    selectedColor: palette.primaryColor.withValues(alpha: 0.25),
+                    selectedColor: tokens.accentSubtle,
                     backgroundColor: tokens.surface,
                     labelStyle: ZplayType.label.toStyle(
                       color: isSelected ? palette.primaryColor : tokens.textEmphasis,
                     ),
                     side: BorderSide(
-                      color: isSelected ? palette.primaryColor.withValues(alpha: 0.6) : tokens.borderDefault,
+                      color: isSelected ? palette.primaryColor : Colors.transparent,
                     ),
                     onSelected: (selected) {
                       if (selected) MangaSettings.setReaderBackground(b);

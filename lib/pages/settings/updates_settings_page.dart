@@ -106,7 +106,9 @@ class _UpdatesSettingsPageState extends State<UpdatesSettingsPage> {
                           height: 44,
                           decoration: BoxDecoration(
                             color: tokens.accentSubtle,
-                            borderRadius: ZplayRadius.smAll,
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.control,
+                            ),
                           ),
                           child: Icon(
                             Icons.system_update_rounded,
@@ -162,7 +164,9 @@ class _UpdatesSettingsPageState extends State<UpdatesSettingsPage> {
                           backgroundColor: tokens.accent,
                           foregroundColor: tokens.onAccent,
                           shape: const RoundedRectangleBorder(
-                            borderRadius: ZplayRadius.smAll,
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(ZplayLookRadius.control),
+                            ),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           elevation: 0,
@@ -217,8 +221,8 @@ class _UpdatesSettingsPageState extends State<UpdatesSettingsPage> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: tokens.borderSubtle,
-              borderRadius: ZplayRadius.smAll,
+              color: tokens.fill,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
             ),
             child: Icon(icon, color: tokens.textEmphasis, size: 20),
           ),

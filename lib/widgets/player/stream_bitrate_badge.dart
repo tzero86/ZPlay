@@ -90,7 +90,7 @@ class _StreamBitrateBadgeState extends State<StreamBitrateBadge> {
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.15),
-          borderRadius: ZplayRadius.xsAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
         ),
         child: Text(
           isEstimate ? '~$label' : label,

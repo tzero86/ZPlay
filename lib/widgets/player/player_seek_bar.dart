@@ -632,15 +632,7 @@ class _RailBubble extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: tokens.surfaceOverlay.withValues(alpha: 0.94),
-        borderRadius: ZplayRadius.xsAll,
-        border: Border.all(color: PlayerTheme.edge),
-        boxShadow: [
-          BoxShadow(
-            color: tokens.bg.withValues(alpha: 0.54),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

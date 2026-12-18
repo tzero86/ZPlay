@@ -239,7 +239,7 @@ class _TmdbSettingsPageState extends State<TmdbSettingsPage> {
                     color: tokens.accent.withValues(
                       alpha: ZplayOpacity.borderStrong,
                     ),
-                    borderRadius: ZplayRadius.xsAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                   ),
                   child: Text(
                     'SAVED',
@@ -271,22 +271,28 @@ class _TmdbSettingsPageState extends State<TmdbSettingsPage> {
                       color: tokens.textDisabled,
                     ),
                     filled: true,
-                    fillColor: tokens.bg,
+                    fillColor: tokens.fill,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 10,
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: ZplayRadius.smAll,
-                      borderSide: BorderSide(color: tokens.borderDefault),
+                    border: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
+                      borderSide: BorderSide.none,
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: ZplayRadius.smAll,
-                      borderSide: BorderSide(color: tokens.borderDefault),
+                    enabledBorder: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.control),
+                      ),
                       borderSide: BorderSide(color: tokens.accent),
                     ),
                     suffixIcon: Row(
@@ -335,7 +341,9 @@ class _TmdbSettingsPageState extends State<TmdbSettingsPage> {
                     vertical: 10,
                   ),
                   shape: const RoundedRectangleBorder(
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(ZplayLookRadius.control),
+                    ),
                   ),
                   elevation: 0,
                 ),
@@ -379,7 +387,9 @@ class _TmdbSettingsPageState extends State<TmdbSettingsPage> {
                     vertical: ZplaySpacing.s4,
                   ),
                   shape: const RoundedRectangleBorder(
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(ZplayLookRadius.control),
+                    ),
                   ),
                 ),
                 child: Text('Clear key', style: ZplayType.label.toStyle()),
@@ -418,7 +428,7 @@ class _TmdbSettingsPageState extends State<TmdbSettingsPage> {
           const SizedBox(height: 6),
           FocusableInkWell(
             onTap: () => _openUrl('https://www.themoviedb.org'),
-            borderRadius: ZplayRadius.xsAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: ZplaySpacing.s4),
               child: Text(

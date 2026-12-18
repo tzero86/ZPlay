@@ -401,14 +401,14 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
       color: Colors.transparent,
       child: InkWell(
         onTap: () => RendererBackendSettings.setBackend(backend),
-        borderRadius: ZplayRadius.smAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             // Only the selected choice wears a surface; the unselected one
             // rests on the canvas.
             color: selected ? tokens.accentSubtle : null,
-            borderRadius: ZplayRadius.smAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             border: selected
                 ? Border.all(
                     color: color.withValues(alpha: ZplayOpacity.borderStrong),

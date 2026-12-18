@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../services/audiobook/audiobook_settings.dart';
 import '../../services/music/music_settings.dart';
 import '../../services/theme/app_theme_service.dart';
+import '../../services/theme/design_tokens.dart';
 
 /// The player progress bar, drawn once for both the music and the audiobook
 /// players.
@@ -377,7 +378,7 @@ class _WaveformSeekbarState extends State<WaveformSeekbar>
                 color: Colors.white.withValues(
                   alpha: look.gradientInactiveAlpha,
                 ),
-                borderRadius: BorderRadius.circular(look.gradientRadius),
+                borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
               ),
             ),
             // Active gradient bar
@@ -393,16 +394,7 @@ class _WaveformSeekbarState extends State<WaveformSeekbar>
                       if (look.gradientWhiteTip) Colors.white,
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(look.gradientRadius),
-                  boxShadow: [
-                    BoxShadow(
-                      color: palette.primaryColor.withValues(
-                        alpha: look.gradientGlowAlpha,
-                      ),
-                      blurRadius: 10,
-                      spreadRadius: look.gradientGlowSpread,
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                 ),
               ),
             ),
@@ -415,18 +407,9 @@ class _WaveformSeekbarState extends State<WaveformSeekbar>
               child: Container(
                 width: thumbSize,
                 height: thumbSize,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: palette.primaryColor.withValues(
-                        alpha: look.gradientThumbGlowAlpha,
-                      ),
-                      blurRadius: 8,
-                      spreadRadius: look.gradientThumbGlowSpread,
-                    ),
-                  ],
                 ),
               ),
             ),
@@ -448,8 +431,7 @@ class _WaveformSeekbarState extends State<WaveformSeekbar>
         padding: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         ),
         child: Stack(
           alignment: Alignment.centerLeft,
@@ -464,7 +446,7 @@ class _WaveformSeekbarState extends State<WaveformSeekbar>
                       palette.primaryColor.withValues(alpha: 0.65),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                 ),
               ),
             ),
@@ -480,12 +462,6 @@ class _WaveformSeekbarState extends State<WaveformSeekbar>
                   shape: BoxShape.circle,
                   color: Colors.white,
                   border: Border.all(color: palette.primaryColor, width: 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: palette.primaryColor.withValues(alpha: 0.7),
-                      blurRadius: 10,
-                    ),
-                  ],
                 ),
               ),
             ),
@@ -564,14 +540,9 @@ class _SeekbarLook {
     required this.gradientCompactHeight,
     required this.gradientBarHeight,
     required this.gradientCompactBarHeight,
-    required this.gradientRadius,
     required this.gradientInactiveAlpha,
     required this.gradientWhiteTip,
-    required this.gradientGlowAlpha,
-    required this.gradientGlowSpread,
     required this.gradientThumbSize,
-    required this.gradientThumbGlowAlpha,
-    required this.gradientThumbGlowSpread,
   });
 
   final _LookKind kind;
@@ -613,14 +584,9 @@ class _SeekbarLook {
   final double gradientCompactHeight;
   final double gradientBarHeight;
   final double gradientCompactBarHeight;
-  final double gradientRadius;
   final double gradientInactiveAlpha;
   final bool gradientWhiteTip;
-  final double gradientGlowAlpha;
-  final double gradientGlowSpread;
   final double gradientThumbSize;
-  final double gradientThumbGlowAlpha;
-  final double gradientThumbGlowSpread;
 
   /// Stable procedural waveform bar heights.
   static final _SeekbarLook music = _SeekbarLook(
@@ -658,14 +624,9 @@ class _SeekbarLook {
     gradientCompactHeight: 20,
     gradientBarHeight: 6,
     gradientCompactBarHeight: 4,
-    gradientRadius: 4,
     gradientInactiveAlpha: 0.1,
     gradientWhiteTip: true,
-    gradientGlowAlpha: 0.6,
-    gradientGlowSpread: 1,
     gradientThumbSize: 12,
-    gradientThumbGlowAlpha: 1.0,
-    gradientThumbGlowSpread: 2,
   );
 
   static final _SeekbarLook audiobook = _SeekbarLook(
@@ -703,14 +664,9 @@ class _SeekbarLook {
     gradientCompactHeight: 28,
     gradientBarHeight: 6,
     gradientCompactBarHeight: 6,
-    gradientRadius: 3,
     gradientInactiveAlpha: 0.15,
     gradientWhiteTip: false,
-    gradientGlowAlpha: 0.5,
-    gradientGlowSpread: 0,
     gradientThumbSize: 16,
-    gradientThumbGlowAlpha: 0.7,
-    gradientThumbGlowSpread: 0,
   );
 }
 
@@ -779,7 +735,7 @@ class _WaveformPainter extends CustomPainter {
       final h = sample * size.height * 0.85;
       final rect = RRect.fromRectAndRadius(
         Rect.fromLTWH(x, midY - h / 2, barWidth, h),
-        const Radius.circular(3),
+        const Radius.circular(ZplayLookRadius.tag),
       );
 
       if (isPlayed) {

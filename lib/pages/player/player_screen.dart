@@ -4763,13 +4763,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       style: TextButton.styleFrom(
                         foregroundColor: tokens.textEmphasis,
                         disabledForegroundColor: tokens.textDisabled,
+                        backgroundColor: tokens.fill,
                         padding: const EdgeInsets.symmetric(
                           horizontal: ZplaySpacing.s16,
                           vertical: ZplaySpacing.s12,
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: ZplayRadius.smAll,
-                          side: BorderSide(color: tokens.borderDefault),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(
+                            Radius.circular(ZplayLookRadius.control),
+                          ),
                         ),
                       ),
                     ),
@@ -4878,7 +4880,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
             backgroundColor: tokens.surfaceOverlay,
             behavior: SnackBarBehavior.floating,
             shape: const RoundedRectangleBorder(
-              borderRadius: ZplayRadius.smAll,
+              borderRadius: BorderRadius.all(
+                Radius.circular(ZplayLookRadius.control),
+              ),
             ),
             duration: const Duration(seconds: 2),
             margin: const EdgeInsets.only(
@@ -5147,18 +5151,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: tokens.surfaceOverlay.withValues(alpha: 0.95),
-                  borderRadius: ZplayRadius.mdAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                   border: Border.all(
                     color: tokens.warning.withValues(alpha: 0.7),
                     width: 1.5,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: tokens.bg.withValues(alpha: 0.40),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -5620,7 +5617,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
         tokens.warning,
         if (_volume > 1.75) tokens.danger,
       ],
-      glowAlpha: 0.28,
     );
   }
 
@@ -5651,7 +5647,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
         tokens.info,
         if (_brightness > 1.35) tokens.warning,
       ],
-      glowAlpha: 0.25,
     );
   }
 
@@ -5669,22 +5664,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
           decoration: BoxDecoration(
             color: tokens.surfaceOverlay.withValues(alpha: 0.92),
-            borderRadius: ZplayRadius.lgAll,
-            border: Border.all(
-              color: tokens.info.withValues(alpha: 0.55),
-              width: 1.4,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: tokens.info.withValues(alpha: 0.28),
-                blurRadius: 20,
-                spreadRadius: 1,
-              ),
-              BoxShadow(
-                color: tokens.bg.withValues(alpha: 0.54),
-                blurRadius: 16,
-              ),
-            ],
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -5727,17 +5707,6 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   decoration: BoxDecoration(
                     color: tokens.surfaceOverlay.withValues(alpha: 0.80),
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: tokens.textPrimary.withValues(alpha: 0.25),
-                      width: 1.2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: tokens.bg.withValues(alpha: 0.45),
-                        blurRadius: 16,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
                   ),
                   child: Icon(
                     Icons.lock_outline_rounded,
@@ -5769,7 +5738,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
               color: Colors.transparent,
               child: InkWell(
                 onTap: _unlockPlayer,
-                borderRadius: ZplayRadius.xlAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: ZplaySpacing.s20,
@@ -5777,22 +5746,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: tokens.surfaceOverlay.withValues(alpha: 0.92),
-                    borderRadius: ZplayRadius.xlAll,
-                    border: Border.all(
-                      color: tokens.info.withValues(alpha: 0.8),
-                      width: 1.5,
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.control,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: tokens.info.withValues(alpha: 0.35),
-                        blurRadius: 24,
-                        spreadRadius: 2,
-                      ),
-                      BoxShadow(
-                        color: tokens.bg.withValues(alpha: 0.87),
-                        blurRadius: 20,
-                      ),
-                    ],
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -5896,18 +5852,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           decoration: BoxDecoration(
             color: tokens.surfaceOverlay.withValues(alpha: 0.92),
-            borderRadius: ZplayRadius.mdAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             border: Border.all(
               color: tokens.warning.withValues(alpha: 0.5),
               width: 1.2,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: tokens.warning.withValues(alpha: 0.22),
-                blurRadius: 20,
-                spreadRadius: 1,
-              ),
-            ],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -6042,7 +5991,6 @@ class _GaugeHud extends StatelessWidget {
     required this.boosting,
     required this.chipLabel,
     required this.gradient,
-    required this.glowAlpha,
   });
 
   final IconData icon;
@@ -6057,10 +6005,6 @@ class _GaugeHud extends StatelessWidget {
   final String chipLabel;
   final List<Color> gradient;
 
-  /// Glow strength while boosting. Kept apart because the two HUDs have always
-  /// differed slightly (0.28 volume, 0.25 brightness).
-  final double glowAlpha;
-
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
@@ -6073,24 +6017,10 @@ class _GaugeHud extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: tokens.surfaceOverlay.withValues(alpha: 0.88),
-          borderRadius: ZplayRadius.lgAll,
-          border: Border.all(
-            color: boosting
-                ? accent.withValues(alpha: 0.45)
-                : tokens.textPrimary.withValues(
-                    alpha: ZplayOpacity.overlayHover,
-                  ),
-            width: 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: boosting
-                  ? accent.withValues(alpha: glowAlpha)
-                  : tokens.bg.withValues(alpha: 0.54),
-              blurRadius: 30,
-              spreadRadius: 2,
-            ),
-          ],
+          borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
+          border: boosting
+              ? Border.all(color: accent.withValues(alpha: 0.45), width: 1.2)
+              : null,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -6110,7 +6040,7 @@ class _GaugeHud extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: 0.18),
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                       border: Border.all(
                         color: accent.withValues(alpha: 0.4),
                         width: 0.8,
@@ -6141,14 +6071,10 @@ class _GaugeHud extends StatelessWidget {
               width: 140,
               height: 6,
               child: ClipRRect(
-                borderRadius: ZplayRadius.xsAll,
+                borderRadius: ZplayRadius.fullAll,
                 child: Stack(
                   children: [
-                    Container(
-                      color: tokens.textPrimary.withValues(
-                        alpha: ZplayOpacity.overlayHover,
-                      ),
-                    ),
+                    Container(color: tokens.fillStrong),
                     FractionallySizedBox(
                       alignment: Alignment.centerLeft,
                       widthFactor: fraction.clamp(0.0, 1.0),
@@ -6198,18 +6124,7 @@ class _ToastHud extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
         decoration: BoxDecoration(
           color: tokens.surfaceOverlay.withValues(alpha: 0.90),
-          borderRadius: ZplayRadius.mdAll,
-          border: Border.all(
-            color: accent.withValues(alpha: 0.5),
-            width: 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: accent.withValues(alpha: 0.25),
-              blurRadius: 24,
-              spreadRadius: 2,
-            ),
-          ],
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

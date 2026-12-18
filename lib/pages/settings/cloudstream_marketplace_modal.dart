@@ -182,7 +182,9 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
         context: context,
         builder: (ctx) => AlertDialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.mdAll),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.panel)),
+          ),
           title: Text('Install ${repo.name} Plugins?'),
           content: Text(
             repo.plugins.isNotEmpty
@@ -203,7 +205,10 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
               style: ElevatedButton.styleFrom(
                 backgroundColor: tokens.accent,
                 foregroundColor: tokens.onAccent,
-                shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                shape: const RoundedRectangleBorder(
+                  borderRadius:
+                      BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                ),
               ),
               child: Text(
                 'Install All Now',
@@ -241,7 +246,9 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
       builder: (context) {
         return AlertDialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.mdAll),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.panel)),
+          ),
           title: Text(
             'Installing Repository Plugins',
             style: ZplayType.title.toStyle(color: tokens.textPrimary),
@@ -308,7 +315,7 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: tokens.accentSubtle,
-          borderRadius: ZplayRadius.smAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
         ),
         child: Icon(Icons.hub_rounded, color: tokens.accent, size: 20),
       ),
@@ -350,9 +357,8 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
             child: Container(
               height: 42,
               decoration: BoxDecoration(
-                color: tokens.surfaceOverlay,
-                borderRadius: ZplayRadius.smAll,
-                border: Border.all(color: tokens.borderDefault),
+                color: tokens.fill,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
               ),
               child: TextField(
                 controller: _searchController,
@@ -396,7 +402,7 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                 Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    borderRadius: ZplayRadius.lgAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     onTap: () {
                       if (_categoryScrollController.hasClients) {
                         final target = (_categoryScrollController.offset - 180).clamp(
@@ -414,9 +420,8 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                       width: 28,
                       height: 28,
                       decoration: BoxDecoration(
-                        color: tokens.surfaceOverlay,
+                        color: tokens.fill,
                         shape: BoxShape.circle,
-                        border: Border.all(color: tokens.borderDefault),
                       ),
                       child: Icon(
                         Icons.chevron_left_rounded,
@@ -449,11 +454,11 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(
                                 color: isSelected ? tokens.accentSubtle : tokens.surfaceOverlay,
-                                borderRadius: ZplayRadius.smAll,
+                                borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                                 border: Border.all(
                                   color: isSelected
                                       ? tokens.accent
-                                      : tokens.borderDefault,
+                                      : Colors.transparent,
                                 ),
                               ),
                               child: Row(
@@ -479,12 +484,12 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: isSelected
-                                            ? ZplayOpacity.overlayHover
-                                            : ZplayOpacity.borderDefault,
+                                      color: isSelected
+                                          ? tokens.fillStrong
+                                          : tokens.fill,
+                                      borderRadius: BorderRadius.circular(
+                                        ZplayLookRadius.tag,
                                       ),
-                                      borderRadius: ZplayRadius.xsAll,
                                     ),
                                     child: Text(
                                       '$count',
@@ -508,7 +513,7 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                 Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    borderRadius: ZplayRadius.lgAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     onTap: () {
                       if (_categoryScrollController.hasClients) {
                         final target = (_categoryScrollController.offset + 180).clamp(
@@ -526,9 +531,8 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                       width: 28,
                       height: 28,
                       decoration: BoxDecoration(
-                        color: tokens.surfaceOverlay,
+                        color: tokens.fill,
                         shape: BoxShape.circle,
-                        border: Border.all(color: tokens.borderDefault),
                       ),
                       child: Icon(
                         Icons.chevron_right_rounded,
@@ -615,11 +619,8 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                                                     color: catColor.withValues(
                                                       alpha: ZplayOpacity.overlayHover,
                                                     ),
-                                                    borderRadius: ZplayRadius.xsAll,
-                                                    border: Border.all(
-                                                      color: catColor.withValues(
-                                                        alpha: ZplayOpacity.textDisabled,
-                                                      ),
+                                                    borderRadius: BorderRadius.circular(
+                                                      ZplayLookRadius.tag,
                                                     ),
                                                   ),
                                                   child: Row(
@@ -641,8 +642,10 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                                                   Container(
                                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                                                     decoration: BoxDecoration(
-                                                      color: tokens.borderDefault,
-                                                      borderRadius: ZplayRadius.xsAll,
+                                                      color: tokens.fill,
+                                                      borderRadius: BorderRadius.circular(
+                                                        ZplayLookRadius.tag,
+                                                      ),
                                                     ),
                                                     child: Text(
                                                       '${repo.plugins.length} Plugins',
@@ -664,11 +667,8 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                                             color: tokens.success.withValues(
                                               alpha: ZplayOpacity.borderStrong,
                                             ),
-                                            borderRadius: ZplayRadius.smAll,
-                                            border: Border.all(
-                                              color: tokens.success.withValues(
-                                                alpha: ZplayOpacity.textDisabled,
-                                              ),
+                                            borderRadius: BorderRadius.circular(
+                                              ZplayLookRadius.chip,
                                             ),
                                           ),
                                           child: Row(
@@ -698,9 +698,10 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                     decoration: BoxDecoration(
-                                      color: tokens.bg,
-                                      borderRadius: ZplayRadius.smAll,
-                                      border: Border.all(color: tokens.borderSubtle),
+                                      color: tokens.fill,
+                                      borderRadius: BorderRadius.circular(
+                                        ZplayLookRadius.control,
+                                      ),
                                     ),
                                     child: Row(
                                       children: [
@@ -730,8 +731,10 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                                           builder: (_, state) => Container(
                                             padding: const EdgeInsets.all(4),
                                             decoration: BoxDecoration(
-                                              color: tokens.borderDefault,
-                                              borderRadius: ZplayRadius.xsAll,
+                                              color: tokens.fill,
+                                              borderRadius: BorderRadius.circular(
+                                                ZplayLookRadius.tag,
+                                              ),
                                             ),
                                             child: Icon(
                                               Icons.copy_rounded,
@@ -751,7 +754,9 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                       decoration: BoxDecoration(
                                         color: tokens.accentSubtle,
-                                        borderRadius: ZplayRadius.xsAll,
+                                        borderRadius: BorderRadius.circular(
+                                          ZplayLookRadius.tag,
+                                        ),
                                       ),
                                       child: Row(
                                         children: [
@@ -782,7 +787,9 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                                           }
                                         });
                                       },
-                                      borderRadius: ZplayRadius.xsAll,
+                                      borderRadius: BorderRadius.circular(
+                                        ZplayLookRadius.tag,
+                                      ),
                                       child: Padding(
                                         padding: const EdgeInsets.symmetric(vertical: 3),
                                         child: Row(
@@ -815,15 +822,15 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                             decoration: BoxDecoration(
                                               color: isMatched
-                                                  ? tokens.accent.withValues(
-                                                      alpha: ZplayOpacity.textDisabled,
-                                                    )
-                                                  : tokens.borderSubtle,
-                                              borderRadius: ZplayRadius.xsAll,
+                                                  ? tokens.accentSubtle
+                                                  : tokens.fill,
+                                              borderRadius: BorderRadius.circular(
+                                                ZplayLookRadius.tag,
+                                              ),
                                               border: Border.all(
                                                 color: isMatched
                                                     ? tokens.accent
-                                                    : tokens.borderDefault,
+                                                    : Colors.transparent,
                                               ),
                                             ),
                                             child: Text(
@@ -875,7 +882,11 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                                               backgroundColor: tokens.accent,
                                               foregroundColor: tokens.onAccent,
                                               padding: const EdgeInsets.symmetric(vertical: 10),
-                                              shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                                              shape: const RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.all(
+                                                  Radius.circular(ZplayLookRadius.control),
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         )
@@ -894,7 +905,11 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                                               backgroundColor: tokens.accent,
                                               foregroundColor: tokens.onAccent,
                                               padding: const EdgeInsets.symmetric(vertical: 9),
-                                              shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                                              shape: const RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.all(
+                                                  Radius.circular(ZplayLookRadius.control),
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -913,9 +928,14 @@ class _CloudStreamMarketplaceModalState extends State<CloudStreamMarketplaceModa
                                           ),
                                           style: OutlinedButton.styleFrom(
                                             foregroundColor: tokens.textEmphasis,
-                                            side: BorderSide(color: tokens.borderStrong),
+                                            backgroundColor: tokens.fill,
+                                            side: BorderSide.none,
                                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                                            shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                                            shape: const RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.all(
+                                                Radius.circular(ZplayLookRadius.control),
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ],

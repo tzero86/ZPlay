@@ -43,11 +43,9 @@ class PlayerTheme {
   static Color get surfaceHover =>
       _tokens.textPrimary.withValues(alpha: ZplayOpacity.overlayHover);
 
-  // Borders
-  /// The strong hairline: raised surfaces that must stay separated over video.
+  // Edges are transparent under the new look (VyseTV `stroke` trick): surfaces
+  // separate by fill, not by outline. Kept so existing call sites compile.
   static Color get edge => _tokens.borderStrong;
-
-  /// The default hairline on panels and menus.
   static Color get edgeSoft => _tokens.borderDefault;
 
   // Accents. Sourced from the palette rather than a literal: these were pinned
@@ -66,31 +64,11 @@ class PlayerTheme {
   static Color get inkSubtle => _tokens.textMuted;
   static Color get inkDisabled => _tokens.textDisabled;
 
-  // Shadows. The alphas are the original ones — a shadow over video is a scrim,
-  // not a surface — but the hue is the palette background, so a warm palette no
-  // longer casts a cold black shadow.
-  static List<BoxShadow> get menuShadow => [
-    BoxShadow(
-      color: _tokens.bg.withValues(alpha: 0.80),
-      offset: const Offset(0, 24),
-      blurRadius: 60,
-      spreadRadius: -18,
-    ),
-    BoxShadow(
-      color: _tokens.bg.withValues(alpha: 0.25),
-      offset: const Offset(0, 10),
-      blurRadius: 30,
-      spreadRadius: -5,
-    ),
-  ];
+  // Shadows are gone under the new look; panels over video separate by their
+  // opaque surface fill. Members stay so existing call sites compile.
+  static List<BoxShadow> get menuShadow => const [];
 
-  static List<BoxShadow> get buttonShadow => [
-    BoxShadow(
-      color: _tokens.bg.withValues(alpha: 0.30),
-      offset: const Offset(0, 4),
-      blurRadius: 16,
-    ),
-  ];
+  static List<BoxShadow> get buttonShadow => const [];
 }
 
 /// Floating Frosted Glass Card for menus, dialogs, and popovers.
@@ -109,7 +87,7 @@ class PlayerGlassCard extends StatelessWidget {
     required this.child,
     this.width,
     this.height,
-    this.borderRadius = ZplayRadius.lg,
+    this.borderRadius = ZplayLookRadius.panel,
     this.padding = EdgeInsets.zero,
     this.border,
     this.shadows,
@@ -134,7 +112,7 @@ class PlayerGlassCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: backgroundColor ?? PlayerTheme.elevated,
               borderRadius: BorderRadius.circular(borderRadius),
-              border: border ?? Border.all(color: PlayerTheme.edge, width: 1),
+              border: border,
             ),
             child: child,
           ),
@@ -233,11 +211,9 @@ class PlayerIconButton extends StatelessWidget {
                   // deliberately stronger than the focus/hover one, because on a TV
                   // this highlight is the only signal of which control is live.
                   final bg = active
-                      ? (activeColor ??
-                            tokens.textPrimary.withValues(alpha: 0.22))
+                      ? (activeColor ?? tokens.fillStrong)
                       : (highlighted
-                            ? (backgroundColor ??
-                                  tokens.textPrimary.withValues(alpha: 0.12))
+                            ? (backgroundColor ?? tokens.fillHover)
                             : (backgroundColor ?? Colors.transparent));
 
                   final iconContent = Stack(
@@ -264,14 +240,6 @@ class PlayerIconButton extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: badgeColor ?? PlayerTheme.accent,
                               shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: (badgeColor ?? PlayerTheme.accent)
-                                      .withValues(alpha: 0.8),
-                                  blurRadius: 4,
-                                  spreadRadius: 1,
-                                ),
-                              ],
                             ),
                           ),
                         ),
@@ -284,10 +252,8 @@ class PlayerIconButton extends StatelessWidget {
                       cornerRadius: borderRadius.clamp(0, size / 2),
                       customColor: active
                           ? (activeColor?.withValues(alpha: 0.35) ??
-                                PlayerTheme.accent.withValues(alpha: 0.35))
-                          : (highlighted
-                                ? tokens.textPrimary.withValues(alpha: 0.22)
-                                : tokens.textPrimary.withValues(alpha: 0.094)),
+                                tokens.fillStrong)
+                          : (highlighted ? tokens.fillHover : tokens.fill),
                     );
 
                     buttonBody = RepaintBoundary(
@@ -336,8 +302,9 @@ class PlayerIconButton extends StatelessWidget {
                       waitDuration: const Duration(milliseconds: 400),
                       decoration: BoxDecoration(
                         color: PlayerTheme.elevated,
-                        borderRadius: BorderRadius.circular(ZplayRadius.sm),
-                        border: Border.all(color: PlayerTheme.edgeSoft),
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.chip,
+                        ),
                       ),
                       textStyle: ZplayType.bodySmall.toStyle(
                         color: tokens.textPrimary,
@@ -376,6 +343,7 @@ class PlayerToggleChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     return FocusableCard(
       onTap: onClick,
       enabled: !disabled,
@@ -386,12 +354,8 @@ class PlayerToggleChip extends StatelessWidget {
           height: 28,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: active ? PlayerTheme.raised : Colors.transparent,
-            borderRadius: ZplayRadius.fullAll,
-            border: Border.all(
-              color: active ? PlayerTheme.edge : Colors.transparent,
-              width: 1,
-            ),
+            color: active ? tokens.fillStrong : tokens.fill,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

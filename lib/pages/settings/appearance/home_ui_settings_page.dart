@@ -73,15 +73,16 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
                     ),
                   );
                 },
-                borderRadius: ZplayRadius.mdAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    borderRadius: ZplayRadius.mdAll,
+                    color: tokens.fill,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     border: Border.all(
                       color: hasWallpaper
-                          ? palette.primaryColor.withValues(alpha: 0.40)
-                          : tokens.borderDefault,
+                          ? palette.primaryColor
+                          : Colors.transparent,
                     ),
                   ),
                   child: Row(
@@ -91,7 +92,7 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
                         height: 44,
                         decoration: BoxDecoration(
                           color: palette.primaryColor.withValues(alpha: ZplayOpacity.overlayHover),
-                          borderRadius: ZplayRadius.smAll,
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                         ),
                         child: Icon(
                           Icons.wallpaper_rounded,
@@ -192,11 +193,12 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
         return Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            borderRadius: ZplayRadius.mdAll,
+            color: tokens.fill,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.card),
             border: Border.all(
               color: enabled
-                  ? palette.primaryColor.withValues(alpha: 0.35)
-                  : tokens.borderDefault,
+                  ? palette.primaryColor
+                  : Colors.transparent,
             ),
           ),
           child: Column(
@@ -204,7 +206,9 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
             children: [
               // Live Interactive Mini Preview
               ClipRRect(
-                borderRadius: ZplayRadius.smAll,
+                borderRadius: BorderRadius.circular(
+                  ZplayLookRadius.inside(ZplayLookRadius.card, 18),
+                ),
                 child: SizedBox(
                   height: 90,
                   width: double.infinity,
@@ -220,8 +224,7 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color: tokens.bg.withValues(alpha: 0.55),
-                            borderRadius: ZplayRadius.smAll,
-                            border: Border.all(color: tokens.borderStrong),
+                            borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -251,7 +254,7 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
                     height: 42,
                     decoration: BoxDecoration(
                       color: palette.primaryColor.withValues(alpha: ZplayOpacity.overlayHover),
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     ),
                     child: Icon(
                       Icons.blur_linear_rounded,
@@ -425,7 +428,7 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
                 height: 42,
                 decoration: BoxDecoration(
                   color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: ZplayOpacity.overlayHover),
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                 ),
                 child: Icon(
                   Icons.auto_awesome_rounded,
@@ -510,12 +513,12 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
                   decoration: BoxDecoration(
                     color: isAuthed
                         ? const Color(0xFFED1C24).withValues(alpha: 0.2)
-                        : Colors.white.withValues(alpha: ZplayOpacity.borderStrong),
-                    borderRadius: ZplayRadius.xsAll,
+                        : tokens.fill,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                     border: Border.all(
                       color: isAuthed
-                            ? const Color(0xFFED1C24).withValues(alpha: 0.4)
-                            : tokens.borderStrong,
+                            ? const Color(0xFFED1C24)
+                            : Colors.transparent,
                       width: 0.8,
                     ),
                   ),
@@ -548,12 +551,12 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
                   decoration: BoxDecoration(
                     color: isAuthed
                         ? const Color(0xFF00B2FF).withValues(alpha: 0.2)
-                        : Colors.white.withValues(alpha: ZplayOpacity.borderStrong),
-                    borderRadius: ZplayRadius.xsAll,
+                        : tokens.fill,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                     border: Border.all(
                       color: isAuthed
-                            ? const Color(0xFF00B2FF).withValues(alpha: 0.4)
-                            : tokens.borderStrong,
+                            ? const Color(0xFF00B2FF)
+                            : Colors.transparent,
                       width: 0.8,
                     ),
                   ),
@@ -591,12 +594,12 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
                   fillColor: tokens.surface,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   border: OutlineInputBorder(
-                    borderRadius: ZplayRadius.smAll,
-                    borderSide: BorderSide(color: tokens.borderDefault),
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+                    borderSide: BorderSide.none,
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: ZplayRadius.smAll,
-                    borderSide: BorderSide(color: tokens.borderDefault),
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+                    borderSide: BorderSide.none,
                   ),
                 ),
                 style: ZplayType.label.toStyle(color: tokens.textPrimary),
@@ -707,7 +710,7 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
                     height: 40,
                     decoration: BoxDecoration(
                       color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: ZplayOpacity.overlayHover),
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     ),
                     child: Icon(
                       Icons.movie_filter_rounded,
@@ -1037,7 +1040,7 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
                     height: 36,
                     decoration: BoxDecoration(
                       color: tokens.info.withValues(alpha: ZplayOpacity.overlayHover),
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     ),
                     child: Icon(
                       Icons.calendar_month_rounded,
@@ -1087,7 +1090,7 @@ class _HomeUiSettingsPageState extends State<HomeUiSettingsPage> {
                     height: 36,
                     decoration: BoxDecoration(
                       color: tokens.accent.withValues(alpha: ZplayOpacity.overlayHover),
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     ),
                     child: Icon(
                       Icons.auto_awesome_rounded,

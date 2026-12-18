@@ -112,7 +112,7 @@ class _UpNextCardState extends State<UpNextCard>
     final label = (ep.season != null && ep.episode != null)
         ? '${l.playerUpNextEpisode(ep.season!, ep.episode!)}  ${ep.title}'
         : ep.title;
-    const radius = 16.0;
+    const radius = ZplayLookRadius.card;
 
     final body = Padding(
       padding: const EdgeInsets.all(14),
@@ -124,7 +124,7 @@ class _UpNextCardState extends State<UpNextCard>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: ZplayRadius.smAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                 child: SizedBox(
                   width: 96,
                   height: 54,
@@ -207,7 +207,6 @@ class _UpNextCardState extends State<UpNextCard>
             decoration: BoxDecoration(
               color: PlayerTheme.elevated,
               borderRadius: BorderRadius.circular(radius),
-              border: Border.all(color: tokens.borderStrong),
             ),
             child: Stack(
               children: [
@@ -272,10 +271,11 @@ class _UpNextCardState extends State<UpNextCard>
     constraints: const BoxConstraints(minHeight: 44),
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: filled ? PlayerTheme.accent : PlayerTheme.raised,
-        borderRadius: ZplayRadius.fullAll,
+        color: filled ? PlayerTheme.accent : tokens.fillStrong,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
       ),
       child: FocusableInkWell(
+        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         onTap: onTap,
         autofocus: autofocus,
         focusNode: focusNode,

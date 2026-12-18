@@ -155,9 +155,11 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
               icon: Icon(Icons.check_circle_rounded, color: tokens.onAccent, size: 18),
               label: Text('Apply As Active Player', style: ZplayType.label.toStyle(color: tokens.onAccent)),
               style: TextButton.styleFrom(
-                backgroundColor: palette.primaryColor.withValues(alpha: 0.25),
+                backgroundColor: tokens.accentSubtle,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                ),
               ),
             ),
           const SizedBox(width: 10),
@@ -189,14 +191,14 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
                       Expanded(
                         child: InkWell(
                           onTap: () => setState(() => _mobileViewMode = 0),
-                          borderRadius: ZplayRadius.smAll,
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             decoration: BoxDecoration(
-                              color: _mobileViewMode == 0 ? palette.primaryColor.withValues(alpha: 0.2) : Colors.transparent,
-                              borderRadius: ZplayRadius.smAll,
+                              color: _mobileViewMode == 0 ? tokens.accentSubtle : tokens.fill,
+                              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                               border: Border.all(
-                                color: _mobileViewMode == 0 ? palette.primaryColor : tokens.borderSubtle,
+                                color: _mobileViewMode == 0 ? palette.primaryColor : Colors.transparent,
                               ),
                             ),
                             child: Row(
@@ -225,14 +227,14 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
                       Expanded(
                         child: InkWell(
                           onTap: () => setState(() => _mobileViewMode = 1),
-                          borderRadius: ZplayRadius.smAll,
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             decoration: BoxDecoration(
-                              color: _mobileViewMode == 1 ? palette.primaryColor.withValues(alpha: 0.2) : Colors.transparent,
-                              borderRadius: ZplayRadius.smAll,
+                              color: _mobileViewMode == 1 ? tokens.accentSubtle : tokens.fill,
+                              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                               border: Border.all(
-                                color: _mobileViewMode == 1 ? palette.primaryColor : tokens.borderSubtle,
+                                color: _mobileViewMode == 1 ? palette.primaryColor : Colors.transparent,
                               ),
                             ),
                             child: Row(
@@ -347,12 +349,8 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
               child: Container(
                 padding: EdgeInsets.all(isDesktop ? 22 : 14),
                 decoration: BoxDecoration(
-                  color: tokens.surface.withValues(alpha: 0.9),
-                  borderRadius: ZplayRadius.xlAll,
-                  border: Border.all(
-                    color: palette.primaryColor.withValues(alpha: 0.35),
-                    width: 1.2,
-                  ),
+                  color: tokens.surface,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -365,7 +363,7 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: palette.primaryColor.withValues(alpha: 0.2),
-                            borderRadius: ZplayRadius.xsAll,
+                            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -494,13 +492,12 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
                   final next = speeds[(speeds.indexOf(_previewSpeed) + 1) % speeds.length];
                   setState(() => _previewSpeed = next);
                 },
-                borderRadius: ZplayRadius.smAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: tokens.borderDefault,
-                    borderRadius: ZplayRadius.smAll,
-                    border: Border.all(color: tokens.borderDefault),
+                    color: tokens.fill,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                   ),
                   child: Text(
                     '${_previewSpeed}x Speed',
@@ -542,8 +539,11 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
             icon: Icon(Icons.format_list_bulleted_rounded, color: palette.primaryColor, size: 16),
             label: Text('Premade Chapters Panel', style: ZplayType.label.toStyle(color: tokens.textPrimary)),
             style: OutlinedButton.styleFrom(
-              side: BorderSide(color: palette.primaryColor.withValues(alpha: 0.4)),
-              shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+              side: BorderSide.none,
+              backgroundColor: tokens.fill,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             ),
           ),
@@ -569,7 +569,6 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: tokens.surface,
-            border: Border.all(color: tokens.borderStrong, width: 3),
           ),
           child: Center(
             child: Container(
@@ -591,13 +590,12 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
         width: 130,
         height: 130,
         decoration: BoxDecoration(
-          borderRadius: ZplayRadius.mdAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.card),
           gradient: LinearGradient(
             colors: [palette.primaryColor.withValues(alpha: 0.4), tokens.surface],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          border: Border.all(color: tokens.borderStrong),
         ),
         child: Icon(Icons.headphones_rounded, color: tokens.onAccent, size: 48),
       );
@@ -609,8 +607,7 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
       height: 130,
       decoration: BoxDecoration(
         color: tokens.surface,
-        borderRadius: ZplayRadius.mdAll,
-        border: Border.all(color: palette.primaryColor.withValues(alpha: 0.4), width: 1.2),
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
       ),
       child: Icon(Icons.menu_book_rounded, color: tokens.textEmphasis, size: 46),
     );
@@ -626,7 +623,7 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
     BorderRadius borderRadius;
 
     if (style == AudiobookPlayButtonStyle.liquidGlassNeo) {
-      borderRadius = ZplayRadius.mdAll;
+      borderRadius = BorderRadius.circular(ZplayLookRadius.control);
       final glassStyle = LiquidGlassStyle(
         shape: LiquidGlassShape.continuousRoundedRectangle(
           cornerRadius: 18,
@@ -675,7 +672,7 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
         ),
       );
     } else if (style == AudiobookPlayButtonStyle.roundedSquare) {
-      borderRadius = ZplayRadius.mdAll;
+      borderRadius = BorderRadius.circular(ZplayLookRadius.control);
       buttonCore = Container(
         width: 50,
         height: 50,
@@ -686,7 +683,7 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
         child: Icon(icon, color: tokens.onAccent, size: 28),
       );
     } else if (style == AudiobookPlayButtonStyle.accentPill) {
-      borderRadius = ZplayRadius.lgAll;
+      borderRadius = BorderRadius.circular(ZplayLookRadius.control);
       buttonCore = Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         decoration: BoxDecoration(
@@ -706,7 +703,7 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
         ),
       );
     } else {
-      borderRadius = ZplayRadius.xlAll;
+      borderRadius = BorderRadius.circular(ZplayLookRadius.control);
       buttonCore = Container(
         width: 52,
         height: 52,
@@ -732,7 +729,7 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
     return InteractivePhysicsButton.audiobook(
       effect: AudiobookSettings.customHoverEffect.value,
       glowColor: palette.primaryColor,
-      borderRadius: BorderRadius.circular(size),
+      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(8.0),
@@ -755,12 +752,11 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
               height: 280,
               decoration: BoxDecoration(
                 color: tokens.surfaceOverlay,
-                borderRadius: ZplayRadius.sheetTop,
-                border: Border.all(color: tokens.borderStrong),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(ZplayLookRadius.sheet)),
               ),
               child: Column(
                 children: [
-                  Container(width: 36, height: 4, margin: const EdgeInsets.only(top: 8, bottom: 6), decoration: BoxDecoration(color: tokens.textDisabled, borderRadius: ZplayRadius.xsAll)),
+                  Container(width: 36, height: 4, margin: const EdgeInsets.only(top: 8, bottom: 6), decoration: BoxDecoration(color: tokens.textDisabled, borderRadius: BorderRadius.circular(ZplayLookRadius.tag))),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Row(
@@ -801,9 +797,9 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: isCurrent ? palette.primaryColor.withValues(alpha: 0.22) : tokens.surface,
-        borderRadius: ZplayRadius.smAll,
-        border: Border.all(color: isCurrent ? palette.primaryColor : tokens.borderSubtle),
+        color: isCurrent ? tokens.accentSubtle : tokens.surface,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+        border: Border.all(color: isCurrent ? palette.primaryColor : Colors.transparent),
       ),
       child: Row(
         children: [
@@ -877,7 +873,7 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
         labelStyle: ZplayType.label.toStyle(
           color: isSelected ? tokens.onAccent : tokens.textEmphasis,
         ),
-        side: BorderSide(color: isSelected ? palette.primaryColor : tokens.borderDefault),
+        side: BorderSide(color: isSelected ? palette.primaryColor : Colors.transparent),
         onSelected: (val) {
           if (val) setState(() => _selectedStudioTab = index);
         },
@@ -1019,15 +1015,15 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
               final isSelected = s == currentStyle;
               return InkWell(
                 onTap: () => AudiobookSettings.setCustomSeekbarStyle(s),
-                borderRadius: ZplayRadius.mdAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                 child: Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: isSelected ? palette.primaryColor.withValues(alpha: 0.16) : tokens.surface,
-                    borderRadius: ZplayRadius.mdAll,
+                    color: isSelected ? tokens.accentSubtle : tokens.surface,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     border: Border.all(
-                      color: isSelected ? palette.primaryColor : tokens.borderDefault,
+                      color: isSelected ? palette.primaryColor : Colors.transparent,
                       width: isSelected ? 1.5 : 1.0,
                     ),
                   ),
@@ -1038,7 +1034,7 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
                         height: 40,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: isSelected ? palette.primaryColor : tokens.borderSubtle,
+                          color: isSelected ? palette.primaryColor : tokens.fillStrong,
                         ),
                         child: Icon(
                           s == AudiobookSeekbarStyle.audioWaveformCanvas
@@ -1106,15 +1102,15 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
                 final isSelected = b == currentBtnStyle;
                 return InkWell(
                   onTap: () => AudiobookSettings.setCustomPlayButtonStyle(b),
-                  borderRadius: ZplayRadius.mdAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isSelected ? palette.primaryColor.withValues(alpha: 0.16) : tokens.surface,
-                      borderRadius: ZplayRadius.mdAll,
+                      color: isSelected ? tokens.accentSubtle : tokens.surface,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                       border: Border.all(
-                        color: isSelected ? palette.primaryColor : tokens.borderDefault,
+                        color: isSelected ? palette.primaryColor : Colors.transparent,
                       ),
                     ),
                     child: Row(
@@ -1161,15 +1157,15 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
                 final isSelected = h == currentHover;
                 return InkWell(
                   onTap: () => AudiobookSettings.setCustomHoverEffect(h),
-                  borderRadius: ZplayRadius.mdAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isSelected ? palette.primaryColor.withValues(alpha: 0.16) : tokens.surface,
-                      borderRadius: ZplayRadius.mdAll,
+                      color: isSelected ? tokens.accentSubtle : tokens.surface,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                       border: Border.all(
-                        color: isSelected ? palette.primaryColor : tokens.borderDefault,
+                        color: isSelected ? palette.primaryColor : Colors.transparent,
                       ),
                     ),
                     child: Row(
@@ -1226,7 +1222,7 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
                     child: InteractivePhysicsButton.audiobook(
                       effect: currentHover,
                       glowColor: palette.primaryColor,
-                      borderRadius: ZplayRadius.lgAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                       onTap: () {},
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 16),
@@ -1236,7 +1232,7 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
-                          borderRadius: ZplayRadius.lgAll,
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -1286,15 +1282,15 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
               final isSelected = a == currentArtStyle;
               return InkWell(
                 onTap: () => AudiobookSettings.setCustomArtworkStyle(a),
-                borderRadius: ZplayRadius.mdAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                 child: Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: isSelected ? palette.primaryColor.withValues(alpha: 0.16) : tokens.surface,
-                    borderRadius: ZplayRadius.mdAll,
+                    color: isSelected ? tokens.accentSubtle : tokens.surface,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     border: Border.all(
-                      color: isSelected ? palette.primaryColor : tokens.borderDefault,
+                      color: isSelected ? palette.primaryColor : Colors.transparent,
                     ),
                   ),
                   child: Row(
@@ -1304,7 +1300,7 @@ class _AudiobookPlayerStudioPageState extends State<AudiobookPlayerStudioPage> w
                         height: 38,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: isSelected ? palette.primaryColor : tokens.borderSubtle,
+                          color: isSelected ? palette.primaryColor : tokens.fillStrong,
                         ),
                         child: Icon(
                           a == AudiobookArtworkStyle.square3D

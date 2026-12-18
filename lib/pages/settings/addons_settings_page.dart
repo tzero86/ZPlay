@@ -221,9 +221,10 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
         final tokens = context.tokens;
         return AlertDialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: RoundedRectangleBorder(
-            borderRadius: ZplayRadius.lgAll,
-            side: tokens.hairlineStrong,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
           ),
           title: Text(
             'Share your Debrid key?',
@@ -249,7 +250,9 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                 backgroundColor: tokens.accent,
                 foregroundColor: tokens.onAccent,
                 shape: const RoundedRectangleBorder(
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(ZplayLookRadius.control),
+                  ),
                 ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -273,9 +276,10 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
         final tokens = context.tokens;
         return AlertDialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: RoundedRectangleBorder(
-            borderRadius: ZplayRadius.lgAll,
-            side: tokens.hairlineStrong,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
           ),
           title: Text(
             'Add Stremio Addon',
@@ -300,17 +304,23 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                     color: tokens.textDisabled,
                   ),
                   filled: true,
-                  fillColor: tokens.surface,
-                  border: OutlineInputBorder(
-                    borderRadius: ZplayRadius.smAll,
-                    borderSide: BorderSide(color: tokens.borderDefault),
+                  fillColor: tokens.fill,
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(ZplayLookRadius.control),
+                    ),
+                    borderSide: BorderSide.none,
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: ZplayRadius.smAll,
-                    borderSide: BorderSide(color: tokens.borderDefault),
+                  enabledBorder: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(ZplayLookRadius.control),
+                    ),
+                    borderSide: BorderSide.none,
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(ZplayLookRadius.control),
+                    ),
                     borderSide: BorderSide(color: tokens.accent),
                   ),
                   contentPadding: const EdgeInsets.symmetric(
@@ -336,7 +346,9 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                 backgroundColor: tokens.accent,
                 foregroundColor: tokens.onAccent,
                 shape: const RoundedRectangleBorder(
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(ZplayLookRadius.control),
+                  ),
                 ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -364,9 +376,10 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
         final tokens = context.tokens;
         return AlertDialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: RoundedRectangleBorder(
-            borderRadius: ZplayRadius.lgAll,
-            side: tokens.hairlineStrong,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
           ),
           title: Text('Remove ${addon.manifest.name}?'),
           content: Text(
@@ -390,7 +403,9 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: tokens.danger,
                 shape: const RoundedRectangleBorder(
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(ZplayLookRadius.control),
+                  ),
                 ),
               ),
               child: Text(
@@ -426,9 +441,10 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
           final tokens = context.tokens;
           return AlertDialog(
             backgroundColor: tokens.surfaceOverlay,
-            shape: RoundedRectangleBorder(
-              borderRadius: ZplayRadius.lgAll,
-              side: tokens.hairlineStrong,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(
+                Radius.circular(ZplayLookRadius.panel),
+              ),
             ),
             title: const Text('Install Repository Plugins?'),
             content: Text(
@@ -449,7 +465,9 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                   backgroundColor: tokens.accent,
                   foregroundColor: tokens.onAccent,
                   shape: const RoundedRectangleBorder(
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(ZplayLookRadius.control),
+                    ),
                   ),
                 ),
                 child: Text(
@@ -487,9 +505,10 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
         final tokens = context.tokens;
         return AlertDialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: RoundedRectangleBorder(
-            borderRadius: ZplayRadius.lgAll,
-            side: tokens.hairlineStrong,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
           ),
           title: Text(
             'Installing Plugins',
@@ -551,9 +570,10 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
         final tokens = context.tokens;
         return AlertDialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: RoundedRectangleBorder(
-            borderRadius: ZplayRadius.lgAll,
-            side: tokens.hairlineStrong,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
           ),
           title: Text(
             'Add CloudStream Repository',
@@ -578,17 +598,23 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                     color: tokens.textDisabled,
                   ),
                   filled: true,
-                  fillColor: tokens.surface,
-                  border: OutlineInputBorder(
-                    borderRadius: ZplayRadius.smAll,
-                    borderSide: BorderSide(color: tokens.borderDefault),
+                  fillColor: tokens.fill,
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(ZplayLookRadius.control),
+                    ),
+                    borderSide: BorderSide.none,
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: ZplayRadius.smAll,
-                    borderSide: BorderSide(color: tokens.borderDefault),
+                  enabledBorder: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(ZplayLookRadius.control),
+                    ),
+                    borderSide: BorderSide.none,
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(ZplayLookRadius.control),
+                    ),
                     borderSide: BorderSide(color: tokens.accent),
                   ),
                   contentPadding: const EdgeInsets.symmetric(
@@ -625,7 +651,9 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                 backgroundColor: tokens.accent,
                 foregroundColor: tokens.onAccent,
                 shape: const RoundedRectangleBorder(
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(ZplayLookRadius.control),
+                  ),
                 ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -647,9 +675,10 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
         final tokens = context.tokens;
         return AlertDialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: RoundedRectangleBorder(
-            borderRadius: ZplayRadius.lgAll,
-            side: tokens.hairlineStrong,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
           ),
           title: Text('Remove ${ext.name}?'),
           content: Text(
@@ -673,7 +702,9 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: tokens.danger,
                 shape: const RoundedRectangleBorder(
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(ZplayLookRadius.control),
+                  ),
                 ),
               ),
               child: Text(
@@ -702,9 +733,10 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
         final tokens = context.tokens;
         return AlertDialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: RoundedRectangleBorder(
-            borderRadius: ZplayRadius.lgAll,
-            side: tokens.hairlineStrong,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
           ),
           title: Row(
             children: [
@@ -759,7 +791,9 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                 backgroundColor: tokens.danger,
                 foregroundColor: tokens.textPrimary,
                 shape: const RoundedRectangleBorder(
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(ZplayLookRadius.control),
+                  ),
                 ),
               ),
               child: Text('Remove ($count)', style: ZplayType.label.toStyle()),
@@ -777,9 +811,10 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
         final tokens = context.tokens;
         return AlertDialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: RoundedRectangleBorder(
-            borderRadius: ZplayRadius.lgAll,
-            side: tokens.hairlineStrong,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
           ),
           title: Text('Remove ${repo.name}?'),
           content: Text(
@@ -803,7 +838,9 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: tokens.danger,
                 shape: const RoundedRectangleBorder(
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(ZplayLookRadius.control),
+                  ),
                 ),
               ),
               child: Text(
@@ -911,7 +948,7 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
               ),
               decoration: BoxDecoration(
                 color: tokens.accentSubtle,
-                borderRadius: ZplayRadius.xsAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 '${addons.length} Total',
@@ -1087,12 +1124,8 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
           padding: const EdgeInsets.all(ZplaySpacing.s16),
           margin: const EdgeInsets.only(bottom: ZplaySpacing.s20),
           decoration: BoxDecoration(
-            borderRadius: ZplayRadius.mdAll,
-            border: Border.all(
-              color: (isReady ? tokens.success : tokens.warning).withValues(
-                alpha: ZplayOpacity.textMuted,
-              ),
-            ),
+            color: tokens.surface,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.card),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1107,7 +1140,9 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                         decoration: BoxDecoration(
                           color: (isReady ? tokens.success : tokens.warning)
                               .withValues(alpha: ZplayOpacity.overlayHover),
-                          borderRadius: ZplayRadius.smAll,
+                          borderRadius: BorderRadius.circular(
+                            ZplayLookRadius.chip,
+                          ),
                         ),
                         child: Icon(
                           isReady
@@ -1171,12 +1206,12 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
               if (isDownloading) ...[
                 const SizedBox(height: ZplaySpacing.s12),
                 ClipRRect(
-                  borderRadius: ZplayRadius.xsAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                   child: LinearProgressIndicator(
                     value: _csDownloader.progress.value > 0
                         ? _csDownloader.progress.value
                         : null,
-                    backgroundColor: tokens.borderDefault,
+                    backgroundColor: tokens.fill,
                     color: tokens.accent,
                     minHeight: 6,
                   ),
@@ -1204,10 +1239,7 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: ZplayRadius.mdAll,
-              border: Border.all(
-                color: tokens.accent.withValues(alpha: ZplayOpacity.textMuted),
-              ),
+              borderRadius: BorderRadius.circular(ZplayLookRadius.card),
             ),
             child: Row(
               children: [
@@ -1219,7 +1251,9 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: ZplayRadius.mdAll,
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.control,
+                    ),
                   ),
                   child: Icon(
                     Icons.hub_rounded,
@@ -1252,11 +1286,8 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                               color: tokens.success.withValues(
                                 alpha: ZplayOpacity.overlayHover,
                               ),
-                              borderRadius: ZplayRadius.xsAll,
-                              border: Border.all(
-                                color: tokens.success.withValues(
-                                  alpha: ZplayOpacity.textMuted,
-                                ),
+                              borderRadius: BorderRadius.circular(
+                                ZplayLookRadius.tag,
                               ),
                             ),
                             child: Text(
@@ -1308,7 +1339,9 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                   horizontal: 12,
                 ),
                 decoration: BoxDecoration(
-                  borderRadius: ZplayRadius.mdAll,
+                  borderRadius: BorderRadius.circular(
+                    ZplayLookRadius.control,
+                  ),
                   gradient: LinearGradient(
                     colors: [tokens.accent, tokens.accentHover],
                   ),
@@ -1343,15 +1376,10 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                   horizontal: 12,
                 ),
                 decoration: BoxDecoration(
-                  borderRadius: ZplayRadius.mdAll,
-                  border: Border.all(
-                    color: tokens.accent.withValues(
-                      alpha: ZplayOpacity.textDisabled,
-                    ),
+                  borderRadius: BorderRadius.circular(
+                    ZplayLookRadius.control,
                   ),
-                  color: tokens.accent.withValues(
-                    alpha: ZplayOpacity.borderSubtle,
-                  ),
+                  color: tokens.fill,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1444,16 +1472,16 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                 ),
                 style: TextButton.styleFrom(
                   backgroundColor: anySelected
-                      ? tokens.accent.withValues(
-                          alpha: ZplayOpacity.borderStrong,
-                        )
-                      : tokens.borderSubtle,
+                      ? tokens.accentSubtle
+                      : tokens.fill,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 5,
                   ),
                   shape: const RoundedRectangleBorder(
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(ZplayLookRadius.control),
+                    ),
                   ),
                   visualDensity: VisualDensity.compact,
                 ),
@@ -1476,7 +1504,9 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                     vertical: 5,
                   ),
                   shape: const RoundedRectangleBorder(
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(ZplayLookRadius.control),
+                    ),
                   ),
                   visualDensity: VisualDensity.compact,
                   elevation: 0,
@@ -1491,7 +1521,7 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
               ),
               decoration: BoxDecoration(
                 color: tokens.accentSubtle,
-                borderRadius: ZplayRadius.xsAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 '${installed.length} Total',
@@ -1631,8 +1661,8 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
                 vertical: ZplaySpacing.s2,
               ),
               decoration: BoxDecoration(
-                color: tokens.borderSubtle,
-                borderRadius: ZplayRadius.xsAll,
+                color: tokens.fill,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 '${repos.length} Repos',
@@ -1768,7 +1798,10 @@ class _AddonsSettingsPageState extends State<AddonsSettingsPage> {
         backgroundColor: tokens.accent,
         foregroundColor: tokens.onAccent,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+        shape: const RoundedRectangleBorder(
+          borderRadius:
+              BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+        ),
       ),
     );
   }
@@ -1849,8 +1882,8 @@ class _AddonCard extends StatelessWidget {
               padding: const EdgeInsets.all(5),
               margin: const EdgeInsets.only(right: 6),
               decoration: BoxDecoration(
-                color: tokens.borderSubtle,
-                borderRadius: ZplayRadius.smAll,
+                color: tokens.fill,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
               ),
               child: Icon(
                 Icons.drag_indicator_rounded,
@@ -1866,10 +1899,7 @@ class _AddonCard extends StatelessWidget {
           margin: const EdgeInsets.only(right: ZplaySpacing.s8),
           decoration: BoxDecoration(
             color: providerColor.withValues(alpha: ZplayOpacity.overlayHover),
-            borderRadius: ZplayRadius.xsAll,
-            border: Border.all(
-              color: providerColor.withValues(alpha: ZplayOpacity.textDisabled),
-            ),
+            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
           ),
           child: Text(
             '#${index + 1}',
@@ -1882,14 +1912,19 @@ class _AddonCard extends StatelessWidget {
           height: 36,
           padding: const EdgeInsets.all(3.5),
           decoration: BoxDecoration(
-            borderRadius: ZplayRadius.smAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
             color: providerColor.withValues(alpha: ZplayOpacity.overlayHover),
           ),
           child: isBuiltIn
               ? const ZplayLogo(size: 26)
               : (m.logo != null && m.logo!.isNotEmpty
                     ? ClipRRect(
-                        borderRadius: ZplayRadius.xsAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.inside(
+                            ZplayLookRadius.chip,
+                            3.5,
+                          ),
+                        ),
                         child: CachedNetworkImage(
                           imageUrl: m.logo!,
                           cacheManager: AppImageCache.manager,
@@ -1950,7 +1985,7 @@ class _AddonCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
           decoration: BoxDecoration(
             color: providerColor.withValues(alpha: ZplayOpacity.overlayHover),
-            borderRadius: ZplayRadius.xsAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
           ),
           child: Text(
             isP2p ? 'BUILT-IN TORRENT' : 'BUILT-IN HTTP',
@@ -2203,8 +2238,10 @@ class _AddonCard extends StatelessWidget {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: tokens.borderSubtle,
-                                borderRadius: ZplayRadius.xsAll,
+                                color: tokens.fill,
+                                borderRadius: BorderRadius.circular(
+                                  ZplayLookRadius.tag,
+                                ),
                               ),
                               child: Text(
                                 type,
@@ -2305,13 +2342,13 @@ class _FeatureToggleChip extends StatelessWidget {
                       ? accent.withValues(alpha: ZplayOpacity.textDisabled)
                       : accent.withValues(alpha: ZplayOpacity.overlayHover))
                 : (state.highlighted
-                      ? tokens.borderDefault
-                      : tokens.borderSubtle),
-            borderRadius: ZplayRadius.smAll,
+                      ? tokens.fillHover
+                      : tokens.fill),
+            borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
             border: Border.all(
               color: isEnabled
                   ? accent.withValues(alpha: ZplayOpacity.textSecondary)
-                  : tokens.borderDefault,
+                  : Colors.transparent,
               width: 1,
             ),
           ),
@@ -2368,11 +2405,8 @@ class _AddAddonButton extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: ZplaySpacing.s20),
         decoration: BoxDecoration(
-          borderRadius: ZplayRadius.mdAll,
-          border: Border.all(
-            color: tokens.accent.withValues(alpha: ZplayOpacity.textDisabled),
-          ),
-          color: tokens.accent.withValues(alpha: ZplayOpacity.borderFaint),
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+          color: tokens.fill,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -2435,18 +2469,13 @@ class _DebridAddonCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: !isServiceReady
-              ? tokens.borderSubtle
+              ? tokens.fill
               : (state.highlighted
                     ? tokens.accent.withValues(alpha: ZplayOpacity.overlayHover)
                     : tokens.accent.withValues(
                         alpha: ZplayOpacity.borderFaint,
                       )),
-          borderRadius: ZplayRadius.smAll,
-          border: Border.all(
-            color: isServiceReady
-                ? tokens.accent.withValues(alpha: ZplayOpacity.textDisabled)
-                : tokens.borderDefault,
-          ),
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -2487,11 +2516,8 @@ class _DebridAddonCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: state.highlighted
               ? tokens.danger.withValues(alpha: ZplayOpacity.overlayHover)
-              : tokens.surface,
-          borderRadius: ZplayRadius.smAll,
-          border: Border.all(
-            color: tokens.danger.withValues(alpha: ZplayOpacity.textDisabled),
-          ),
+              : tokens.fill,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         ),
         child: Text(
           'Disconnect',
@@ -2512,7 +2538,7 @@ class _DebridAddonCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                   color: tokens.accent.withValues(
                     alpha: ZplayOpacity.overlayHover,
                   ),
@@ -2545,7 +2571,9 @@ class _DebridAddonCard extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: tokens.accentSubtle,
-                              borderRadius: ZplayRadius.xsAll,
+                              borderRadius: BorderRadius.circular(
+                                ZplayLookRadius.tag,
+                              ),
                             ),
                             child: Text(
                               'Connected',
@@ -2630,7 +2658,7 @@ class _TabButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: ZplaySpacing.s12),
         decoration: BoxDecoration(
           color: isSelected ? tokens.accentSubtle : Colors.transparent,
-          borderRadius: ZplayRadius.smAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           border: Border.all(
             color: isSelected
                 ? tokens.accent.withValues(alpha: ZplayOpacity.textMuted)
@@ -2659,8 +2687,8 @@ class _TabButton extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
               decoration: BoxDecoration(
-                color: isSelected ? tokens.accent : tokens.borderDefault,
-                borderRadius: ZplayRadius.smAll,
+                color: isSelected ? tokens.accent : tokens.fillStrong,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 '$count',
@@ -2714,10 +2742,10 @@ class _CloudStreamCard extends StatelessWidget {
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: isSelected ? tokens.accent : tokens.borderSubtle,
-                  borderRadius: ZplayRadius.xsAll,
+                  color: isSelected ? tokens.accent : tokens.fill,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                   border: Border.all(
-                    color: isSelected ? tokens.accent : tokens.textDisabled,
+                    color: isSelected ? tokens.accent : Colors.transparent,
                     width: 1.5,
                   ),
                 ),
@@ -2734,7 +2762,7 @@ class _CloudStreamCard extends StatelessWidget {
 
           // Icon
           ClipRRect(
-            borderRadius: ZplayRadius.smAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
             child: Container(
               width: 42,
               height: 42,
@@ -2783,8 +2811,10 @@ class _CloudStreamCard extends StatelessWidget {
                             vertical: 1,
                           ),
                           decoration: BoxDecoration(
-                            color: tokens.borderDefault,
-                            borderRadius: ZplayRadius.xsAll,
+                            color: tokens.fill,
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.tag,
+                            ),
                           ),
                           child: Text(
                             source.lang!.toUpperCase(),

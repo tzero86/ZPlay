@@ -305,7 +305,7 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
     final tabLabel = _seasonLabels[season] ?? 'Season $season';
     return FocusableInkWell(
       onTap: () => _selectSeason(season),
-      borderRadius: ZplayRadius.smAll,
+      borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(
@@ -313,31 +313,14 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
           vertical: 6,
         ),
         decoration: BoxDecoration(
-          color: isActive
-              ? PlayerTheme.accent.withValues(alpha: 0.28)
-              : tokens.textPrimary.withValues(
-                  alpha: ZplayOpacity.borderSubtle,
-                ),
-          borderRadius: ZplayRadius.smAll,
+          color: isActive ? tokens.accentSubtle : tokens.fill,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
           border: Border.all(
             color: isActive
-                ? PlayerTheme.accent.withValues(alpha: 0.80)
-                : tokens.textPrimary.withValues(
-                    alpha: ZplayOpacity.borderMedium,
-                  ),
+                ? PlayerTheme.accent
+                : Colors.transparent,
             width: 1.2,
           ),
-          boxShadow: isActive
-              ? [
-                  BoxShadow(
-                    color: PlayerTheme.accent.withValues(
-                      alpha: 0.35,
-                    ),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
         ),
         alignment: Alignment.center,
         child: Text(
@@ -386,39 +369,17 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
             curve: ZplayMotion.standard,
             decoration: BoxDecoration(
               color: isSelected
-                  ? tokens.surface
-                  : (isHovered
-                        ? tokens.textPrimary.withValues(
-                            alpha: ZplayOpacity.overlayHover,
-                          )
-                        : tokens.bg.withValues(alpha: 0.12)),
-              borderRadius: ZplayRadius.mdAll,
+                  ? tokens.fillStrong
+                  : (isHovered ? tokens.fillHover : tokens.fill),
+              borderRadius: BorderRadius.circular(ZplayLookRadius.card),
               border: Border.all(
                 color: isSelected
                     ? PlayerTheme.accent
                     : (isCurrentPlaying
                           ? tokens.success.withValues(alpha: 0.70)
-                          : (isHovered
-                                ? tokens.textPrimary.withValues(alpha: 0.28)
-                                : tokens.textPrimary.withValues(
-                                    alpha: ZplayOpacity.borderMedium,
-                                  ))),
+                          : Colors.transparent),
                 width: isSelected ? 1.8 : 1.0,
               ),
-              boxShadow: [
-                if (isSelected)
-                  BoxShadow(
-                    color: PlayerTheme.accent.withValues(alpha: 0.30),
-                    blurRadius: 18,
-                    offset: const Offset(0, 4),
-                  )
-                else if (isHovered)
-                  BoxShadow(
-                    color: tokens.bg.withValues(alpha: 0.50),
-                    blurRadius: 12,
-                    offset: const Offset(0, 3),
-                  ),
-              ],
             ),
             padding: EdgeInsets.all(isCompact ? 10 : ZplaySpacing.s12),
             child: Column(
@@ -430,7 +391,8 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                   children: [
                     // Thumbnail Container
                     ClipRRect(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius:
+                          BorderRadius.circular(ZplayLookRadius.tag),
                       child: Container(
                         width: isSelected ? 116 : (isCompact ? 92 : 104),
                         height: isSelected ? 68 : (isCompact ? 56 : 62),
@@ -475,7 +437,8 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: tokens.bg.withValues(alpha: 0.75),
-                                  borderRadius: ZplayRadius.xsAll,
+                                  borderRadius:
+                                      BorderRadius.circular(ZplayLookRadius.tag),
                                 ),
                                 child: Text(
                                   'EP $epNum',
@@ -535,7 +498,10 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                                     color: tokens.success.withValues(
                                       alpha: 0.20,
                                     ),
-                                    borderRadius: ZplayRadius.xsAll,
+                                    borderRadius:
+                                        BorderRadius.circular(
+                                      ZplayLookRadius.tag,
+                                    ),
                                     border: Border.all(
                                       color: tokens.success.withValues(
                                         alpha: 0.60,
@@ -642,21 +608,16 @@ class _PlayerEpisodesPanelState extends State<PlayerEpisodesPanel> {
                   // "SELECT SOURCE / PLAY" Action Button
                   FocusableInkWell(
                     onTap: () => widget.onEpisodeSelected(video),
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     child: Container(
                       constraints: const BoxConstraints(minHeight: 38),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [PlayerTheme.accent, tokens.accentHover],
                         ),
-                        borderRadius: ZplayRadius.smAll,
-                        boxShadow: [
-                          BoxShadow(
-                            color: PlayerTheme.accent.withValues(alpha: 0.45),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.control,
+                        ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,

@@ -59,19 +59,16 @@ class PlayerMenuOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     return FocusableInkWell(
-      borderRadius: ZplayRadius.smAll,
+      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
       onTap: onTap,
       child: Container(
         height: 38,
         padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s12),
         decoration: BoxDecoration(
-          color: selected ? PlayerTheme.raised : Colors.transparent,
-          borderRadius: ZplayRadius.smAll,
-          border: Border.all(
-            color: selected ? PlayerTheme.edge : Colors.transparent,
-            width: 1,
-          ),
+          color: selected ? tokens.fillStrong : Colors.transparent,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

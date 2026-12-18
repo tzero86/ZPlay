@@ -196,7 +196,9 @@ class _TraktSettingsPageState extends State<TraktSettingsPage> {
                       height: 44,
                       decoration: BoxDecoration(
                         color: _traktBrand.withValues(alpha: ZplayOpacity.borderStrong),
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.control,
+                        ),
                       ),
                       child: const Icon(Icons.movie_filter_rounded, color: _traktBrand, size: 24),
                     ),
@@ -217,8 +219,12 @@ class _TraktSettingsPageState extends State<TraktSettingsPage> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s8, vertical: ZplaySpacing.s2),
                                 decoration: BoxDecoration(
-                                  color: (_isAuthed ? tokens.success : tokens.borderDefault).withValues(alpha: ZplayOpacity.overlayHover),
-                                  borderRadius: ZplayRadius.xsAll,
+                                  color: _isAuthed
+                                      ? tokens.success.withValues(alpha: ZplayOpacity.overlayHover)
+                                      : tokens.fill,
+                                  borderRadius: BorderRadius.circular(
+                                    ZplayLookRadius.tag,
+                                  ),
                                 ),
                                 child: Text(
                                   _isAuthed ? 'CONNECTED' : 'DISCONNECTED',
@@ -251,10 +257,12 @@ class _TraktSettingsPageState extends State<TraktSettingsPage> {
                     actionWidget = OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: tokens.danger,
-                        side: BorderSide(
-                          color: tokens.danger.withValues(alpha: ZplayOpacity.textMuted),
+                        backgroundColor: tokens.fill,
+                        side: BorderSide.none,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
                         ),
-                        shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       ),
                       onPressed: _logout,
@@ -265,7 +273,10 @@ class _TraktSettingsPageState extends State<TraktSettingsPage> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _traktBrand,
                         foregroundColor: tokens.textPrimary,
-                        shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                        ),
                         padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s16, vertical: 10),
                       ),
                       onPressed: _startPairing,
@@ -313,13 +324,16 @@ class _TraktSettingsPageState extends State<TraktSettingsPage> {
                                     const SnackBar(content: Text('Code copied to clipboard!')),
                                   );
                                 },
-                                borderRadius: ZplayRadius.smAll,
+                                borderRadius: BorderRadius.circular(
+                                  ZplayLookRadius.control,
+                                ),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s24, vertical: 14),
                                   decoration: BoxDecoration(
-                                    color: tokens.bg,
-                                    borderRadius: ZplayRadius.smAll,
-                                    border: Border.all(color: _traktBrand.withValues(alpha: ZplayOpacity.textSecondary)),
+                                    color: tokens.fill,
+                                    borderRadius: BorderRadius.circular(
+                                      ZplayLookRadius.control,
+                                    ),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -341,10 +355,13 @@ class _TraktSettingsPageState extends State<TraktSettingsPage> {
                               const SizedBox(height: 14),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: tokens.borderStrong,
+                                  backgroundColor: tokens.fillStrong,
                                   foregroundColor: tokens.textPrimary,
                                   elevation: 0,
-                                  shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                                  ),
                                   padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s16, vertical: ZplaySpacing.s8),
                                 ),
                                 onPressed: () => _openBrowser('https://trakt.tv/activate'),

@@ -109,15 +109,16 @@ class _MusicSettingsPageState extends State<MusicSettingsPage> {
                     AppThemeService.setPalette(theme);
                     setState(() {});
                   },
-                  borderRadius: ZplayRadius.mdAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      borderRadius: ZplayRadius.mdAll,
+                      color: isSelected ? tokens.accentSubtle : tokens.fill,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                       border: Border.all(
                         color: isSelected
                             ? currentPalette.primaryColor
-                            : tokens.borderDefault,
+                            : Colors.transparent,
                         width: isSelected ? 1.8 : 1.0,
                       ),
                     ),
@@ -320,10 +321,10 @@ class _MusicSettingsPageState extends State<MusicSettingsPage> {
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
               decoration: BoxDecoration(
-                color: isSelected ? tokens.accentSubtle : null,
-                borderRadius: ZplayRadius.mdAll,
+                color: isSelected ? tokens.accentSubtle : tokens.fill,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                 border: Border.all(
-                  color: isSelected ? palette.primaryColor : tokens.borderDefault,
+                  color: isSelected ? palette.primaryColor : Colors.transparent,
                   width: isSelected ? 1.8 : 1.0,
                 ),
               ),
@@ -334,7 +335,7 @@ class _MusicSettingsPageState extends State<MusicSettingsPage> {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: isSelected ? palette.primaryColor : tokens.borderSubtle,
+                    color: isSelected ? palette.primaryColor : tokens.fillStrong,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -374,7 +375,7 @@ class _MusicSettingsPageState extends State<MusicSettingsPage> {
     final tokens = context.tokens;
     return Container(
       decoration: BoxDecoration(
-        borderRadius: ZplayRadius.lgAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
         gradient: LinearGradient(
           colors: [
             palette.primaryColor.withValues(alpha: 0.3),
@@ -382,10 +383,6 @@ class _MusicSettingsPageState extends State<MusicSettingsPage> {
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-        ),
-        border: Border.all(
-          color: palette.primaryColor.withValues(alpha: 0.45),
-          width: 1.5,
         ),
       ),
       child: Padding(
@@ -420,7 +417,7 @@ class _MusicSettingsPageState extends State<MusicSettingsPage> {
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(
                           color: palette.primaryColor.withValues(alpha: 0.25),
-                          borderRadius: ZplayRadius.xsAll,
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                         ),
                         child: Text(
                           'FULL PLAYER ENGINE',
@@ -449,7 +446,9 @@ class _MusicSettingsPageState extends State<MusicSettingsPage> {
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: palette.primaryColor,
-                      shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                      ),
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
                     ),
                   ),
@@ -508,7 +507,9 @@ class _MusicSettingsPageState extends State<MusicSettingsPage> {
             label: Text('Launch Full Custom Player Studio', style: ZplayType.label.toStyle(color: tokens.textPrimary)),
             style: ElevatedButton.styleFrom(
               backgroundColor: palette.primaryColor,
-              shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+              ),
               padding: const EdgeInsets.symmetric(vertical: 13),
               minimumSize: const Size.fromHeight(46),
             ),

@@ -98,8 +98,7 @@ class _RatingBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: tokens.warning.withValues(alpha: ZplayOpacity.overlayHover),
-        borderRadius: ZplayRadius.smAll,
-        border: Border.all(color: tokens.warning.withValues(alpha: 0.28)),
+        borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -66,7 +66,7 @@ class TrailerMuteButton extends StatelessWidget {
               // The secondary fill the hero's own pills use: a wash over the
               // artwork, not a surface of its own.
               color: tokens.bg.withValues(alpha: ZplayOpacity.overlayControl),
-              borderRadius: ZplayRadius.cardAll,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             ),
             child: Center(
               child: Icon(

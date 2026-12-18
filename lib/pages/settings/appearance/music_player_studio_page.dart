@@ -138,9 +138,11 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
               icon: Icon(Icons.check_circle_rounded, color: tokens.textPrimary, size: 18),
               label: Text('Apply Active', style: ZplayType.label.toStyle(color: tokens.textPrimary)),
               style: TextButton.styleFrom(
-                backgroundColor: palette.primaryColor.withValues(alpha: 0.25),
+                backgroundColor: tokens.accentSubtle,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                ),
               ),
             ),
           const SizedBox(width: 10),
@@ -172,14 +174,14 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
                       Expanded(
                         child: InkWell(
                           onTap: () => setState(() => _mobileViewMode = 0),
-                          borderRadius: ZplayRadius.smAll,
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             decoration: BoxDecoration(
-                              color: _mobileViewMode == 0 ? palette.primaryColor.withValues(alpha: 0.2) : Colors.transparent,
-                              borderRadius: ZplayRadius.smAll,
+                              color: _mobileViewMode == 0 ? tokens.accentSubtle : tokens.fill,
+                              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                               border: Border.all(
-                                color: _mobileViewMode == 0 ? palette.primaryColor : tokens.borderSubtle,
+                                color: _mobileViewMode == 0 ? palette.primaryColor : Colors.transparent,
                               ),
                             ),
                             child: Row(
@@ -206,14 +208,14 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
                       Expanded(
                         child: InkWell(
                           onTap: () => setState(() => _mobileViewMode = 1),
-                          borderRadius: ZplayRadius.smAll,
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             decoration: BoxDecoration(
-                              color: _mobileViewMode == 1 ? palette.primaryColor.withValues(alpha: 0.2) : Colors.transparent,
-                              borderRadius: ZplayRadius.smAll,
+                              color: _mobileViewMode == 1 ? tokens.accentSubtle : tokens.fill,
+                              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                               border: Border.all(
-                                color: _mobileViewMode == 1 ? palette.primaryColor : tokens.borderSubtle,
+                                color: _mobileViewMode == 1 ? palette.primaryColor : Colors.transparent,
                               ),
                             ),
                             child: Row(
@@ -359,12 +361,8 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
     return Container(
       padding: EdgeInsets.all(isDesktop ? 22 : 14),
       decoration: BoxDecoration(
-        color: tokens.surface.withValues(alpha: 0.9),
-        borderRadius: ZplayRadius.xlAll,
-        border: Border.all(
-          color: palette.primaryColor.withValues(alpha: 0.35),
-          width: 1.2,
-        ),
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -377,7 +375,7 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: palette.primaryColor.withValues(alpha: 0.2),
-                  borderRadius: ZplayRadius.xsAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -468,8 +466,7 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
               color: tokens.info.withValues(alpha: 0.15),
-              borderRadius: ZplayRadius.xsAll,
-              border: Border.all(color: tokens.info.withValues(alpha: 0.4)),
+              borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -553,8 +550,11 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
                 icon: Icon(Icons.format_quote_rounded, color: palette.primaryColor, size: 15),
                 label: Text('Synced Lyrics', style: ZplayType.caption.toStyle(color: tokens.textPrimary)),
                 style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: palette.primaryColor.withValues(alpha: 0.4)),
-                  shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                  side: BorderSide.none,
+                  backgroundColor: tokens.fill,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                  ),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 ),
               ),
@@ -564,8 +564,11 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
                 icon: Icon(Icons.queue_music_rounded, color: palette.primaryColor, size: 15),
                 label: Text('Playing Queue', style: ZplayType.caption.toStyle(color: tokens.textPrimary)),
                 style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: palette.primaryColor.withValues(alpha: 0.4)),
-                  shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+                  side: BorderSide.none,
+                  backgroundColor: tokens.fill,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.control)),
+                  ),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 ),
               ),
@@ -593,10 +596,6 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: tokens.surface,
-            border: Border.all(
-              color: Colors.white.withValues(alpha: ZplayOpacity.borderStrong),
-              width: 3.5,
-            ),
           ),
           child: Center(
             child: Container(
@@ -621,14 +620,11 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
         width: 140,
         height: 140,
         decoration: BoxDecoration(
-          borderRadius: ZplayRadius.lgAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.card),
           gradient: LinearGradient(
             colors: [palette.primaryColor.withValues(alpha: 0.45), tokens.surface],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-          ),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: ZplayOpacity.borderStrong),
           ),
         ),
         child: Icon(Icons.album_rounded, color: tokens.textPrimary, size: 54),
@@ -660,8 +656,7 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
       height: 140,
       decoration: BoxDecoration(
         color: tokens.surface,
-        borderRadius: ZplayRadius.lgAll,
-        border: Border.all(color: palette.primaryColor.withValues(alpha: 0.45), width: 1.5),
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
       ),
       child: Icon(Icons.music_note_rounded, color: tokens.textPrimary, size: 52),
     );
@@ -679,10 +674,10 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
     BorderRadius borderRadius;
 
     if (style == MusicPlayButtonStyle.liquidGlassNeo) {
-      borderRadius = ZplayRadius.mdAll;
+      borderRadius = BorderRadius.circular(ZplayLookRadius.control);
       final glassStyle = LiquidGlassStyle(
         shape: LiquidGlassShape.continuousRoundedRectangle(
-          cornerRadius: ZplayRadius.md,
+          cornerRadius: ZplayLookRadius.control,
           clipQuality: LiquidGlassClipQuality.exact,
           borderWidth: 1.5,
           lightIntensity: 1.5,
@@ -728,7 +723,7 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
         ),
       );
     } else if (style == MusicPlayButtonStyle.neonSquare) {
-      borderRadius = ZplayRadius.mdAll;
+      borderRadius = BorderRadius.circular(ZplayLookRadius.control);
       buttonCore = Container(
         width: size,
         height: size,
@@ -741,7 +736,7 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
         child: Icon(icon, color: tokens.textPrimary, size: iconSize),
       );
     } else if (style == MusicPlayButtonStyle.pillPulse) {
-      borderRadius = ZplayRadius.fullAll;
+      borderRadius = BorderRadius.circular(ZplayLookRadius.control);
       buttonCore = Container(
         width: 72,
         height: size,
@@ -753,7 +748,7 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
       );
     } else {
       // Circle (the fallback core shape).
-      borderRadius = ZplayRadius.fullAll;
+      borderRadius = BorderRadius.circular(ZplayLookRadius.control);
       buttonCore = Container(
         width: size,
         height: size,
@@ -781,7 +776,7 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
     return InteractivePhysicsButton.music(
       effect: MusicSettings.customHoverEffect.value,
       glowColor: palette.primaryColor,
-      borderRadius: ZplayRadius.smAll,
+      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(8),
@@ -803,8 +798,7 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: tokens.surfaceOverlay,
-            borderRadius: ZplayRadius.lgAll,
-            border: Border.all(color: tokens.borderStrong),
+            borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -853,8 +847,7 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: tokens.surfaceOverlay,
-            borderRadius: ZplayRadius.lgAll,
-            border: Border.all(color: tokens.borderStrong),
+            borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -893,8 +886,8 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: active ? palette.primaryColor.withValues(alpha: 0.2) : Colors.white.withValues(alpha: ZplayOpacity.borderFaint),
-        borderRadius: ZplayRadius.smAll,
+        color: active ? tokens.accentSubtle : tokens.fill,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         border: Border.all(color: active ? palette.primaryColor : Colors.transparent),
       ),
       child: Row(
@@ -963,7 +956,7 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
         labelStyle: ZplayType.label.toStyle(
           color: isSelected ? tokens.textPrimary : tokens.textEmphasis,
         ),
-        side: BorderSide(color: isSelected ? palette.primaryColor : tokens.borderDefault),
+        side: BorderSide(color: isSelected ? palette.primaryColor : Colors.transparent),
         onSelected: (val) {
           if (val) setState(() => _selectedStudioTab = index);
         },
@@ -1049,7 +1042,7 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
                               color: palette.primaryColor.withValues(alpha: 0.15),
-                              borderRadius: ZplayRadius.smAll,
+                              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                             ),
                             child: Icon(icon, color: palette.primaryColor, size: 16),
                           ),
@@ -1103,15 +1096,15 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
               final isSelected = activeStyle == s;
               return InkWell(
                 onTap: () => MusicSettings.setCustomSeekbarStyle(s),
-                borderRadius: ZplayRadius.mdAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                 child: Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: isSelected ? tokens.accentSubtle : tokens.surface,
-                    borderRadius: ZplayRadius.mdAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     border: Border.all(
-                      color: isSelected ? palette.primaryColor : tokens.borderDefault,
+                      color: isSelected ? palette.primaryColor : Colors.transparent,
                     ),
                   ),
                   child: Row(
@@ -1119,8 +1112,8 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: isSelected ? palette.primaryColor : tokens.borderDefault,
-                          borderRadius: ZplayRadius.smAll,
+                          color: isSelected ? palette.primaryColor : tokens.fillStrong,
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                         ),
                         child: Icon(
                           s == MusicSeekbarStyle.waveformEqualizer
@@ -1290,15 +1283,15 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
               final isSelected = activeArt == a;
               return InkWell(
                 onTap: () => MusicSettings.setCustomArtworkStyle(a),
-                borderRadius: ZplayRadius.mdAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                 child: Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: isSelected ? tokens.accentSubtle : tokens.surface,
-                    borderRadius: ZplayRadius.mdAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     border: Border.all(
-                      color: isSelected ? palette.primaryColor : tokens.borderDefault,
+                      color: isSelected ? palette.primaryColor : Colors.transparent,
                     ),
                   ),
                   child: Row(
@@ -1306,8 +1299,8 @@ class _MusicPlayerStudioPageState extends State<MusicPlayerStudioPage> with Sing
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: isSelected ? palette.primaryColor : tokens.borderDefault,
-                          borderRadius: ZplayRadius.smAll,
+                          color: isSelected ? palette.primaryColor : tokens.fillStrong,
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                         ),
                         child: Icon(
                           a == MusicArtworkStyle.vinylSpinningDisc
