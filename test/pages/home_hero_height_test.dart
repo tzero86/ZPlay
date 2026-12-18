@@ -404,13 +404,13 @@ void main() {
     const chromeAbove = 8.0;
 
     testWidgets(
-      'expanded form factor hero is 90% of the window height clamped 500..1200',
+      'expanded form factor hero is 86% of the window height clamped 500..1200',
       (tester) async {
         addTearDown(tester.view.reset);
         for (final (size, expected) in const [
-          (Size(1280, 720), 648.0),
-          (Size(1024, 640), 576.0),
-          (Size(1920, 1080), 972.0),
+          (Size(1280, 720), 619.2),
+          (Size(1024, 640), 550.4),
+          (Size(1920, 1080), 928.8),
           (Size(2560, 1440), 1200.0),
           (Size(3840, 2160), 1200.0),
         ]) {

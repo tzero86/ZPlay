@@ -458,10 +458,12 @@ class HeroBanner extends StatefulWidget {
   /// is 43% of it and a usable row of posters at the same time.
   final bool compact;
 
-  /// VyseTV's spotlight: the band grows to the whole window, the poster card
-  /// folds away and the text block glides to the centre. Layout only - the
-  /// page owns when it is on. Ignored on a phone and a television, which keep
-  /// their own heroes (see [HeroSlide.spotlight]).
+  /// VyseTV's framed hero: the artwork sits in a soft rounded frame with the
+  /// page showing around it. Spotlight grows the band to the whole window, the
+  /// frame opens until the artwork fills the window, and the text block glides
+  /// to the centre. Layout only - the page owns when it is on. Ignored on a
+  /// phone and a television, which keep their own heroes (see
+  /// [HeroSlide.spotlight]).
   final bool spotlight;
 
   /// Lets a title with no artwork at all into the carousel. Off in the app,
@@ -502,6 +504,35 @@ class HeroBanner extends StatefulWidget {
     if (state is! _HeroBannerState) return;
     if (state._playFocus.context != null) state._playFocus.requestFocus();
   }
+
+  /// The frame's distance from the edges of the hero band.
+  ///
+  /// The page's top chrome/inset is already reserved by HomePage's ListView
+  /// padding before the hero band, so the frame's own top inset inside the band
+  /// is 14 (6 on a phone) - the picture sits top chrome + 14 from the window
+  /// top. The left clears the overlaid rail by rail inset + 10; a television
+  /// has a rail inset of 0 because the shell reserves the rail column for TV.
+  // VyseTV (GPL-3.0, Ayman): HeroCarousel.frame, adapted to ZPlay's shell.
+  static EdgeInsets frame(BuildContext context) {
+    final phone = FormFactorService.of(context) == FormFactor.compact;
+    return EdgeInsets.fromLTRB(
+      phone ? 12 : AppShellScope.railInsetOf(context) + 10,
+      phone ? 6 : 14,
+      phone ? 12 : 22,
+      phone ? 16 : 20,
+    );
+  }
+
+  /// The frame's corner radius: 30 on a phone, 24 on a television, otherwise
+  /// the sheet step. Zero while the spotlight fill is open (see
+  /// [_HeroBannerState.build]).
+  // VyseTV (GPL-3.0, Ayman): HeroCarousel.corner.
+  static double corner(BuildContext context) =>
+      switch (FormFactorService.of(context)) {
+        FormFactor.compact => 30,
+        FormFactor.television => 24,
+        _ => ZplayLookRadius.sheet,
+      };
 
   @override
   State<HeroBanner> createState() => _HeroBannerState();
@@ -1409,10 +1440,10 @@ class _HeroBannerState extends State<HeroBanner> {
       _ => false,
     };
     if (pointer && screenHeight >= 600) {
-      // VyseTV's band: 90% of the window, so the first rail's header peeks
+      // VyseTV's band: 86% of the window, so the first rail's header peeks
       // below it. Capped so at least [_railPeekMinimum] of that header is
       // left whatever the chrome above costs.
-      final band = (screenHeight * 0.9).clamp(500.0, 1200.0);
+      final band = (screenHeight * 0.86).clamp(500.0, 1200.0);
       final cap = screenHeight - chromeAbove - _railPeekMinimum;
       return math.max(contentMinimum, math.min(band, cap));
     }
@@ -1433,7 +1464,7 @@ class _HeroBannerState extends State<HeroBanner> {
   ///
   /// Only the current slide is built - plus the outgoing one for the length of
   /// the fade - so there is one [HeroArtwork] and one trailer gate at a time.
-  Widget _buildStage(double screenWidth, double heroHeight) {
+  Widget _buildStage(double screenWidth, double heroHeight, EdgeInsets frame) {
     final movie = _slides[_index];
     // The ticket this slide was staged with. The outgoing slide keeps its
     // widget - and so this value - for the whole fade, and stands down once
@@ -1459,6 +1490,7 @@ class _HeroBannerState extends State<HeroBanner> {
                   detail: _detailsCache[movie.id],
                   screenWidth: screenWidth,
                   bandHeight: heroHeight,
+                  frame: frame,
                   spotlight: _spotlight,
                   // A television has no pointer, so focus is the whole of
                   // "where the user is": while it is outside the hero the
@@ -1525,6 +1557,12 @@ class _HeroBannerState extends State<HeroBanner> {
         : _heroHeight(screenWidth, screenHeight);
     final tokens = context.tokens;
     final totalSlides = _totalSlideCount;
+    final formFactor = FormFactorService.of(context);
+    // The framed picture: the page's ambient shows around it (nothing paints in
+    // the frame). The spotlight fill opens the frame to zero so the artwork
+    // runs to the window edges and up under the shell chrome.
+    final frame = _spotlight ? EdgeInsets.zero : HeroBanner.frame(context);
+    final cornerValue = _spotlight ? 0.0 : HeroBanner.corner(context);
     // A running morph keeps its own duration, so clearing the flag after this
     // build does not cut it short.
     final morph = _spotlightFlipped
@@ -1572,17 +1610,28 @@ class _HeroBannerState extends State<HeroBanner> {
         curve: ZplayMotion.emphasized,
         height: heroHeight,
         width: double.infinity,
-        child: Stack(
-          fit: StackFit.expand,
-          // Unclipped, because the slide's artwork runs *above* the band: the
-          // backdrop bleeds up under the page's top chrome instead of starting
-          // hard at the band's top edge. The bar there is transparent at rest
-          // (see `_GlassAppBar`), and so is the shell's nav above it, so the
-          // bleed is visible art with its own top scrim, not overflow to hide.
-          // Nothing else paints outside the band.
-          clipBehavior: Clip.none,
-          children: [
-            _buildStage(screenWidth, heroHeight),
+        padding: frame,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: cornerValue),
+          duration: ZplayMotion.of(context, ZplayMotion.heroMorph),
+          curve: ZplayMotion.emphasized,
+          builder: (context, r, child) => r <= 0.01
+              ? child!
+              : ClipRRect(
+                  borderRadius: BorderRadius.circular(r),
+                  child: child,
+                ),
+          child: Stack(
+            fit: StackFit.expand,
+            // Unclipped, because the slide's artwork runs *above* the band: the
+            // backdrop bleeds up under the page's top chrome instead of starting
+            // hard at the band's top edge. The bar there is transparent at rest
+            // (see `_GlassAppBar`), and so is the shell's nav above it, so the
+            // bleed is visible art with its own top scrim, not overflow to hide.
+            // Nothing else paints outside the band.
+            clipBehavior: Clip.none,
+            children: [
+              _buildStage(screenWidth, heroHeight, frame),
 
             // Slide indicator: thin horizontal segments, bottom-right.
             //
@@ -1604,8 +1653,8 @@ class _HeroBannerState extends State<HeroBanner> {
             // `_isHovering` guard for the same reason; the indicator needs the
             // same treatment.
             //
-            // Rotation still runs on its timer, and the poster in the hero
-            // carries the artwork, so a slide is still reachable - by waiting
+            // Rotation still runs on its timer, and the artwork in the hero
+            // carries the picture, so a slide is still reachable - by waiting
             // rather than by hunting for a segment.
             if (totalSlides > 1)
               Positioned(
@@ -1630,12 +1679,9 @@ class _HeroBannerState extends State<HeroBanner> {
                   //
                   // Pointer devices keep all of it: the segments stay visible and
                   // clickable, which is what a mouse or a finger is for.
-                  canRequestFocus:
-                      FormFactorService.of(context) != FormFactor.television,
-                  skipTraversal:
-                      FormFactorService.of(context) == FormFactor.television,
-                  descendantsAreFocusable:
-                      FormFactorService.of(context) != FormFactor.television,
+                  canRequestFocus: formFactor != FormFactor.television,
+                  skipTraversal: formFactor == FormFactor.television,
+                  descendantsAreFocusable: formFactor != FormFactor.television,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: List.generate(totalSlides, (i) {
@@ -1663,11 +1709,32 @@ class _HeroBannerState extends State<HeroBanner> {
                 ),
               ),
 
-            // Arrows
+            // VyseTV's coming-up strip: the next slides' pictures at the foot
+            // of the frame. Pointer tablets and desktops only (never TV, never
+            // phone), only beside the framed picture, and only on a wide
+            // window. Not focusable: the remote browses slides in the
+            // spotlight, and the D-pad traversal must not gain stops here.
+            if ((formFactor == FormFactor.medium ||
+                    formFactor == FormFactor.expanded) &&
+                !_spotlight &&
+                totalSlides > 1 &&
+                screenWidth >= 1000)
+              Positioned(
+                right: 32,
+                bottom: 40,
+                child: _ComingUp(
+                  items: _slides,
+                  index: _index,
+                  onTap: _select,
+                ),
+              ),
+
+            // Arrows. The frame already clears the rail, so they sit 16 from
+            // the picture's edges rather than offsetting by the rail inset.
             if (totalSlides > 1 && _isHovering && screenWidth > 600) ...[
               if (_index > 0)
                 Positioned(
-                  left: 24 + AppShellScope.railInsetOf(context),
+                  left: 16,
                   top: 0,
                   bottom: 0,
                   child: Center(
@@ -1679,7 +1746,7 @@ class _HeroBannerState extends State<HeroBanner> {
                 ),
               if (_index < totalSlides - 1)
                 Positioned(
-                  right: 24 + AppShellScope.railInsetOf(context),
+                  right: 16,
                   top: 0,
                   bottom: 0,
                   child: Center(
@@ -1691,6 +1758,7 @@ class _HeroBannerState extends State<HeroBanner> {
                 ),
             ],
           ],
+        ),
         ),
       ),
     );
@@ -1735,6 +1803,123 @@ class _CarouselArrow extends StatelessWidget {
   }
 }
 
+/// What comes next, as small pictures at the foot of the framed hero. One takes
+/// the frame when it is pressed.
+///
+/// Deliberately not focusable (no [FocusableCard], no [Focus], no tooltip):
+/// the slides are browsed with the spotlight on a remote, and the D-pad
+/// traversal must not gain stops here. Pointer-only.
+// VyseTV (GPL-3.0, Ayman): _ComingUp, adapted to ZPlay's art and tokens.
+class _ComingUp extends StatelessWidget {
+  const _ComingUp({
+    required this.items,
+    required this.index,
+    required this.onTap,
+  });
+
+  final List<Movie> items;
+  final int index;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = math.min(3, items.length - 1);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var step = 1; step <= count; step++)
+          Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: Builder(
+              builder: (context) {
+                final i = (index + step) % items.length;
+                return _ComingUpThumb(
+                  movie: items[i],
+                  onTap: () => onTap(i),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ComingUpThumb extends StatefulWidget {
+  const _ComingUpThumb({required this.movie, required this.onTap});
+
+  final Movie movie;
+  final VoidCallback onTap;
+
+  @override
+  State<_ComingUpThumb> createState() => _ComingUpThumbState();
+}
+
+class _ComingUpThumbState extends State<_ComingUpThumb> {
+  bool _hovered = false;
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final raw = widget.movie.backdrop?.trim();
+    final url = (raw == null || raw.isEmpty)
+        ? null
+        : (ArtQuality.upgrade(raw, kind: ArtKind.heroBackdrop) ?? raw);
+    final duration = ZplayMotion.of(context, ZplayMotion.fast);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    Widget surface() => ColoredBox(color: tokens.surface);
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() {
+        _hovered = false;
+        _pressed = false;
+      }),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _pressed ? .96 : (_hovered ? 1.05 : 1),
+          duration: duration,
+          curve: ZplayMotion.emphasized,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+            child: SizedBox(
+              width: 116,
+              height: 66,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (url == null)
+                    surface()
+                  else
+                    CachedNetworkImage(
+                      imageUrl: url,
+                      cacheManager: AppImageCache.manager,
+                      fit: BoxFit.cover,
+                      memCacheWidth: (116 * dpr).round(),
+                      placeholder: (_, _) => surface(),
+                      errorWidget: (_, _, _) => surface(),
+                    ),
+                  AnimatedContainer(
+                    duration: duration,
+                    curve: ZplayMotion.emphasized,
+                    color: Colors.black.withValues(alpha: _hovered ? 0 : .38),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Hero Slide — a single featured title within the carousel.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1760,7 +1945,7 @@ class HeroSlide extends StatefulWidget {
   final VoidCallback? onArtworkUnavailable;
 
   /// No usable art and no other slide to hand over to: draw a surface gradient
-  /// and the poster card instead of a black band.
+  /// instead of a black band.
   final bool artworkFailed;
 
   /// Whether the hero's action row should stand down because focus is elsewhere
@@ -1780,18 +1965,18 @@ class HeroSlide extends StatefulWidget {
   /// it is showing and to no other.
   final bool hovered;
 
-  /// Test seam for the poster card's image cache; production leaves it null and
-  /// the card uses [AppImageCache.manager].
-  @visibleForTesting
-  static BaseCacheManager? posterCacheManagerForTesting;
-
   /// The Play pill's focus node, handed in by the carousel to the slide on
   /// stage only - see `_HeroBannerState._playFocus`.
   final FocusNode? playFocusNode;
 
-  /// Centred layout: the poster folds, the block glides to bottom-centre and
-  /// its lines centre. Tablet and desktop only; a phone and a television keep
-  /// the left-aligned slide whatever this says.
+  /// The inset of the framed picture inside the band. The slide fills what is
+  /// left, so the content geometry subtracts these edges to keep the text at
+  /// the same window x as the unframed band. Zero in the spotlight fill.
+  final EdgeInsets frame;
+
+  /// Centred layout: the block glides to bottom-centre and its lines centre.
+  /// Tablet and desktop only; a phone and a television keep the left-aligned
+  /// slide whatever this says.
   final bool spotlight;
 
   const HeroSlide({
@@ -1801,6 +1986,7 @@ class HeroSlide extends StatefulWidget {
     required this.screenWidth,
     required this.bandHeight,
     required this.actionsYielded,
+    this.frame = EdgeInsets.zero,
     this.hovered = false,
     this.onArtworkChanged,
     this.onArtworkRejected,
@@ -1855,10 +2041,6 @@ class _HeroSlideState extends State<HeroSlide>
 
   /// Whether the trailer is silent, as the embed last reported it.
   bool _muted = true;
-
-  /// The poster URL whose image failed to load, so the text column can take
-  /// back the width the collapsed card gave up.
-  String? _failedPosterUrl;
 
   /// Whether the preview is up, so the sound control has somewhere to live.
   ///
@@ -2002,44 +2184,7 @@ class _HeroSlideState extends State<HeroSlide>
     final genres = detail?.genres ?? const <String>[];
     final logo = detail?.logo;
 
-    // How far the artwork runs above the band, to the top of the page box: the
-    // backdrop bleeds up under the page's top chrome instead of starting hard
-    // at the band's top edge. Both bars over it are transparent at rest - this
-    // page's own row, and the shell's nav painted across the top of the window -
-    // so the bleed is visible art all the way to the window's top edge and not
-    // structure hidden behind an opaque bar. That is what the top scrim below is
-    // for, and the shell's bar carries its own scrim above it.
-    final bleedTop = homeTopInsetFor(context);
-
-    // The shell's rail is painted over this band's start edge on a pointer tablet or desktop
-    // (`AppShellScope.railInset`): the artwork and its scrims run under it to the window's edge,
-    // and the content column is kept clear of it. Added to both sides, so the centred spotlight
-    // block stays centred on the window rather than on the part of it beside the rail.
-    final railInset = AppShellScope.railInsetOf(context);
-
-    // The poster card beside the title: tablets and up, and only on a band tall
-    // enough to hold it (the 236 dp television band is not). It is dropped
-    // from the tree when it can never show, and folded (not popped) while the
-    // trailer preview is up. The text column gives up the card's width so the
-    // metadata line stays one line.
     final formFactor = FormFactorService.of(context);
-    final posterUrl = _posterUrlFor(movie.poster);
-    final hasPoster =
-        posterUrl != null &&
-        !isCompact &&
-        formFactor != FormFactor.compact &&
-        bandHeight >= 300;
-    final posterWidth = !hasPoster
-        ? 0.0
-        : math.min(
-            formFactor == FormFactor.medium
-                ? 150.0
-                : (widget.screenWidth * .148).clamp(170.0, 250.0).toDouble(),
-            // A 2:3 card never stands taller than the band can hold.
-            bandHeight * 0.8 / 1.5,
-          );
-    // Width the poster actually takes: none while it is folded for the
-    // preview or collapsed after a failed load, so the column gets it back.
     final centred =
         widget.spotlight &&
         !widget.artworkFailed &&
@@ -2054,18 +2199,36 @@ class _HeroSlideState extends State<HeroSlide>
       curve: ZplayMotion.emphasized,
       child: child,
     );
-    final posterShown =
-        hasPoster && !_previewUp && !centred && _failedPosterUrl != posterUrl;
-    final posterOccupied = posterShown ? posterWidth + _posterGap : 0.0;
+
+    // How far the artwork runs above the band, to the top of the page box.
+    // Only the spotlight fill has art that reaches the window's top edge: its
+    // band starts below the page's top inset and the art bleeds up under the
+    // shell chrome to cover it. The framed hero does not bleed above its
+    // picture - its frame sits below the chrome and the page shows around it.
+    final bleedTop = centred ? homeTopInsetFor(context) : 0.0;
+
+    // The shell's rail is painted over this band's start edge on a pointer tablet or desktop
+    // (`AppShellScope.railInset`): the artwork and its scrims run under it to the window's edge,
+    // and the content column is kept clear of it. Added to both sides, so the centred spotlight
+    // block stays centred on the window rather than on the part of it beside the rail.
+    final railInset = AppShellScope.railInsetOf(context);
+    final baseInset = railInset + ZplaySpacing.s48;
+    // The frame already clears the rail and the window edges. Subtracting its
+    // edges from the inset keeps the text at the same window x as the unframed
+    // band when framed, and leaves it symmetric around the window in the
+    // spotlight (where the frame is zero).
+    final contentLeft = isCompact
+        ? ZplaySpacing.s20
+        : math.max(0.0, baseInset - widget.frame.left);
+    final contentRight = isCompact
+        ? ZplaySpacing.s20
+        : math.max(0.0, baseInset - widget.frame.right);
     // The column grows into the room the band has, up to 680 dp, so Play,
     // More Info, Trailer, Add and the sound control stay one row and the block
-    // does not jump when the sound control appears. One cap with or without
-    // the poster: the poster folds exactly when the sound control arrives, and
-    // a column that narrowed at that moment would wrap the row it just made
-    // room for. It never claims more than the band leaves beside the poster.
+    // does not jump when the sound control appears.
     final contentWidth = math.max(
       0.0,
-      widget.screenWidth - 2 * (ZplaySpacing.s48 + railInset) - posterOccupied,
+      widget.screenWidth - 2 * (ZplaySpacing.s48 + railInset),
     );
     final textMaxWidth = isCompact
         ? double.infinity
@@ -2161,60 +2324,21 @@ class _HeroSlideState extends State<HeroSlide>
           ),
         ),
 
-        // The scrims: top for the chrome, bottom into the page, left for text.
+        // The scrims: a dark foot for the words, a left fade behind left-aligned
+        // text, a top shade over the spotlight fill and a soft pool under
+        // centred text. Always black - even on a light app, the words on the
+        // artwork are white - so the framed hero dissolves into its picture
+        // rather than into a page colour.
         //
-        // Three jobs across two gradients, all drawn in `tokens.bg` so the hero
-        // dissolves into the page rather than into a second color. The bottom
-        // lands opaque because the rails scroll directly over the band's own
-        // edge. Ghost buttons carry their own scrim fills (see
-        // `PillButton.scrim`), so they never lean on these for contrast.
+        // **They cover the artwork, not the band.** In the spotlight fill the
+        // art runs `bleedTop` above the band's top so it reaches the window's
+        // edge (see above); filling from `-bleedTop` makes the ramp continuous
+        // and puts the top shade where the chrome actually is. In the framed
+        // hero `bleedTop` is zero and they cover the picture exactly.
         //
-        // **They cover the artwork, not the band.** The art runs `bleedTop`
-        // above the band's top so it reaches the window's edge (see above), and
-        // a scrim that filled only the band therefore began at full strength
-        // exactly at the band's top edge - a hard horizontal seam across the
-        // hero, with every pixel above it bare. Measured on a light still
-        // (Shrek) the seam was a step in brightness down the whole width.
-        // Filling from `-bleedTop` makes the ramp continuous, and the top
-        // scrim's dark end now lands where the chrome actually is - the
-        // window's top edge - rather than a `bleedTop` below it.
-        Positioned(
-          top: -bleedTop,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // The stops below are the ones the band-only gradient used, in
-              // band coordinates. `stop` moves each into the art's full extent,
-              // so the band's own look is unchanged and the only new paint is
-              // the strip above it that used to be bare.
-              final extent = constraints.maxHeight;
-              final band = math.max(0.0, extent - bleedTop);
-              double stop(double inBand) =>
-                  extent <= 0 ? inBand : (bleedTop + band * inBand) / extent;
-              // Baked, not a live gradient shader - see [BakedGradient]:
-              // a full-band gradient froze scrolling on large Linux windows.
-              return BakedGradient(
-                axis: Axis.vertical,
-                gradient: LinearGradient(
-                  stops: [0.0, stop(0.12), stop(0.42), 1.0],
-                  colors: [
-                    tokens.bg.withValues(alpha: 0.55),
-                    tokens.bg.withValues(alpha: 0.0),
-                    tokens.bg.withValues(alpha: 0.55),
-                    // Ends where Home's backdrop band starts (0.90), so the
-                    // hero dissolves into the page without a step.
-                    tokens.bg.withValues(alpha: 0.90),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-        // The left scrim is for left-aligned text; in spotlight it fades out
-        // and a soft pool of shadow gathers under the centred block instead
-        // (VyseTV's `_Scrims`, t 0 -> 1 over the hero morph).
+        // Baked, not live gradients - see [BakedGradient]: a full-band
+        // gradient froze scrolling on large Linux windows.
+        // VyseTV (GPL-3.0, Ayman): _Scrims values (da788f5).
         Positioned(
           top: -bleedTop,
           left: 0,
@@ -2227,17 +2351,44 @@ class _HeroSlideState extends State<HeroSlide>
             builder: (context, t, _) => Stack(
               fit: StackFit.expand,
               children: [
+                // Dark foot for the words; stops run top -> bottom.
+                BakedGradient(
+                  axis: Axis.vertical,
+                  gradient: LinearGradient(
+                    stops: [0.0, 0.42, 1 - (0.24 + 0.04 * t), 1.0],
+                    colors: [
+                      Colors.black.withValues(alpha: 0.0),
+                      Colors.black.withValues(alpha: 0.0),
+                      Colors.black.withValues(alpha: 0.5 + 0.1 * t),
+                      Colors.black.withValues(alpha: 0.8 + 0.16 * t),
+                    ],
+                  ),
+                ),
+                // Top shade so window controls and the rail logo stay readable.
+                if (t > 0)
+                  BakedGradient(
+                    axis: Axis.vertical,
+                    gradient: LinearGradient(
+                      stops: const [0.0, 0.22, 1.0],
+                      colors: [
+                        Colors.black.withValues(alpha: 0.45 * t),
+                        Colors.black.withValues(alpha: 0.0),
+                        Colors.black.withValues(alpha: 0.0),
+                      ],
+                    ),
+                  ),
+                // Left fade behind left-aligned text; fades out in spotlight.
                 if (t < 1)
                   BakedGradient(
                     key: const Key('hero-left-scrim'),
                     axis: Axis.horizontal,
                     gradient: LinearGradient(
-                      stops: const [0.0, 0.42, 0.72, 1.0],
+                      stops: const [0.0, 0.32, 0.6, 1.0],
                       colors: [
-                        tokens.bg.withValues(alpha: 0.72 * (1 - t)),
-                        tokens.bg.withValues(alpha: 0.38 * (1 - t)),
-                        tokens.bg.withValues(alpha: 0.0),
-                        tokens.bg.withValues(alpha: 0.0),
+                        Colors.black.withValues(alpha: 0.5 * (1 - t)),
+                        Colors.black.withValues(alpha: 0.26 * (1 - t)),
+                        Colors.black.withValues(alpha: 0.0),
+                        Colors.black.withValues(alpha: 0.0),
                       ],
                     ),
                   ),
@@ -2259,8 +2410,8 @@ class _HeroSlideState extends State<HeroSlide>
                                 center: const Alignment(0, 0.5),
                                 radius: 0.9,
                                 colors: [
-                                  tokens.bg.withValues(alpha: 0.55 * t),
-                                  tokens.bg.withValues(alpha: 0.0),
+                                  Colors.black.withValues(alpha: 0.55 * t),
+                                  Colors.black.withValues(alpha: 0.0),
                                 ],
                               ),
                             ),
@@ -2291,8 +2442,8 @@ class _HeroSlideState extends State<HeroSlide>
                     begin: AlignmentDirectional.centerStart,
                     end: AlignmentDirectional.centerEnd,
                     colors: [
-                      tokens.bg.withValues(alpha: 0.25),
-                      tokens.bg.withValues(alpha: 0.0),
+                      Colors.black.withValues(alpha: 0.25),
+                      Colors.black.withValues(alpha: 0.0),
                     ],
                   ),
                 ),
@@ -2316,8 +2467,8 @@ class _HeroSlideState extends State<HeroSlide>
         // them - a control that vanished while the user was looking at it
         // would be a control that disappeared from the traversal order.
         Positioned(
-          left: railInset + (isCompact ? ZplaySpacing.s20 : ZplaySpacing.s48),
-          right: railInset + (isCompact ? ZplaySpacing.s20 : ZplaySpacing.s48),
+          left: contentLeft,
+          right: contentRight,
           bottom: isCompact
               ? (heroStyle == HeroStyle.minimalist
                     ? ZplaySpacing.s16
@@ -2326,17 +2477,14 @@ class _HeroSlideState extends State<HeroSlide>
                     ? ZplaySpacing.s24
                     : ZplaySpacing.s48),
           // The left and right insets are equal, so bottom-centre in here is
-          // the band's centre line; the glide is this alignment and the
-          // poster's fold together.
+          // the window's centre line; the glide is this alignment alone.
           child: AnimatedAlign(
             alignment: blockAlign,
             duration: morph,
             curve: ZplayMotion.emphasized,
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: isCompact
-                    ? double.infinity
-                    : textMaxWidth + posterOccupied,
+                maxWidth: isCompact ? double.infinity : textMaxWidth,
               ),
               // The column dims while the trailer plays, so the picture is
               // the thing the user is looking at. The controls stay in the
@@ -2349,16 +2497,6 @@ class _HeroSlideState extends State<HeroSlide>
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (hasPoster)
-                      _HeroPosterCard(
-                        url: posterUrl,
-                        width: posterWidth,
-                        visible: !_previewUp && !centred,
-                        onFailed: () {
-                          if (!mounted) return;
-                          setState(() => _failedPosterUrl = posterUrl);
-                        },
-                      ),
                     Flexible(
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxWidth: textMaxWidth),
@@ -2614,111 +2752,6 @@ class _HeroSlideState extends State<HeroSlide>
             ),
           ),
       ],
-    );
-  }
-}
-
-const double _posterGap = 32.0;
-
-String? _posterUrlFor(String? poster) {
-  if (poster == null || poster.trim().isEmpty) return null;
-  return ArtQuality.upgrade(poster.trim(), kind: ArtKind.poster);
-}
-
-/// The 2:3 poster beside the hero's title.
-///
-/// Not focusable: it is decoration, and the remote's path (Play, then Down to
-/// the first rail) must not gain a stop. It folds to zero width over
-/// [ZplayMotion.poster] when [visible] is false, and collapses the same way if
-/// the image cannot load, so a dead URL leaves no hole.
-class _HeroPosterCard extends StatefulWidget {
-  const _HeroPosterCard({
-    required this.url,
-    required this.width,
-    required this.visible,
-    this.onFailed,
-  });
-
-  final String? url;
-  final double width;
-  final bool visible;
-
-  /// The image could not load and the card collapsed.
-  final VoidCallback? onFailed;
-
-  @override
-  State<_HeroPosterCard> createState() => _HeroPosterCardState();
-}
-
-class _HeroPosterCardState extends State<_HeroPosterCard> {
-  bool _failed = false;
-
-  @override
-  void didUpdateWidget(_HeroPosterCard old) {
-    super.didUpdateWidget(old);
-    if (old.url != widget.url) _failed = false;
-  }
-
-  void _markFailed() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _failed) return;
-      setState(() => _failed = true);
-      widget.onFailed?.call();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final show = widget.visible && !_failed && (widget.url ?? '').isNotEmpty;
-    final width = widget.width;
-    final height = width * 1.5;
-    final duration = ZplayMotion.of(context, ZplayMotion.poster);
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    return ExcludeFocus(
-      child: AnimatedContainer(
-        key: const Key('hero-poster-card'),
-        duration: duration,
-        curve: ZplayMotion.emphasized,
-        width: show ? width + _posterGap : 0,
-        height: show ? height : 0,
-        child: ClipRect(
-          child: OverflowBox(
-            alignment: Alignment.centerLeft,
-            minWidth: 0,
-            maxWidth: width + _posterGap,
-            minHeight: 0,
-            maxHeight: height,
-            child: Padding(
-              padding: const EdgeInsets.only(right: _posterGap),
-              child: AnimatedOpacity(
-                opacity: show ? 1 : 0,
-                duration: duration,
-                curve: ZplayMotion.emphasized,
-                child: SizedBox(
-                  width: width,
-                  height: height,
-                  child: ClipRRect(
-                    borderRadius: ZplayRadius.mdAll,
-                    child: CachedNetworkImage(
-                      imageUrl: widget.url ?? '',
-                      cacheManager:
-                          HeroSlide.posterCacheManagerForTesting ??
-                          AppImageCache.manager,
-                      fit: BoxFit.cover,
-                      memCacheWidth: (width * dpr).round(),
-                      placeholder: (_, _) => const SizedBox.shrink(),
-                      errorWidget: (_, _, _) {
-                        _markFailed();
-                        return const SizedBox.shrink();
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

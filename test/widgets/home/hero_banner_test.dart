@@ -11,10 +11,7 @@
 /// id metahub cannot address - so no image request leaves the test.
 library;
 
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -109,53 +106,12 @@ Future<void> _pumpSlide(
   await tester.pump();
 }
 
-/// Answers every poster request with a pending stream, or with an error.
-class _PosterCache extends BaseCacheManager with ImageCacheManager {
-  _PosterCache({this.fail = false});
-  final bool fail;
-
-  Stream<FileResponse> _stream() => fail
-      ? Stream<FileResponse>.error(Exception('404'))
-      : StreamController<FileResponse>.broadcast().stream;
-
-  @override
-  Stream<FileResponse> getFileStream(
-    String url, {
-    String? key,
-    Map<String, String>? headers,
-    bool withProgress = false,
-  }) => _stream();
-
-  @override
-  Stream<FileResponse> getImageFile(
-    String url, {
-    String? key,
-    Map<String, String>? headers,
-    bool withProgress = false,
-    int? maxHeight,
-    int? maxWidth,
-  }) => _stream();
-
-  @override
-  Future<FileInfo?> getFileFromCache(
-    String key, {
-    bool ignoreMemCache = false,
-  }) async => null;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-const _posterUrl = 'https://images.metahub.space/poster/medium/tt1/img';
-const _card = Key('hero-poster-card');
-
 Future<void> _pumpWide(
   WidgetTester tester, {
   required Movie movie,
   double width = 1280,
   double bandHeight = 400,
   double viewHeight = 1100,
-  bool fail = false,
   bool spotlight = false,
   bool reducedMotion = true,
   MovieDetail? detail,
@@ -163,8 +119,6 @@ Future<void> _pumpWide(
   tester.view.physicalSize = Size(width, viewHeight);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  HeroSlide.posterCacheManagerForTesting = _PosterCache(fail: fail);
-  addTearDown(() => HeroSlide.posterCacheManagerForTesting = null);
   await _pumpSlide(
     tester,
     movie: movie,
@@ -187,112 +141,24 @@ void main() {
     imageCache.clearLiveImages();
   });
 
-  testWidgets('expanded form factor draws the poster card beside the title', (
-    tester,
-  ) async {
-    await _pumpWide(tester, movie: _movie(poster: _posterUrl));
-
-    // The key sits on the box that carries the 32 dp gap.
-    final card = tester.getRect(find.byKey(_card));
-    expect(card.width - 32, closeTo(1280 * .148, 0.5));
-    expect(card.height, closeTo((card.width - 32) * 1.5, 0.5));
-    final title = tester.getTopLeft(find.text('The Odyssey'));
-    expect(title.dx, closeTo(card.right, 0.5));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('phone and compact bands draw no poster card', (tester) async {
-    await _pumpWide(tester, movie: _movie(poster: _posterUrl), width: 390);
-    expect(find.byKey(_card), findsNothing);
-
-    await _pumpWide(tester, movie: _movie(poster: _posterUrl), bandHeight: 280);
-    expect(find.byKey(_card), findsNothing);
-  });
-
-  testWidgets('a title with no poster draws no card and no gap', (
+  testWidgets('a title with no artwork sits at the left inset with no gap', (
     tester,
   ) async {
     await _pumpWide(tester, movie: _movie());
-    expect(find.byKey(_card), findsNothing);
     expect(tester.getTopLeft(find.text('The Odyssey')).dx, 48);
 
     await _pumpWide(tester, movie: _movie(poster: '  '));
-    expect(find.byKey(_card), findsNothing);
     expect(tester.getTopLeft(find.text('The Odyssey')).dx, 48);
   });
 
-  testWidgets('poster card folds away while the trailer preview is up', (
-    tester,
-  ) async {
-    await _pumpWide(tester, movie: _movie(poster: _posterUrl));
-    final before = tester.getSize(find.byKey(_card)).width;
-    expect(before, greaterThan(0));
-
-    tester
-        .widget<TrailerPreviewGate>(find.byType(TrailerPreviewGate))
-        .onPreviewUp!(true);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    // MediaQuery here disables animations, so the fold lands at once.
-    expect(tester.getSize(find.byKey(_card)).width, 0);
-    expect(tester.getTopLeft(find.text('The Odyssey')).dx, 48);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('poster 404 collapses the card without overflow', (
-    tester,
-  ) async {
-    await _pumpWide(tester, movie: _movie(poster: _posterUrl), fail: true);
-    for (var i = 0; i < 5; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-
-    expect(tester.getSize(find.byKey(_card)).width, 0);
-    expect(tester.getTopLeft(find.text('The Odyssey')).dx, 48);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a collapsed poster gives its width back to the text column', (
-    tester,
-  ) async {
-    double wrapMax() =>
-        tester.renderObject<RenderBox>(find.byType(Wrap)).constraints.maxWidth;
-
-    await _pumpWide(
-      tester,
-      movie: _movie(poster: _posterUrl),
-      width: 900,
-      fail: true,
-    );
-    final beside = wrapMax();
-    expect(beside, lessThan(900 - 96), reason: 'precondition: poster shown');
-    for (var i = 0; i < 5; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(tester.getSize(find.byKey(_card)).width, 0);
-    expect(wrapMax(), greaterThan(beside), reason: 'the 404 returns the width');
-    expect(tester.takeException(), isNull);
-  });
-
-  group('the action row stays one row beside the poster', () {
+  group('the action row stays one row', () {
     for (final (width, band) in const [(1280.0, 400.0), (1920.0, 600.0)]) {
       testWidgets('at ${width.toInt()} wide', (tester) async {
         await _pumpWide(
           tester,
-          movie: _movie(poster: _posterUrl, trailerKey: 'abc123'),
+          movie: _movie(trailerKey: 'abc123'),
           width: width,
           bandHeight: band,
-        );
-        expect(
-          tester.getSize(find.byKey(_card)).width,
-          greaterThan(0),
-          reason: 'precondition: the poster is showing',
         );
 
         List<double> rowTops() => [
@@ -333,55 +199,49 @@ void main() {
   group('spotlight', () {
     tearDown(() => DeviceProfile.debugSetTelevision(value: false));
 
-    testWidgets(
-      'spotlight centres the title and the action row and folds the poster',
-      (tester) async {
-        await _pumpWide(
-          tester,
-          movie: _movie(poster: _posterUrl, trailerKey: 'abc123'),
-          bandHeight: 712,
-          viewHeight: 720,
-          spotlight: true,
-        );
-
-        expect(tester.getSize(find.byKey(_card)).width, 0);
-        expect(
-          tester.getCenter(find.text('The Odyssey')).dx,
-          closeTo(640, 1),
-          reason: 'the title sits on the band centre line',
-        );
-        expect(tester.getCenter(find.byType(Wrap)).dx, closeTo(640, 1));
-        expect(
-          tester.getCenter(find.byType(HeroMetaLine)).dx,
-          closeTo(640, 1),
-          reason: 'the metadata line is centred with the block',
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets('leaving spotlight returns the poster and left alignment', (
+    testWidgets('spotlight centres the title and the action row', (
       tester,
     ) async {
       await _pumpWide(
         tester,
-        movie: _movie(poster: _posterUrl),
+        movie: _movie(trailerKey: 'abc123'),
         bandHeight: 712,
         viewHeight: 720,
         spotlight: true,
       );
-      expect(tester.getSize(find.byKey(_card)).width, 0);
+
+      expect(
+        tester.getCenter(find.text('The Odyssey')).dx,
+        closeTo(640, 1),
+        reason: 'the title sits on the band centre line',
+      );
+      expect(tester.getCenter(find.byType(Wrap)).dx, closeTo(640, 1));
+      expect(
+        tester.getCenter(find.byType(HeroMetaLine)).dx,
+        closeTo(640, 1),
+        reason: 'the metadata line is centred with the block',
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('leaving spotlight returns left alignment', (tester) async {
+      await _pumpWide(
+        tester,
+        movie: _movie(),
+        bandHeight: 712,
+        viewHeight: 720,
+        spotlight: true,
+      );
+      expect(tester.getCenter(find.text('The Odyssey')).dx, closeTo(640, 1));
 
       await _pumpWide(
         tester,
-        movie: _movie(poster: _posterUrl),
+        movie: _movie(),
         bandHeight: 648,
         viewHeight: 720,
       );
-      final card = tester.getRect(find.byKey(_card));
-      expect(card.width, greaterThan(32));
-      expect(tester.getTopLeft(find.text('The Odyssey')).dx, closeTo(card.right, 0.5));
-      expect(tester.getTopLeft(find.byType(Wrap)).dx, closeTo(card.right, 0.5));
+      expect(tester.getTopLeft(find.text('The Odyssey')).dx, 48);
+      expect(tester.getTopLeft(find.byType(Wrap)).dx, 48);
       expect(tester.takeException(), isNull);
     });
 
@@ -418,14 +278,13 @@ void main() {
 
     for (final spot in [false, true]) {
       testWidgets(
-        'no overflow at 1280x720 ${spot ? 'in spotlight' : 'beside the poster'}',
+        'no overflow at 1280x720 ${spot ? 'in spotlight' : 'framed'}',
         (tester) async {
           await _pumpWide(
             tester,
             movie: _movie(
               name: 'The Extraordinarily Long and Winding Title of a Film '
                   'Nobody Can Fit On One Line',
-              poster: _posterUrl,
               trailerKey: 'abc123',
             ),
             detail: MovieDetail(
@@ -457,7 +316,7 @@ void main() {
     }
 
     testWidgets('television and phone ignore spotlight true', (tester) async {
-      Future<(Offset, double)> layout({
+      Future<Offset> layout({
         required bool spotlight,
         required double width,
         required double height,
@@ -465,17 +324,13 @@ void main() {
       }) async {
         await _pumpWide(
           tester,
-          movie: _movie(poster: _posterUrl),
+          movie: _movie(),
           width: width,
           viewHeight: height,
           bandHeight: band,
           spotlight: spotlight,
         );
-        final card = find.byKey(_card);
-        return (
-          tester.getTopLeft(find.text('The Odyssey')),
-          card.evaluate().isEmpty ? -1.0 : tester.getSize(card).width,
-        );
+        return tester.getTopLeft(find.text('The Odyssey'));
       }
 
       DeviceProfile.debugSetTelevision(value: true);
@@ -492,7 +347,7 @@ void main() {
         band: 400,
       );
       expect(tvOn, tvOff, reason: 'a television keeps its Stage 1 layout');
-      expect(tvOn.$1.dx, greaterThan(48), reason: 'poster still beside it');
+      expect(tvOn.dx, 48, reason: 'left-aligned, not centred');
 
       DeviceProfile.debugSetTelevision(value: false);
       final phoneOff = await layout(

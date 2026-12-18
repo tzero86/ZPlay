@@ -388,11 +388,13 @@ void main() {
   });
 
   group('under the shell rail (railInset 64)', () {
-    testWidgets('the hero art runs to x = 0 and its text clears the rail', (
+    testWidgets('the framed hero clears the rail and its text clears it too', (
       tester,
     ) async {
       await _mountHome(tester, railInset: 64);
-      expect(tester.getRect(find.byType(HeroSlideStage).first).left, 0);
+      // The hero is a framed picture now: its frame starts 10 dp inside the
+      // rail inset, so the art clears the rail instead of running under it.
+      expect(tester.getRect(find.byType(HeroSlideStage).first).left, 74);
       expect(find.byKey(const Key('hero-rail-scrim')), findsWidgets);
       expect(tester.getRect(_heroPlay.first).left, greaterThanOrEqualTo(64));
       expect(tester.getRect(_firstRow).left, 64);

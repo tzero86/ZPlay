@@ -36,12 +36,17 @@ void main() {
   setUp(tvShellSetUp);
   tearDown(tvShellTearDown);
 
-  testWidgets('Home and its hero artwork start at x = 0 under the rail', (t) async {
+  testWidgets('Home starts at x = 0 under the rail and the framed hero clears it', (t) async {
     await _pump(t);
     expect(t.getRect(find.byType(HomePage)).left, 0);
     final stage = find.byType(HeroSlideStage);
     expect(stage, findsWidgets, reason: 'precondition: the hero is built');
-    expect(t.getRect(stage.first).left, 0, reason: 'the hero artwork runs edge to edge');
+    // The 2.0 hero is a framed picture (VyseTV's new look): it starts 10 dp past the rail.
+    expect(
+      t.getRect(stage.first).left,
+      SideRail.collapsedWidth + 10,
+      reason: 'the framed hero sits just right of the collapsed rail',
+    );
   });
 
   testWidgets("Home's hero text and rows still clear the rail", (t) async {
