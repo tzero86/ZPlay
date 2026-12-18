@@ -13,6 +13,7 @@ import '../../services/continue_watching/continue_watching_service.dart';
 import '../../services/playback/quick_play_settings.dart';
 import '../../services/cloudstream/cloudstream_manager.dart';
 import '../../utils/navigation/route_transitions.dart';
+import '../../widgets/common/ambient_light.dart';
 import '../../widgets/common/baked_gradient.dart';
 import '../../widgets/common/focusable_card.dart';
 import '../../widgets/common/horizontal_edge_fade.dart';
@@ -649,14 +650,25 @@ class _DetailsPageState extends State<DetailsPage>
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final backdropUrl =
+        _detail?.background ?? _detail?.poster ?? widget.movie.poster;
 
-    return Scaffold(
-      backgroundColor: tokens.bg,
-      body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: tokens.accent))
-          : _detail == null
-          ? _buildError()
-          : _buildContent(context),
+    return Ambient(
+      child: LitBy(
+        art: backdropUrl,
+        child: Builder(
+          builder: (context) => Scaffold(
+            backgroundColor: Ambient.base(context),
+            body: _isLoading
+                ? Center(
+                    child: CircularProgressIndicator(color: tokens.accent),
+                  )
+                : _detail == null
+                ? _buildError()
+                : _buildContent(context),
+          ),
+        ),
+      ),
     );
   }
 

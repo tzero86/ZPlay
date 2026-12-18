@@ -126,6 +126,10 @@ class _ContinueWatchingSliderState extends State<ContinueWatchingSlider> {
                 edgeTolerance: HoverScrollRail.slopEdgeTolerance,
                 showArrows: continueWatchingHasPointer(),
                 itemCount: items.length,
+                artFor: (index) {
+                  final item = items[index];
+                  return item.backdropUrl ?? item.posterUrl;
+                },
                 itemBuilder: (context, index) {
                   final item = items[index];
                   return _ContinueWatchingCard(

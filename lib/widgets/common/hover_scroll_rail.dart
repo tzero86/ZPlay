@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/layout/form_factor.dart';
 import '../../services/theme/design_tokens.dart';
+import 'ambient_light.dart';
 import 'focusable_card.dart';
 import 'slider_arrow.dart';
 
@@ -57,6 +58,7 @@ class HoverScrollRail extends StatefulWidget {
     this.arrowInset = _arrowInset,
     this.arrowStyle = RailArrowStyle.pointer,
     this.showArrows,
+    this.artFor,
   });
 
   /// Distance between cards in a rail.
@@ -112,6 +114,12 @@ class HoverScrollRail extends StatefulWidget {
   /// is the one that exists today - passes it in, so the rail cannot answer
   /// that question differently from the surface around it.
   final bool? showArrows;
+
+  /// Resolves the art a hovered card lends to the page's ambient light.
+  ///
+  /// Only consulted in the pointer-only [RowLight] path; without a pointer the
+  /// rail leaves its tree untouched and never asks.
+  final String? Function(int index)? artFor;
 
   @override
   State<HoverScrollRail> createState() => _HoverScrollRailState();
@@ -213,7 +221,12 @@ class _HoverScrollRailState extends State<HoverScrollRail> {
               final item = widget.itemBuilder(context, index);
               final lit = RowLight._of(context);
               if (lit == null) return item;
-              return _RowLightItem(lit: lit, token: index, child: item);
+              return _RowLightItem(
+                lit: lit,
+                token: index,
+                art: widget.artFor?.call(index),
+                child: item,
+              );
             }
           : widget.itemBuilder,
     );
@@ -316,19 +329,25 @@ class _RowLightItem extends StatelessWidget {
   const _RowLightItem({
     required this.lit,
     required this.token,
+    this.art,
     required this.child,
   });
 
   final ValueNotifier<Object?> lit;
   final Object token;
+  final String? art;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final bg = context.tokens.bg;
     return MouseRegion(
-      onEnter: (_) => lit.value = token,
+      onEnter: (_) {
+        Ambient.lend(context, art);
+        lit.value = token;
+      },
       onExit: (_) {
+        Ambient.lend(context, null);
         if (lit.value == token) lit.value = null;
       },
       child: Stack(

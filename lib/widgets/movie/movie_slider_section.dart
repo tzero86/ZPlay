@@ -208,6 +208,12 @@ class _MovieSliderSectionState extends State<MovieSliderSection>
             itemCount: widget.ranked
                 ? widget.section.movies.length.clamp(0, 10)
                 : widget.section.movies.length,
+            artFor: (index) {
+              final movie = widget.section.movies[index];
+              return widget.artwork == CardArtwork.poster
+                  ? (movie.poster ?? movie.backdrop)
+                  : (movie.backdrop ?? movie.poster);
+            },
             itemBuilder: (context, index) {
               return _enter(
                 index,

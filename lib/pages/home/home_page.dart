@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
-
 import '../../services/trakt/trakt_list_source.dart';
 import 'dart:ui';
 
@@ -23,8 +21,10 @@ import '../../services/theme/glass_settings.dart';
 import '../../services/home/home_page_settings.dart';
 import '../../services/collections/collections_service.dart';
 import '../../services/theme/app_theme_service.dart';
+import '../../services/theme/custom_background_service.dart';
 import '../../services/continue_watching/continue_watching_service.dart';
 import '../../services/my_list/my_list_service.dart';
+import '../../widgets/common/ambient_light.dart';
 import '../../widgets/common/animated_ambient_background.dart';
 import '../../widgets/common/card_focus_expansion.dart';
 import '../../widgets/common/custom_scroll_track.dart';
@@ -44,7 +44,6 @@ import '../../widgets/p2p/p2p_warning_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 import '../../services/window/window_service.dart';
-import '../../services/storage/app_image_cache.dart';
 import 'home_chrome_metrics.dart';
 
 /// The ten-foot row's content height: 36 = 4 + [_televisionControlHeight] + 4.
@@ -362,13 +361,13 @@ class _HomePageState extends State<HomePage> {
   double? _heroBandHeight;
 
   /// Wide artwork of the slide the hero is currently showing, reported by the
-  /// carousel and painted behind the rails by [_HeroBackdropBand].
+  /// carousel and painted behind the rails by the ambient light.
   ///
   /// The hero used to scroll away and leave a flat `tokens.bg` behind the
-  /// rails. This is the artwork it was showing, kept there blurred so the
-  /// featured title reads as "still here" rather than gone. Null until the
-  /// carousel reports, and null on a slide with no wide art - which is the same
-  /// "a poster is never the background" rule the hero band itself follows.
+  /// rails. This is the artwork it was showing, kept there as a defocused glow
+  /// so the featured title reads as "still here" rather than gone. Null until
+  /// the carousel reports, and null on a slide with no wide art - which is the
+  /// same "a poster is never the background" rule the hero band itself follows.
   String? _heroBackdropUrl;
 
   /// The carousel reports the current slide's artwork; this is where it lands.
@@ -1097,17 +1096,8 @@ class _HomePageState extends State<HomePage> {
       SizedBox(height: ZplaySpacing.s24 + MediaQuery.paddingOf(context).bottom),
     ];
 
-    final backgroundContent = AnimatedAmbientBackground(
-      child: Stack(
-        children: [
-          // ── Hero backdrop band ──
-          //
-          // First child of the *content* stack, which is what puts it behind
-          // the rails and behind the opaque control row: the bar is a sibling
-          // overlay painted above this whole stack (see `_buildBody`), so a band
-          // drawn in here cannot bleed through it. See `_HeroBackdropBand` for
-          // why that ordering is load-bearing rather than incidental.
-          _HeroBackdropBand(url: _heroBackdropUrl, chromeTop: appBarInset),
+    final contentStack = Stack(
+      children: [
           // ── Main scrollable content ──
           // The skeleton tracks the *unfiltered* load, not the visible
           // sections.
@@ -1200,6 +1190,23 @@ class _HomePageState extends State<HomePage> {
           // below it get their full 260 dp poster because nothing is displacing
           // them.
         ],
+      );
+
+    // The ambient light replaces the old blurred hero-backdrop band. A custom
+    // wallpaper wins over it; with the setting off, AnimatedAmbientBackground
+    // paints no lights, so the page stays plain black.
+    final backgroundContent = ValueListenableBuilder<CustomBackgroundData>(
+      valueListenable: CustomBackgroundService.notifier,
+      builder: (context, customBg, _) => ValueListenableBuilder<bool>(
+        valueListenable: HomePageSettings.enableAmbientLights,
+        builder: (context, lightsOn, _) {
+          if (lightsOn && !customBg.hasCustomBackground) {
+            return Ambient(
+              child: LitBy(art: _heroBackdropUrl, child: contentStack),
+            );
+          }
+          return AnimatedAmbientBackground(child: contentStack);
+        },
       ),
     );
 
@@ -1671,40 +1678,6 @@ class _GlassAppBar extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Hero Backdrop Band — the hero's artwork, blurred, behind the rails.
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// The featured title's backdrop, heavily blurred and dimmed, sitting behind the
-/// scroll content so the hero reads as "still there" once it has scrolled away.
-///
-/// In the reference app the artwork does not leave with the band: the rails
-/// scroll over a defocused, darkened copy of it. Home used to leave a flat
-/// `tokens.bg` under the rails, which is the "the hero evaporated" look. This
-/// is that band, in one place.
-///
-/// **Why this is painted as its own blurred image and not a [BackdropFilter].**
-/// A `BackdropFilter` blurs whatever is already painted beneath it *on the frame
-/// being drawn* - which here is the scrolling list, so it would re-run a
-/// full-screen blur every scroll frame. That is the obvious implementation and
-/// it is exactly the wrong one for a 2 GB television. Instead the band draws
-/// its own small, static copy of the artwork with [ImageFiltered] and lets
-/// [RepaintBoundary] keep it cached, so scrolling the rails over it costs
-/// nothing: the blur is only recomputed when the *slide changes*, not when the
-/// page moves.
-///
-/// **Why it cannot bleed through the opaque chrome.** The control row is a
-/// `Positioned` overlay painted above this whole stack by `_buildBody`, so a
-/// band drawn as a child here is already underneath it. The clip below is not
-/// what makes that true - it is what keeps it true if the stacking is ever
-/// rearranged, and it makes the guarantee readable at the call site. A band
-/// that let even a sliver reach behind the bar would be the reverted bug: a
-/// washed-out filter row with the rails showing through it.
-///
-/// The decode is deliberately tiny ([_bandCacheWidth]). The output is blurred
-/// past recognition, so decoding a full-width still would spend RAM and decode
-/// time on detail that is thrown away by the blur. This is the single largest
-/// cost this widget would otherwise add to a memory-constrained television.
 /// Keeps a row clear of the shell's rail: [inset] in from the start edge, and clipped there.
 ///
 /// The clip is the one the shell's page clip used to make at the rail's edge when every page was
@@ -1750,8 +1723,8 @@ class _StartEdgeClipper extends CustomClipper<Rect> {
 /// A Home row in spotlight: faded out, unclickable and out of focus's reach.
 ///
 /// Faded with opacity rather than VyseTV's background-coloured overlay: the
-/// rows sit over [_HeroBackdropBand], and a flat `tokens.bg` sheet over them
-/// would show as a seam against the blurred art around it.
+/// rows sit over the ambient light, and a flat `tokens.bg` sheet over them
+/// would show as a seam against the light around it.
 class _SpotlightRow extends StatelessWidget {
   final bool hidden;
   final Widget child;
@@ -1771,132 +1744,6 @@ class _SpotlightRow extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _HeroBackdropBand extends StatelessWidget {
-  /// Wide artwork of the current slide, or null when there is none.
-  final String? url;
-
-  /// Height of the opaque chrome above the scroll content (the control row and
-  /// its gap). The band is clipped to start below it.
-  final double chromeTop;
-
-  const _HeroBackdropBand({required this.url, required this.chromeTop});
-
-  /// Decode width for the blurred copy, in physical pixels.
-  ///
-  /// A defocused, dimmed backdrop carries no legible detail, so a small decode
-  /// is indistinguishable on screen while being far cheaper to fetch, decode and
-  /// hold in memory. The blur and the upscale do the rest.
-  static const int _bandCacheWidth = 96;
-
-  /// Blur sigma for the band.
-  ///
-  /// Heavy on purpose - this is the defocus that makes the backdrop read as
-  /// "atmosphere" rather than as a competing poster. Big enough that no face or
-  /// title in the still survives to compete with the rails' own text.
-  static const double _blurSigma = 28;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    // No wide art on this slide, or the spotlight is off: there is nothing to
-    // stand in for, so the page keeps its plain background rather than guessing.
-    if (url == null) return const SizedBox.shrink();
-
-    return Positioned.fill(
-      // The boundary is what keeps the blur off the scroll hot path. Without
-      // one, the band and the `ListView` beside it share a composited layer, so
-      // every scroll frame would re-rasterize the blurred artwork along with the
-      // rails. With it, the blur is rastered once per slide and scrolling only
-      // re-rasters the list.
-      child: RepaintBoundary(
-        child: ClipRect(
-          // Painted from below the chrome down, so the artwork can never reach
-          // the opaque control row. See the class doc for why this matters.
-          clipper: _BelowChromeClipper(chromeTop),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // The blurred artwork. `ImageFiltered` (not `BackdropFilter`) so
-              // the cost is a one-off raster of a static subtree, not a
-              // per-frame blur of the scrolling list. See the class doc.
-              ImageFiltered(
-                imageFilter: ImageFilter.blur(
-                  sigmaX: _blurSigma,
-                  sigmaY: _blurSigma,
-                  // Clamp, so the blurred edge does not fade to transparent at
-                  // the band's boundary and show the page background through.
-                  tileMode: TileMode.clamp,
-                ),
-                child: CachedNetworkImage(
-                  imageUrl: url!,
-                  cacheManager: AppImageCache.manager,
-                  memCacheWidth: _bandCacheWidth,
-                  fit: BoxFit.cover,
-                  // Matches the hero's own wide-art crop: the band is the same
-                  // still defocused, so a different alignment would show the
-                  // rails a different slice of the picture than the hero.
-                  alignment: Alignment.topCenter,
-                  placeholder: (_, __) => const SizedBox.shrink(),
-                  errorWidget: (_, __, ___) => const SizedBox.shrink(),
-                ),
-              ),
-
-              // Dim, so the rails' titles and metadata stay legible over it.
-              // This is the whole point of the band - it must never compete
-              // with the content scrolling over it, only sit behind it.
-              //
-              // Deepening toward the bottom, where the rails sit: the eye
-              // expects the poster text to be against the darkest part, and the
-              // top is the part nearest the control row.
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      // Dark enough that the page reads as near-solid with a
-                      // faint cast of the art, and starting at exactly the
-                      // value the hero's own bottom fade ends on (0.90, see
-                      // `HeroSlide`'s scrim) so there is no seam where the
-                      // hero meets the rails.
-                      colors: [
-                        tokens.bg.withValues(alpha: 0.90),
-                        tokens.bg.withValues(alpha: 0.93),
-                        tokens.bg.withValues(alpha: 0.96),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Clips a child to the area *below* [chromeTop], so a full-bleed background
-/// cannot paint into the page's opaque chrome at the top.
-///
-/// The band is already painted under the chrome by the stack order, so this is
-/// a structural guarantee rather than a visual fix: it means the band stays
-/// correct even if the overlay order changes, and it documents the requirement
-/// where the band is built.
-class _BelowChromeClipper extends CustomClipper<Rect> {
-  final double chromeTop;
-
-  const _BelowChromeClipper(this.chromeTop);
-
-  @override
-  Rect getClip(Size size) =>
-      Rect.fromLTWH(0, chromeTop, size.width, size.height - chromeTop);
-
-  @override
-  bool shouldReclip(_BelowChromeClipper oldClipper) =>
-      oldClipper.chromeTop != chromeTop;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
