@@ -456,7 +456,7 @@ class _QuickChannelCard extends StatelessWidget {
           children: [
             Container(
               decoration: BoxDecoration(
-                borderRadius: ZplayRadius.smAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -555,7 +555,7 @@ class _QuickAddCard extends StatelessWidget {
       onTap: onTap,
       builder: (context, state) => Container(
         decoration: BoxDecoration(
-          borderRadius: ZplayRadius.smAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.card),
           color: tokens.surface,
         ),
         child: Column(
@@ -643,7 +643,9 @@ class _AddQuickChannelDialogState extends State<_AddQuickChannelDialog> {
     final tokens = context.tokens;
     return AlertDialog(
       backgroundColor: tokens.surfaceOverlay,
-      shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.mdAll),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
+      ),
       title: Text(
         'Add Quick Channel',
         style: ZplayType.title.toStyle(color: tokens.textPrimary),
@@ -664,8 +666,18 @@ class _AddQuickChannelDialogState extends State<_AddQuickChannelDialog> {
                     labelStyle: ZplayType.body.toStyle(
                       color: tokens.textEmphasis,
                     ),
-                    border: const UnderlineInputBorder(),
-                    focusedBorder: UnderlineInputBorder(
+                    filled: true,
+                    fillColor: tokens.fill,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.control,
+                      ),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.control,
+                      ),
                       borderSide: BorderSide(color: tokens.accent),
                     ),
                   ),
@@ -686,8 +698,18 @@ class _AddQuickChannelDialogState extends State<_AddQuickChannelDialog> {
                           labelStyle: ZplayType.body.toStyle(
                             color: tokens.textEmphasis,
                           ),
-                          border: const UnderlineInputBorder(),
-                          focusedBorder: UnderlineInputBorder(
+                          filled: true,
+                          fillColor: tokens.fill,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.control,
+                            ),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.control,
+                            ),
                             borderSide: BorderSide(color: tokens.accent),
                           ),
                         ),
@@ -706,8 +728,18 @@ class _AddQuickChannelDialogState extends State<_AddQuickChannelDialog> {
                           labelStyle: ZplayType.body.toStyle(
                             color: tokens.textEmphasis,
                           ),
-                          border: const UnderlineInputBorder(),
-                          focusedBorder: UnderlineInputBorder(
+                          filled: true,
+                          fillColor: tokens.fill,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.control,
+                            ),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.control,
+                            ),
                             borderSide: BorderSide(color: tokens.accent),
                           ),
                         ),
@@ -741,8 +773,18 @@ class _AddQuickChannelDialogState extends State<_AddQuickChannelDialog> {
                     ),
                     hintText: 'e.g. cnn, news, international',
                     hintStyle: ZplayType.body.toStyle(color: tokens.textMuted),
-                    border: const UnderlineInputBorder(),
-                    focusedBorder: UnderlineInputBorder(
+                    filled: true,
+                    fillColor: tokens.fill,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.control,
+                      ),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.control,
+                      ),
                       borderSide: BorderSide(color: tokens.accent),
                     ),
                   ),
@@ -776,7 +818,9 @@ class _AddQuickChannelDialogState extends State<_AddQuickChannelDialog> {
                             ? 36
                             : kMinInteractiveDimension,
                         decoration: BoxDecoration(
-                          borderRadius: ZplayRadius.smAll,
+                          borderRadius: BorderRadius.circular(
+                            ZplayLookRadius.chip,
+                          ),
                           gradient: LinearGradient(colors: g),
                           border: Border.all(
                             color: isSelected
@@ -806,8 +850,8 @@ class _AddQuickChannelDialogState extends State<_AddQuickChannelDialog> {
           style: ElevatedButton.styleFrom(
             backgroundColor: tokens.accent,
             foregroundColor: tokens.onAccent,
-            shape: const RoundedRectangleBorder(
-              borderRadius: ZplayRadius.smAll,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             ),
           ),
           onPressed: () {

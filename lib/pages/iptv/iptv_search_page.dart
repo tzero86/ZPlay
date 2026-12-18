@@ -131,9 +131,8 @@ class _IptvSearchPageState extends State<IptvSearchPage> {
                 child: Container(
                   height: 44,
                   decoration: BoxDecoration(
-                    color: tokens.surface,
-                    borderRadius: ZplayRadius.mdAll,
-                    border: Border.fromBorderSide(tokens.hairline),
+                    color: tokens.fill,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                   ),
                   child: TextField(
                     controller: _searchCtrl,

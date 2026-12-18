@@ -155,15 +155,9 @@ class MangaCard extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: tokens.accent.withValues(alpha: 0.88),
-                                borderRadius: ZplayRadius.smAll,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(
-                                      alpha: 0.40,
-                                    ),
-                                    blurRadius: 8,
-                                  ),
-                                ],
+                                borderRadius: BorderRadius.circular(
+                                  ZplayLookRadius.tag,
+                                ),
                               ),
                               child: Text(
                                 (manga.type.isNotEmpty ? manga.type : 'MANGA')

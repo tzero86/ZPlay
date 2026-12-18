@@ -104,12 +104,8 @@ class _ReaderCustomizationSheetState extends State<ReaderCustomizationSheet>
           decoration: BoxDecoration(
             color: ReaderTokens.surfaceOverlay,
             borderRadius: isDesktop
-                ? const BorderRadius.horizontal(left: Radius.circular(ReaderTokens.radius24))
-                : const BorderRadius.vertical(top: Radius.circular(ReaderTokens.radius24)),
-            // No outline: the sheet's own scrim is its edge, and a hairline
-            // around a floating surface is the second frame the quiet language
-            // drops. The soft shadow still separates it from the page.
-            boxShadow: const [ReaderTokens.shadowMd],
+                ? const BorderRadius.horizontal(left: Radius.circular(ZplayLookRadius.sheet))
+                : const BorderRadius.vertical(top: Radius.circular(ZplayLookRadius.sheet)),
           ),
           child: Column(
             mainAxisSize: isDesktop ? MainAxisSize.max : MainAxisSize.min,
@@ -207,7 +203,7 @@ class _ReaderCustomizationSheetState extends State<ReaderCustomizationSheet>
                     thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
                     overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
                     activeTrackColor: ReaderTokens.accent,
-                    inactiveTrackColor: ReaderTokens.borderDefault,
+                    inactiveTrackColor: ReaderTokens.fill,
                     thumbColor: ReaderTokens.accent,
                     showValueIndicator: ShowValueIndicator.onlyForContinuous,
                     valueIndicatorColor: ReaderTokens.accent,
@@ -301,8 +297,6 @@ class _ReaderCustomizationSheetState extends State<ReaderCustomizationSheet>
       decoration: BoxDecoration(
         color: settings.backgroundColor,
         borderRadius: ReaderTokens.rounded16,
-        border: Border.all(color: settings.borderColor),
-        boxShadow: const [ReaderTokens.shadowSm],
       ),
       child: Text(
         previewText,
@@ -354,11 +348,9 @@ class _ReaderCustomizationSheetState extends State<ReaderCustomizationSheet>
               },
               selectedColor: ReaderTokens.accent,
               backgroundColor: ReaderTokens.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: ReaderTokens.rounded8,
-                side: BorderSide(
-                  color: isSelected ? Colors.transparent : ReaderTokens.borderDefault,
-                ),
+              shape: const RoundedRectangleBorder(
+                borderRadius: ReaderTokens.rounded12,
+                side: BorderSide.none,
               ),
               labelStyle: ZplayType.label
                   .toStyle(
@@ -632,14 +624,11 @@ class _ReaderCustomizationSheetState extends State<ReaderCustomizationSheet>
           height: 64,
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: ReaderTokens.rounded12,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.card),
             border: Border.all(
-              color: isSelected ? ReaderTokens.accent : border,
+              color: isSelected ? ReaderTokens.accent : Colors.transparent,
               width: isSelected ? 2.2 : 1.0,
             ),
-            boxShadow: isSelected
-                ? [ReaderTokens.shadowGlow(ReaderTokens.accent)]
-                : null,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -696,10 +685,8 @@ class _ReaderCustomizationSheetState extends State<ReaderCustomizationSheet>
       style: IconButton.styleFrom(
         backgroundColor: isSelected ? ReaderTokens.accent : ReaderTokens.surface,
         foregroundColor: isSelected ? ReaderTokens.onAccent : ReaderTokens.textSecondary,
-        side: BorderSide(
-          color: isSelected ? Colors.transparent : ReaderTokens.borderDefault,
-        ),
-        shape: const RoundedRectangleBorder(borderRadius: ReaderTokens.rounded8),
+        side: BorderSide.none,
+        shape: const RoundedRectangleBorder(borderRadius: ReaderTokens.rounded16),
       ),
     );
   }
@@ -716,11 +703,9 @@ class _ReaderCustomizationSheetState extends State<ReaderCustomizationSheet>
         },
         selectedColor: ReaderTokens.accent,
         backgroundColor: ReaderTokens.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: ReaderTokens.rounded8,
-          side: BorderSide(
-            color: isSelected ? Colors.transparent : ReaderTokens.borderDefault,
-          ),
+        shape: const RoundedRectangleBorder(
+          borderRadius: ReaderTokens.rounded12,
+          side: BorderSide.none,
         ),
         labelStyle: ZplayType.caption
             .copyWith(
@@ -745,14 +730,14 @@ class _ReaderCustomizationSheetState extends State<ReaderCustomizationSheet>
         HapticFeedback.selectionClick();
         ReaderSettings.updateMode(mode);
       },
-      borderRadius: ReaderTokens.rounded12,
+      borderRadius: ReaderTokens.rounded16,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: ReaderTokens.space12),
         decoration: BoxDecoration(
           color: isSelected ? ReaderTokens.accentSubtle : ReaderTokens.surface,
-          borderRadius: ReaderTokens.rounded12,
+          borderRadius: ReaderTokens.rounded16,
           border: Border.all(
-            color: isSelected ? ReaderTokens.accent : ReaderTokens.borderDefault,
+            color: isSelected ? ReaderTokens.accent : Colors.transparent,
             width: isSelected ? 2.0 : 1.0,
           ),
         ),

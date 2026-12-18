@@ -198,14 +198,9 @@ class _BookDetailSheetState extends State<BookDetailSheet> {
       ),
       decoration: BoxDecoration(
         color: tokens.surfaceOverlay,
-        borderRadius: ZplayRadius.sheetTop,
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black87,
-            blurRadius: 36,
-            offset: Offset(0, -10),
-          ),
-        ],
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(ZplayLookRadius.sheet),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -222,7 +217,7 @@ class _BookDetailSheetState extends State<BookDetailSheet> {
               height: 4.5,
               decoration: BoxDecoration(
                 color: tokens.textDisabled,
-                borderRadius: ZplayRadius.xsAll,
+                borderRadius: ZplayRadius.fullAll,
               ),
             ),
           ),
@@ -246,21 +241,11 @@ class _BookDetailSheetState extends State<BookDetailSheet> {
                       // Book Cover Card
                       Hero(
                         tag: 'book_cover_${book.md5}',
-                        child: Container(
+                        child: SizedBox(
                           width: 124,
                           height: 180,
-                          decoration: BoxDecoration(
-                            borderRadius: ZplayRadius.mdAll,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.6),
-                                blurRadius: 18,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
-                          ),
                           child: ClipRRect(
-                            borderRadius: ZplayRadius.mdAll,
+                            borderRadius: ZplayRadius.cardAll,
                             child: book.coverUrl.isNotEmpty
                                 ? CachedNetworkImage(
                                     imageUrl: book.coverUrl,
@@ -379,10 +364,10 @@ class _BookDetailSheetState extends State<BookDetailSheet> {
                     ),
                     const SizedBox(height: ZplaySpacing.s8),
                     ClipRRect(
-                      borderRadius: ZplayRadius.xsAll,
+                      borderRadius: ZplayRadius.fullAll,
                       child: LinearProgressIndicator(
                         value: progress.progressPercent,
-                        backgroundColor: tokens.borderStrong,
+                        backgroundColor: tokens.fill,
                         color: tokens.accent,
                         minHeight: 5,
                       ),

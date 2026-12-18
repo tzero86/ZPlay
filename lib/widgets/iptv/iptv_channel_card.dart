@@ -70,7 +70,9 @@ class IptvChannelCard extends StatelessWidget {
                     aspectRatio: 1 / 1.35,
                     child: Container(
                       decoration: BoxDecoration(
-                        borderRadius: ZplayRadius.mdAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.card,
+                        ),
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -81,43 +83,18 @@ class IptvChannelCard extends StatelessWidget {
                           ],
                           stops: const [0.0, 0.55, 1.0],
                         ),
-                        boxShadow: [
-                          // The bloom is a pointer affordance only: on focus
-                          // the ring is the single mark, as on every card.
-                          BoxShadow(
-                            color: state.hovered
-                                ? primaryColor.withValues(alpha: 0.45)
-                                : Colors.black.withValues(alpha: 0.35),
-                            blurRadius: state.hovered ? 20 : 10,
-                            offset: Offset(0, state.hovered ? 8 : 4),
-                          ),
-                        ],
                         // No border of its own. A focused card must paint
                         // exactly one edge, and that edge is the focus ring;
                         // the prototype's live rows carry a transparent border
                         // slot and nothing else, for the same reason.
                       ),
                       child: ClipRRect(
-                        borderRadius: ZplayRadius.mdAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.card,
+                        ),
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            // Ambient Pattern Lines / Glow
-                            Positioned(
-                              top: -20,
-                              right: -20,
-                              child: Container(
-                                width: 100,
-                                height: 100,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: tokens.textPrimary.withValues(
-                                    alpha: ZplayOpacity.borderMedium,
-                                  ),
-                                ),
-                              ),
-                            ),
-
                             // Channel Icon / Logo / Short text
                             Center(
                               child: Padding(
@@ -188,7 +165,9 @@ class IptvChannelCard extends StatelessWidget {
                                   decoration: BoxDecoration(
                                     // Live badge scrim over the channel artwork: the alpha stays.
                                     color: tokens.bg.withValues(alpha: 0.65),
-                                    borderRadius: ZplayRadius.xsAll,
+                                    borderRadius: BorderRadius.circular(
+                                      ZplayLookRadius.tag,
+                                    ),
                                     border: Border.all(
                                       color: tokens.danger.withValues(
                                         alpha: 0.6,
@@ -205,12 +184,6 @@ class IptvChannelCard extends StatelessWidget {
                                         decoration: BoxDecoration(
                                           color: tokens.danger,
                                           shape: BoxShape.circle,
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: tokens.danger,
-                                              blurRadius: 4,
-                                            ),
-                                          ],
                                         ),
                                       ),
                                       const SizedBox(width: ZplaySpacing.s4),
@@ -318,8 +291,7 @@ class IptvChannelCard extends StatelessWidget {
           decoration: BoxDecoration(
             // Monogram scrim over the card's gradient: the alpha stays.
             color: tokens.bg.withValues(alpha: 0.3),
-            borderRadius: ZplayRadius.smAll,
-            border: Border.all(color: tokens.borderStrong),
+            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
           ),
           child: Text(
             ch.short,

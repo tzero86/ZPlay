@@ -289,7 +289,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
                                   thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                                   overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
                                   activeTrackColor: tokens.accent,
-                                  inactiveTrackColor: tokens.borderStrong,
+                                  inactiveTrackColor: tokens.fill,
                                   thumbColor: tokens.accent,
                                 ),
                                 child: Slider(

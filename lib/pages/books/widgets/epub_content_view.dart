@@ -5,6 +5,7 @@ import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart
 import 'package:photo_view/photo_view.dart';
 import '../../../services/books/epub_parser_service.dart';
 import '../../../services/books/reader_settings.dart';
+import '../../../services/theme/design_tokens.dart';
 import '../../../widgets/common/focusable_card.dart';
 import 'reader_design_tokens.dart';
 
@@ -94,18 +95,8 @@ class EpubContentView extends StatelessWidget {
           onTap: () => _openImageZoom(context, bytes),
           builder: (context, _) => Container(
             constraints: const BoxConstraints(maxHeight: 520),
-            decoration: BoxDecoration(
-              borderRadius: ReaderTokens.rounded8,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.25),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
             child: ClipRRect(
-              borderRadius: ReaderTokens.rounded8,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.card),
               child: Image.memory(
                 bytes,
                 fit: BoxFit.contain,

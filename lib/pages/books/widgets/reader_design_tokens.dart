@@ -16,8 +16,7 @@ import '../../../services/theme/design_tokens.dart';
 /// [ZplaySpacing]/[ZplayRadius], and the colour members are getters over
 /// [AppThemeService.currentTokens] — the same derivation as `context.tokens`,
 /// memoised on palette identity, so a reader helper without a `BuildContext` (an
-/// `IconButton` factory, a shadow, a `const` list) still resolves the active
-/// palette.
+/// `IconButton` factory, a `const` list) still resolves the active palette.
 class ReaderTokens {
   ReaderTokens._();
 
@@ -38,6 +37,11 @@ class ReaderTokens {
 
   /// Floating chrome above the page: focus pills, zoom bar, customisation sheet.
   static Color get surfaceOverlay => _tokens.surfaceOverlay;
+
+  /// Steps of light on a surface: resting, hover and selected/pressed fills.
+  static Color get fill => _tokens.fill;
+  static Color get fillHover => _tokens.fillHover;
+  static Color get fillStrong => _tokens.fillStrong;
 
   static Color get borderSubtle => _tokens.borderSubtle;
   static Color get borderDefault => _tokens.borderDefault;
@@ -75,58 +79,31 @@ class ReaderTokens {
   static const double space64 = ZplaySpacing.s64;
 
   // ──────────────────────────────────────────────────────────────────────────
-  // 3. RADIUS SCALE (aliases of [ZplayRadius], legacy buckets 4→xs, 8/12→sm,
-  //    16→md, 24→lg, 32→xl)
+  // 3. RADIUS SCALE (aliases of [ZplayLookRadius]: tiny 4, tag 8, chip 12,
+  //    control 16, panel 26, sheet 34)
   // ──────────────────────────────────────────────────────────────────────────
-  static const double radius4 = ZplayRadius.xs;
-  static const double radius8 = ZplayRadius.sm;
-  static const double radius12 = ZplayRadius.sm;
-  static const double radius16 = ZplayRadius.md;
-  static const double radius24 = ZplayRadius.lg;
-  static const double radius32 = ZplayRadius.xl;
+  static const double radius4 = 4.0;
+  static const double radius8 = ZplayLookRadius.tag;
+  static const double radius12 = ZplayLookRadius.chip;
+  static const double radius16 = ZplayLookRadius.control;
+  static const double radius24 = ZplayLookRadius.panel;
+  static const double radius32 = ZplayLookRadius.sheet;
 
-  static const BorderRadius rounded4 = ZplayRadius.xsAll;
-  static const BorderRadius rounded8 = ZplayRadius.smAll;
-  static const BorderRadius rounded12 = ZplayRadius.smAll;
-  static const BorderRadius rounded16 = ZplayRadius.mdAll;
-  static const BorderRadius rounded24 = ZplayRadius.lgAll;
-  static const BorderRadius rounded32 = ZplayRadius.xlAll;
-
-  // ──────────────────────────────────────────────────────────────────────────
-  // 4. ELEVATION & CUSTOM SOFT SHADOWS
-  // ──────────────────────────────────────────────────────────────────────────
-  /// Subtle shadow for small floating elements, exit pills, and list cards.
-  ///
-  /// The reader keeps its own elevation scale: the contract layer carries no
-  /// shadow token, and callers place these in `const` shadow lists.
-  static const BoxShadow shadowSm = BoxShadow(
-    color: Color(0x0F000000), // alpha 0.06
-    blurRadius: 8.0,
-    spreadRadius: 0.0,
-    offset: Offset(0, 2),
-  );
-
-  /// Medium soft shadow for book covers, customization sheet, and floating chevrons
-  static const BoxShadow shadowMd = BoxShadow(
-    color: Color(0x1A000000), // alpha 0.10
-    blurRadius: 16.0,
-    spreadRadius: 0.0,
-    offset: Offset(0, 4),
-  );
-
-  /// Ambient spotlight glow for the Focus Mode active line box, tinted with the
-  /// active accent so the highlight matches the chrome it sits in.
-  static BoxShadow shadowGlow(Color accentColor) {
-    return BoxShadow(
-      color: accentColor.withValues(alpha: 0.22),
-      blurRadius: 20.0,
-      spreadRadius: 0.0,
-      offset: Offset.zero,
-    );
-  }
+  static const BorderRadius rounded4 =
+      BorderRadius.all(Radius.circular(radius4));
+  static const BorderRadius rounded8 =
+      BorderRadius.all(Radius.circular(radius8));
+  static const BorderRadius rounded12 =
+      BorderRadius.all(Radius.circular(radius12));
+  static const BorderRadius rounded16 =
+      BorderRadius.all(Radius.circular(radius16));
+  static const BorderRadius rounded24 =
+      BorderRadius.all(Radius.circular(radius24));
+  static const BorderRadius rounded32 =
+      BorderRadius.all(Radius.circular(radius32));
 
   // ──────────────────────────────────────────────────────────────────────────
-  // 5. MOTION TOKENS
+  // 4. MOTION TOKENS
   // ──────────────────────────────────────────────────────────────────────────
   // The reader's timings are its own choreography — chrome fade, focus-line
   // slide, per-line dim, sheet and theme crossfade lag each other deliberately —

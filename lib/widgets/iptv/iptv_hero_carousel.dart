@@ -202,17 +202,6 @@ class _IptvHeroCarouselState extends State<IptvHeroCarousel> {
                                   ? tokens.accent
                                   : tokens.textDisabled,
                               borderRadius: ZplayRadius.xsAll,
-                              boxShadow: _currentIndex == index
-                                  ? [
-                                      BoxShadow(
-                                        color: tokens.accent.withValues(
-                                          alpha: 0.6,
-                                        ),
-                                        blurRadius: 8,
-                                        spreadRadius: 1,
-                                      ),
-                                    ]
-                                  : null,
                             ),
                           ),
                         ),
@@ -331,14 +320,7 @@ class _IptvHeroSlide extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: tokens.danger.withValues(alpha: 0.9),
-                      borderRadius: ZplayRadius.smAll,
-                      boxShadow: [
-                        BoxShadow(
-                          color: tokens.danger.withValues(alpha: 0.5),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -365,15 +347,8 @@ class _IptvHeroSlide extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: tokens.textPrimary.withValues(
-                        alpha: ZplayOpacity.borderStrong,
-                      ),
-                      borderRadius: ZplayRadius.smAll,
-                      border: Border.all(
-                        color: tokens.textPrimary.withValues(
-                          alpha: ZplayOpacity.overlayHover,
-                        ),
-                      ),
+                      color: tokens.fillStrong,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                     ),
                     child: Text(
                       channel.category,
@@ -438,17 +413,12 @@ class _IptvHeroSlide extends StatelessWidget {
                         vertical: ZplaySpacing.s12,
                       ),
                       decoration: BoxDecoration(
-                        borderRadius: ZplayRadius.mdAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.control,
+                        ),
                         gradient: LinearGradient(
                           colors: [tokens.accent, tokens.info],
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: tokens.accent.withValues(alpha: 0.5),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -481,11 +451,12 @@ class _IptvHeroSlide extends StatelessWidget {
                         vertical: ZplaySpacing.s12,
                       ),
                       decoration: BoxDecoration(
-                        color: tokens.textPrimary.withValues(
-                          alpha: ZplayOpacity.borderMedium,
+                        color: state.highlighted
+                            ? tokens.fillHover
+                            : tokens.fill,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.control,
                         ),
-                        borderRadius: ZplayRadius.mdAll,
-                        border: Border.all(color: tokens.borderStrong),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -537,19 +508,9 @@ class _HeroArrowButton extends StatelessWidget {
           color: state.highlighted
               ? tokens.accent
               : tokens.bg.withValues(alpha: 0.55),
-          border: Border.all(
-            color: state.highlighted ? tokens.accent : tokens.borderStrong,
-            width: 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: state.highlighted
-                  ? tokens.accent.withValues(alpha: 0.45)
-                  : Colors.black45,
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          border: state.highlighted
+              ? Border.all(color: tokens.accent, width: 1.2)
+              : null,
         ),
         child: Icon(icon, color: tokens.textPrimary, size: 26),
       ),

@@ -62,8 +62,8 @@ enum IptvHitHealth {
 }
 
 /// The quiet feed-health mark: a dot and one word, in the LIVE pill's own
-/// chrome (background scrim, hairline edge, extra-small radius) so a card that
-/// carries both reads as one family rather than as two overlays competing.
+/// chrome (background scrim, tag radius) so a card that carries both reads as
+/// one family rather than as two overlays competing.
 ///
 /// The word is not decoration: it is what keeps the three states apart for a
 /// viewer who cannot separate the dot colours, and it is why the three labels
@@ -90,15 +90,7 @@ class IptvHealthBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         decoration: BoxDecoration(
           color: tokens.bg.withValues(alpha: 0.65),
-          borderRadius: ZplayRadius.xsAll,
-          border: Border.all(
-            // The neutral state keeps a neutral edge: an unchecked feed is not
-            // a warning, so it must not wear one's colour.
-            color: color.withValues(
-              alpha: health == IptvHitHealth.unknown ? 0.45 : 0.6,
-            ),
-            width: 0.8,
-          ),
+          borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

@@ -225,7 +225,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
         return Dialog(
           backgroundColor: tokens.surfaceOverlay,
           shape: const RoundedRectangleBorder(
-            borderRadius: ZplayRadius.lgAll,
+            borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.panel)),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
@@ -500,7 +500,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                       // over the shelf, so a translucent fill only let artwork
                       // smear through the text it is supposed to frame.
                       color: tokens.surface,
-                      borderRadius: ZplayRadius.mdAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     ),
                     child: TextField(
                       controller: _searchController,
@@ -761,7 +761,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
       padding: const EdgeInsets.all(ZplaySpacing.s16),
       decoration: BoxDecoration(
         color: tokens.surface,
-        borderRadius: ZplayRadius.smAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
       ),
       child: Row(
         children: [
@@ -772,7 +772,9 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
             child: Hero(
               tag: heroTag,
               child: ClipRRect(
-                borderRadius: ZplayRadius.smAll,
+                borderRadius: BorderRadius.circular(
+                  ZplayLookRadius.inside(ZplayLookRadius.panel, ZplaySpacing.s16),
+                ),
                 child: coverUrl.isNotEmpty
                     ? CachedNetworkImage(
                         imageUrl: coverUrl,
@@ -839,7 +841,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                           child: LinearProgressIndicator(
                             value: percent,
                             minHeight: ZplaySpacing.s4,
-                            backgroundColor: tokens.borderStrong,
+                            backgroundColor: tokens.fill,
                             valueColor: AlwaysStoppedAnimation<Color>(tokens.accent),
                           ),
                         ),
@@ -1055,7 +1057,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
           ),
           decoration: BoxDecoration(
             color: tokens.surface,
-            borderRadius: ZplayRadius.mdAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
           ),
           child: Row(
             children: [
@@ -1064,7 +1066,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                 height: 38,
                 decoration: BoxDecoration(
                   color: tokens.accentSubtle,
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                 ),
                 child: Icon(Icons.auto_stories_rounded, color: tokens.accent, size: 20),
               ),
@@ -1125,7 +1127,7 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                 );
                 _loadContinueListening();
               },
-              borderRadius: ZplayRadius.smAll,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
               hoverColor: tokens.textPrimary.withValues(
                 alpha: ZplayOpacity.borderDefault,
               ),
@@ -1167,18 +1169,8 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                     margin: const EdgeInsets.only(right: ZplaySpacing.s12),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      // Fill and a black drop, no hairline: this is the shelf
-                      // card convention the rest of the app uses, where a 1 px
-                      // outline was a second edge on every tile in the row.
-                      color: tokens.surface.withValues(alpha: 0.85),
-                      borderRadius: ZplayRadius.mdAll,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.30),
-                          blurRadius: 16,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
+                      color: tokens.surface,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                     ),
                     child: Row(
                       children: [
@@ -1186,8 +1178,10 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                           width: 48,
                           height: 100,
                           decoration: BoxDecoration(
-                            color: tokens.borderDefault,
-                            borderRadius: ZplayRadius.smAll,
+                            color: tokens.fill,
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.inside(ZplayLookRadius.card, 10),
+                            ),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: job.coverPath != null && File(job.coverPath!).existsSync()
@@ -1256,10 +1250,10 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                                 )
                               else if (!isFailed)
                                 ClipRRect(
-                                  borderRadius: ZplayRadius.xsAll,
+                                  borderRadius: ZplayRadius.fullAll,
                                   child: LinearProgressIndicator(
                                     value: job.progress > 0 ? job.progress : null,
-                                    backgroundColor: tokens.borderDefault,
+                                    backgroundColor: tokens.fill,
                                     color: tokens.accent,
                                     minHeight: 4,
                                   ),
@@ -1279,15 +1273,8 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                     margin: const EdgeInsets.only(right: 12),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: tokens.surface.withValues(alpha: 0.85),
-                      borderRadius: ZplayRadius.mdAll,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.30),
-                          blurRadius: 16,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
+                      color: tokens.surface,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                     ),
                     child: Row(
                       children: [
@@ -1295,8 +1282,10 @@ class _AudiobooksPageState extends State<AudiobooksPage> {
                           width: 48,
                           height: 100,
                           decoration: BoxDecoration(
-                            color: tokens.borderDefault,
-                            borderRadius: ZplayRadius.smAll,
+                            color: tokens.fill,
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.inside(ZplayLookRadius.card, 10),
+                            ),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: b.coverPath != null && File(b.coverPath!).existsSync()
@@ -1410,14 +1399,7 @@ class _ContinueListeningCard extends StatelessWidget {
                   width: 285,
                   decoration: BoxDecoration(
                     color: tokens.surface,
-                    borderRadius: ZplayRadius.mdAll,
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Colors.black38,
-                        blurRadius: 8,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(10),
@@ -1430,7 +1412,9 @@ class _ContinueListeningCard extends StatelessWidget {
                           child: Hero(
                             tag: heroTag,
                             child: ClipRRect(
-                              borderRadius: ZplayRadius.smAll,
+                              borderRadius: BorderRadius.circular(
+                                ZplayLookRadius.inside(ZplayLookRadius.card, 10),
+                              ),
                               child: hasCover
                                   ? CachedNetworkImage(
                                       imageUrl: book.coverImage,
@@ -1480,11 +1464,11 @@ class _ContinueListeningCard extends StatelessWidget {
                               const SizedBox(height: ZplaySpacing.s8),
                               // Progress bar
                               ClipRRect(
-                                borderRadius: ZplayRadius.xsAll,
+                                borderRadius: ZplayRadius.fullAll,
                                 child: LinearProgressIndicator(
                                   value: percent,
                                   minHeight: ZplaySpacing.s4,
-                                  backgroundColor: tokens.borderDefault,
+                                  backgroundColor: tokens.fill,
                                   valueColor: AlwaysStoppedAnimation<Color>(tokens.accent),
                                 ),
                               ),
@@ -1635,7 +1619,6 @@ class _AudiobookCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final hasCover = book.coverImage.isNotEmpty;
-    final cardHoverGlow = AudiobookSettings.cardHoverGlow.value;
 
     return FocusableCard(
       onTap: () async {
@@ -1668,19 +1651,7 @@ class _AudiobookCard extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 color: tokens.surface,
-                borderRadius: ZplayRadius.mdAll,
-                boxShadow: [
-                  BoxShadow(
-                    // Hover may glow, and only while the user keeps
-                    // `cardHoverGlow` on. Focus draws the ring and nothing
-                    // else - no second edge, no glow, no depth change.
-                    color: state.hovered && cardHoverGlow
-                        ? tokens.accent.withValues(alpha: 0.35)
-                        : Colors.black.withValues(alpha: 0.4),
-                    blurRadius: state.hovered ? 16 : 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                borderRadius: BorderRadius.circular(ZplayLookRadius.card),
               ),
               child: Column(
                 // `stretch` for the same reason as the shelf cards: the ring's
@@ -1694,7 +1665,7 @@ class _AudiobookCard extends StatelessWidget {
                       tag: heroTag,
                       child: ClipRRect(
                         borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(ZplayRadius.md),
+                          top: Radius.circular(ZplayLookRadius.card),
                         ),
                         child: hasCover
                             ? CachedNetworkImage(
@@ -1764,7 +1735,7 @@ class _AudiobookCard extends StatelessWidget {
                                 color: isTorrent
                                     ? tokens.warning.withValues(alpha: 0.25)
                                     : tokens.accent.withValues(alpha: 0.2),
-                                borderRadius: ZplayRadius.xsAll,
+                                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,

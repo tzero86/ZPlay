@@ -339,13 +339,12 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
                         horizontal: ZplaySpacing.s12,
                       ),
                       decoration: BoxDecoration(
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.control,
+                        ),
                         color: isCurrent
                             ? tokens.accentSubtle
-                            : (state.hovered
-                                ? tokens.textPrimary.withValues(
-                                    alpha: ZplayOpacity.overlayHover)
-                                : null),
+                            : (state.hovered ? tokens.fillHover : null),
                       ),
                       child: Row(
                         children: [
@@ -357,7 +356,7 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
                             decoration: BoxDecoration(
                               color: isCurrent
                                   ? tokens.accentSubtle
-                                  : tokens.borderSubtle,
+                                  : tokens.fill,
                               shape: BoxShape.circle,
                             ),
                             child: Center(
@@ -499,18 +498,18 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
         // but it sits on the page surface rather than a white wash, and only
         // focus spends the accent.
         filled: true,
-        fillColor: tokens.surface,
+        fillColor: tokens.fill,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
         border: OutlineInputBorder(
-          borderRadius: ZplayRadius.mdAll,
-          borderSide: tokens.hairline,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: ZplayRadius.mdAll,
-          borderSide: tokens.hairline,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: ZplayRadius.mdAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           borderSide: BorderSide(color: tokens.accent, width: 1.5),
         ),
       ),
@@ -532,7 +531,7 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
         // the hero art behind it already supplies, and the last drop shadow on
         // the page outside the glyph one.
         ClipRRect(
-          borderRadius: ZplayRadius.mdAll,
+          borderRadius: ZplayRadius.cardAll,
           child: CachedNetworkImage(
             imageUrl: coverUrl,
             cacheManager: AppImageCache.manager,
@@ -609,7 +608,7 @@ class _MangaDetailsPageState extends State<MangaDetailsPage> {
         // a page whose every other edge is carried by spacing.
         Center(
           child: ClipRRect(
-            borderRadius: ZplayRadius.mdAll,
+            borderRadius: ZplayRadius.cardAll,
             child: CachedNetworkImage(
               imageUrl: coverUrl,
               cacheManager: AppImageCache.manager,

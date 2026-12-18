@@ -31,13 +31,8 @@ class MatchCard extends StatelessWidget {
         width: 330,
         height: 176,
         decoration: BoxDecoration(
-          color: tokens.surface,
-          borderRadius: ZplayRadius.smAll,
-          border: Border.all(
-            color: state.hovered
-                ? tokens.borderStrong.withValues(alpha: 0.8)
-                : Colors.transparent,
-          ),
+          color: state.hovered ? tokens.fillHover : tokens.surface,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.card),
         ),
         child: Padding(
           padding: const EdgeInsets.all(ZplaySpacing.s12),
@@ -48,7 +43,7 @@ class MatchCard extends StatelessWidget {
                 children: [
                   if (match.leagueLogo != null && match.leagueLogo!.isNotEmpty)
                     ClipRRect(
-                      borderRadius: ZplayRadius.xsAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                       child: SizedBox(
                         width: 18,
                         height: 18,
@@ -78,7 +73,7 @@ class MatchCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: tokens.danger,
-                        borderRadius: ZplayRadius.xsAll,
+                        borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,

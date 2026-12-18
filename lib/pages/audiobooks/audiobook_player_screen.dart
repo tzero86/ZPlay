@@ -464,8 +464,7 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
         return Dialog(
           backgroundColor: tokens.surfaceOverlay,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+            borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 490),
@@ -677,21 +676,10 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
                     // three steps, so the glass island and the search field — both
                     // [surface] — keep reading as panels on top of this.
                     color: tokens.surface,
-                    // 28 dp, and no hairline: a 1.2 px light edge around the
-                    // window is the border this design does not draw, and the
-                    // drop below already separates it from the scrim.
-                    borderRadius: BorderRadius.circular(28),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.75),
-                        blurRadius: 40,
-                        spreadRadius: 8,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
                     child: Stack(
                       children: [
                         // Background ambient cover blur & atmosphere
@@ -1122,17 +1110,7 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
                   color: context.tokens.surfaceOverlay.withValues(
                     alpha: ZplayOpacity.textPrimary,
                   ),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.12),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: palette.primaryColor.withValues(alpha: 0.22),
-                      blurRadius: 28,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1232,17 +1210,7 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
               color: context.tokens.surface.withValues(
                 alpha: ZplayOpacity.textPrimary,
               ),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: palette.primaryColor.withValues(alpha: 0.4),
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: palette.primaryColor.withValues(alpha: 0.3),
-                  blurRadius: 30,
-                ),
-              ],
+              borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1250,7 +1218,9 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
                 Row(
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.inside(ZplayLookRadius.panel, 20),
+                      ),
                       child: hasCover
                           ? CachedNetworkImage(
                               imageUrl: widget.audiobook.coverImage,
@@ -1263,7 +1233,7 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
                           : Container(
                               width: 48,
                               height: 48,
-                              color: Colors.white12,
+                              color: context.tokens.fill,
                             ),
                     ),
                     const SizedBox(width: 14),
@@ -1366,6 +1336,7 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
     AppThemePalette palette, {
     double artScale = 1.0,
   }) {
+    final tokens = context.tokens;
     final order = AudiobookSettings.componentOrder.value;
     final seekStyle = AudiobookSettings.customSeekbarStyle.value;
     final artStyle = AudiobookSettings.customArtworkStyle.value;
@@ -1459,11 +1430,10 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: BorderSide(
-                          color: palette.primaryColor.withValues(alpha: 0.5),
-                        ),
+                        backgroundColor: tokens.fill,
+                        side: BorderSide.none,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                         ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 20,
@@ -1493,20 +1463,10 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: palette.primaryColor.withValues(
-              alpha: _isPlaying ? 0.45 : 0.25,
-            ),
-            blurRadius: _isPlaying ? 32 : 18,
-            spreadRadius: _isPlaying ? 3 : 0,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
         child: hasCover
             ? CachedNetworkImage(
                 imageUrl: widget.audiobook.coverImage,
@@ -1549,21 +1509,9 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
           child: child,
         );
       },
-      child: Container(
+      child: SizedBox(
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: palette.primaryColor.withValues(
-                alpha: _isPlaying ? 0.45 : 0.2,
-              ),
-              blurRadius: _isPlaying ? 32 : 16,
-              spreadRadius: _isPlaying ? 4 : 1,
-            ),
-          ],
-        ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(size / 2),
           child: Stack(
@@ -1601,10 +1549,6 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
                 decoration: BoxDecoration(
                   color: tokens.bg,
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.35),
-                    width: 3,
-                  ),
                 ),
               ),
             ],
@@ -1625,7 +1569,7 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
           height: _isPlaying ? (8 + ((i % 5) * 4.5)) : 6,
           margin: const EdgeInsets.symmetric(horizontal: 2.5),
           decoration: BoxDecoration(
-            color: _isPlaying ? palette.primaryColor : Colors.white24,
+            color: _isPlaying ? palette.primaryColor : context.tokens.fill,
             borderRadius: BorderRadius.circular(2),
           ),
         );
@@ -1782,7 +1726,7 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
+          color: tokens.fill,
           borderRadius: ZplayRadius.fullAll,
         ),
         child: Text(
@@ -1808,10 +1752,10 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
     BorderRadius borderRadius;
 
     if (style == AudiobookPlayButtonStyle.liquidGlassNeo) {
-      borderRadius = BorderRadius.circular(20);
+      borderRadius = BorderRadius.circular(ZplayLookRadius.control);
       final glassStyle = LiquidGlassStyle(
         shape: LiquidGlassShape.continuousRoundedRectangle(
-          cornerRadius: 20,
+          cornerRadius: ZplayLookRadius.control,
           clipQuality: LiquidGlassClipQuality.exact,
           borderWidth: 1.6,
           lightIntensity: 1.5,
@@ -1861,36 +1805,23 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
         ),
       );
     } else if (style == AudiobookPlayButtonStyle.roundedSquare) {
-      borderRadius = BorderRadius.circular(16);
+      borderRadius = BorderRadius.circular(ZplayLookRadius.control);
       buttonCore = Container(
         width: 56,
         height: 56,
         decoration: BoxDecoration(
           color: palette.primaryColor,
           borderRadius: borderRadius,
-          boxShadow: [
-            BoxShadow(
-              color: palette.primaryColor.withValues(alpha: 0.5),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         child: Icon(icon, color: Colors.white, size: 32),
       );
     } else if (style == AudiobookPlayButtonStyle.accentPill) {
-      borderRadius = BorderRadius.circular(24);
+      borderRadius = ZplayRadius.fullAll;
       buttonCore = Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         decoration: BoxDecoration(
           color: palette.primaryColor,
           borderRadius: borderRadius,
-          boxShadow: [
-            BoxShadow(
-              color: palette.primaryColor.withValues(alpha: 0.4),
-              blurRadius: 14,
-            ),
-          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1917,13 +1848,6 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: palette.primaryColor,
-          boxShadow: [
-            BoxShadow(
-              color: palette.primaryColor.withValues(alpha: 0.6),
-              blurRadius: 20,
-              spreadRadius: 2,
-            ),
-          ],
         ),
         child: Icon(icon, color: Colors.white, size: 36),
       );
@@ -1955,7 +1879,7 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
             onTap: () {}, // Catch taps inside drawer
             child: ClipRRect(
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(24),
+                top: Radius.circular(ZplayLookRadius.sheet),
               ),
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
@@ -1968,10 +1892,7 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
                       alpha: ZplayOpacity.textPrimary,
                     ),
                     borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(24),
-                    ),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.12),
+                      top: Radius.circular(ZplayLookRadius.sheet),
                     ),
                   ),
                   child: Column(
@@ -1982,7 +1903,7 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
                         height: 4,
                         margin: const EdgeInsets.only(top: 10, bottom: 6),
                         decoration: BoxDecoration(
-                          color: Colors.white24,
+                          color: context.tokens.fill,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -2022,7 +1943,7 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
                                 color: palette.primaryColor.withValues(
                                   alpha: 0.2,
                                 ),
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                               ),
                               child: Text(
                                 '${widget.chapters.length} CHAPTERS',
@@ -2068,7 +1989,7 @@ class _AudiobookPlayerScreenState extends State<AudiobookPlayerScreen>
                             // this drawer was a second edge next to the one the
                             // chapter rows draw when the remote lands on them.
                             color: context.tokens.surface,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                           ),
                           child: TextField(
                             onChanged: (val) =>
@@ -2162,7 +2083,7 @@ class _PlayerIconButton extends StatelessWidget {
     final btn = Container(
       padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: context.tokens.fill,
         shape: BoxShape.circle,
       ),
       child: Icon(
@@ -2230,7 +2151,7 @@ class _VolumeButtonState extends State<_VolumeButton> {
                 trackHeight: 3,
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
                 activeTrackColor: widget.palette.primaryColor,
-                inactiveTrackColor: Colors.white24,
+                inactiveTrackColor: context.tokens.fill,
                 thumbColor: Colors.white,
               ),
               child: Slider(
@@ -2283,9 +2204,9 @@ class _ChapterListItemTile extends StatelessWidget {
                 color: isSelected
                     ? context.tokens.accent.withValues(alpha: 0.22)
                     : (state.highlighted
-                          ? Colors.white.withValues(alpha: 0.08)
+                          ? context.tokens.fill
                           : Colors.transparent),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
               ),
               child: Row(
                 children: [

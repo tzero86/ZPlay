@@ -749,7 +749,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                     color: settings.textColor.withValues(
                       alpha: ZplayOpacity.borderSubtle,
                     ),
-                    borderRadius: ReaderTokens.rounded4,
+                    borderRadius: ReaderTokens.rounded8,
                   ),
                 ),
                 const SizedBox(height: ReaderTokens.space12),
@@ -761,7 +761,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                   color: settings.textColor.withValues(
                     alpha: ZplayOpacity.borderSubtle,
                   ),
-                  borderRadius: ReaderTokens.rounded4,
+                  borderRadius: ReaderTokens.rounded8,
                 ),
               ),
             ],
@@ -839,6 +839,12 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
     return Drawer(
       backgroundColor: ReaderTokens.surfaceOverlay,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.horizontal(
+          right: Radius.circular(ZplayLookRadius.sheet),
+        ),
+      ),
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

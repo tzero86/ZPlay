@@ -339,7 +339,7 @@ class _FocusModeViewState extends State<FocusModeView> {
                                   ),
                                   child: InkWell(
                                     onTap: () => _goToLine(line.index),
-                                    borderRadius: ReaderTokens.rounded12,
+                                    borderRadius: ReaderTokens.rounded16,
                                     child: AnimatedContainer(
                                       duration: reduceMotion ? Duration.zero : ReaderTokens.motionFocusLine,
                                       curve: ReaderTokens.curveFocusLine,
@@ -348,23 +348,13 @@ class _FocusModeViewState extends State<FocusModeView> {
                                         color: isActive
                                             ? ReaderTokens.surface
                                             : Colors.transparent,
-                                        borderRadius: ReaderTokens.rounded12,
+                                        borderRadius: ReaderTokens.rounded16,
                                         border: Border.all(
                                           color: isActive
                                               ? ReaderTokens.accent.withValues(alpha: 0.65)
                                               : Colors.transparent,
                                           width: 1.4,
                                         ),
-                                        boxShadow: isActive
-                                            ? [
-                                                BoxShadow(
-                                                  color: ReaderTokens.accent.withValues(alpha: 0.28),
-                                                  blurRadius: 20,
-                                                  spreadRadius: 0,
-                                                  offset: Offset.zero,
-                                                ),
-                                              ]
-                                            : null,
                                       ),
                                       child: AnimatedDefaultTextStyle(
                                         duration: reduceMotion ? Duration.zero : ReaderTokens.motionFocusOpacity,
@@ -431,7 +421,6 @@ class _FocusModeViewState extends State<FocusModeView> {
                             border: Border.all(
                               color: ReaderTokens.accent.withValues(alpha: 0.40),
                             ),
-                            boxShadow: const [ReaderTokens.shadowSm],
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -467,8 +456,6 @@ class _FocusModeViewState extends State<FocusModeView> {
                               decoration: BoxDecoration(
                                 color: ReaderTokens.surfaceOverlay.withValues(alpha: 0.95),
                                 borderRadius: ReaderTokens.rounded24,
-                                border: Border.all(color: ReaderTokens.borderStrong),
-                                boxShadow: const [ReaderTokens.shadowSm],
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -516,7 +503,6 @@ class _FocusModeViewState extends State<FocusModeView> {
                             border: Border.all(
                               color: ReaderTokens.accent.withValues(alpha: 0.40),
                             ),
-                            boxShadow: const [ReaderTokens.shadowMd],
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -547,9 +533,7 @@ class _FocusModeViewState extends State<FocusModeView> {
                   child: Container(
                     decoration: BoxDecoration(
                       color: ReaderTokens.surfaceOverlay.withValues(alpha: 0.92),
-                      borderRadius: ReaderTokens.rounded32,
-                      border: Border.all(color: ReaderTokens.borderStrong),
-                      boxShadow: const [ReaderTokens.shadowMd],
+                      borderRadius: ReaderTokens.rounded24,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -562,7 +546,7 @@ class _FocusModeViewState extends State<FocusModeView> {
                           tooltip: 'Previous Line (Up Arrow)',
                           onPressed: () => _goToLine(_activeLineIndex - 1),
                         ),
-                        Container(height: 1, width: 24, color: ReaderTokens.borderStrong),
+                        const SizedBox(height: 1, width: 24),
                         IconButton(
                           icon: Icon(
                             Icons.keyboard_arrow_down_rounded,

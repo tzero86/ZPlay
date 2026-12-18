@@ -320,9 +320,9 @@ class _BooksPageState extends State<BooksPage> {
   /// canvas spent repeating chrome the user is already looking at. The search
   /// field was always the row's real job and now keeps the space.
   ///
-  /// The field is the shared one - the same fill, radius and hairline the
-  /// Search page types into - and it is capped at 540 dp and anchored left, so
-  /// it reads as a field rather than as a banner spanning a television.
+  /// The field is the shared one - the same fill and radius the Search page
+  /// types into - and it is capped at 540 dp and anchored left, so it reads as
+  /// a field rather than as a banner spanning a television.
   Widget _buildHeader() {
     final tokens = context.tokens;
     return Padding(
@@ -343,8 +343,7 @@ class _BooksPageState extends State<BooksPage> {
             height: 42,
             decoration: BoxDecoration(
               color: tokens.surface,
-              borderRadius: ZplayRadius.smAll,
-              border: Border.fromBorderSide(tokens.hairline),
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             ),
             child: TextField(
               controller: _searchController,
@@ -532,7 +531,7 @@ class _BooksSkeleton extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: tokens.surface,
-                    borderRadius: ZplayRadius.mdAll,
+                    borderRadius: ZplayRadius.cardAll,
                   ),
                 ),
               ),
@@ -540,7 +539,9 @@ class _BooksSkeleton extends StatelessWidget {
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: tokens.surface,
-                  borderRadius: ZplayRadius.xsAll,
+                  borderRadius: const BorderRadius.all(
+                    Radius.circular(ZplayLookRadius.tag),
+                  ),
                 ),
                 child: const SizedBox(height: 12),
               ),
@@ -552,7 +553,9 @@ class _BooksSkeleton extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: tokens.surface,
-                      borderRadius: ZplayRadius.xsAll,
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(ZplayLookRadius.tag),
+                      ),
                     ),
                     child: const SizedBox(height: 10),
                   ),
@@ -593,10 +596,9 @@ class _BookCard extends StatelessWidget {
           // its own note about focus adding exactly one edge.
           transform: Matrix4.translationValues(0, state.hovered ? -3 : 0, 0),
           // The ring is drawn around the whole card, cover *and* caption. One
-          // edge, no resting border, no accent glow, and a cover shadow that
-          // does not change with focus, so focus adds the ring and moves
-          // nothing. The radius is the shared card radius, so a book tile and a
-          // film poster round to the same shape.
+          // edge, no resting border, no accent glow, so focus adds the ring and
+          // moves nothing. The radius is the shared card radius, so a book tile
+          // and a film poster round to the same shape.
           child: Column(
             // `stretch`, because the ring's stack lays its child out with
             // loosened constraints: without it the card would size to its
@@ -607,11 +609,10 @@ class _BookCard extends StatelessWidget {
               Expanded(
                 child: Container(
                   decoration: const BoxDecoration(
-                    borderRadius: ZplayRadius.mdAll,
-                    boxShadow: [ReaderTokens.shadowMd],
+                    borderRadius: ZplayRadius.cardAll,
                   ),
                   child: ClipRRect(
-                    borderRadius: ZplayRadius.mdAll,
+                    borderRadius: ZplayRadius.cardAll,
                     child: Stack(
                       children: [
                         Positioned.fill(
@@ -669,7 +670,9 @@ class _BookCard extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: tokens.bg.withValues(alpha: 0.75),
-                                borderRadius: ZplayRadius.xsAll,
+                                borderRadius: const BorderRadius.all(
+                                  Radius.circular(ZplayLookRadius.tag),
+                                ),
                               ),
                               child: Text(
                                 book.year,

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 
 import '../../../services/iptv/hardcoded_channels.dart';
+import '../../../services/theme/app_theme_service.dart';
 
 // Adapted from VyseTV (GPL-3.0, Ayman): fixtures and broadcaster mapping from
 // ESPN's public scoreboard API, rewritten to use ZPlay's channel catalogue.
@@ -442,6 +443,6 @@ HardcodedChannel resolveBroadcast(String name) {
         short: name.length <= 4 ? name : name.substring(0, 3).toUpperCase(),
         category: 'Broadcast',
         keywords: const [],
-        gradient: const [Color(0xFF171A2E), Color(0xFF0D0F18)],
+        gradient: const [ZplaySurfaces.surface, ZplaySurfaces.bg],
       );
 }

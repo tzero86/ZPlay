@@ -155,8 +155,11 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
     return OutlinedButton.icon(
       style: OutlinedButton.styleFrom(
         foregroundColor: tokens.textPrimary,
-        side: BorderSide(color: tokens.borderStrong),
-        shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+        backgroundColor: tokens.fill,
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+        ),
         padding: const EdgeInsets.symmetric(
           horizontal: 10,
           vertical: ZplaySpacing.s8,
@@ -190,21 +193,19 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
           hintStyle: ZplayType.body.toStyle(color: tokens.textDisabled),
           prefixIcon: Icon(Icons.search_rounded, color: tokens.textDisabled),
           border: OutlineInputBorder(
-            borderRadius: ZplayRadius.smAll,
-            borderSide: tokens.hairlineStrong,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+            borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: ZplayRadius.smAll,
-            borderSide: tokens.hairlineStrong,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+            borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: ZplayRadius.smAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             borderSide: BorderSide(color: palette.primaryColor),
           ),
           filled: true,
-          fillColor: tokens.textPrimary.withValues(
-            alpha: ZplayOpacity.borderFaint,
-          ),
+          fillColor: tokens.fill,
           isDense: true,
         ),
         onChanged: (v) => setState(() => _searchQuery = v),
@@ -324,7 +325,7 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: ZplayRadius.smAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         onTap: () {
           Navigator.push(
             context,
@@ -343,11 +344,8 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
             vertical: ZplaySpacing.s12,
           ),
           decoration: BoxDecoration(
-            color: tokens.textPrimary.withValues(
-              alpha: ZplayOpacity.borderFaint,
-            ),
-            borderRadius: ZplayRadius.smAll,
-            border: Border.all(color: tokens.borderDefault),
+            color: tokens.fill,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,7 +453,9 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
                                 color: palette.primaryColor.withValues(
                                   alpha: 0.15,
                                 ),
-                                borderRadius: ZplayRadius.xsAll,
+                                borderRadius: BorderRadius.circular(
+                                  ZplayLookRadius.tag,
+                                ),
                               ),
                               child: Text(
                                 'Exp: ${p.expiry}',
@@ -471,8 +471,10 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
                                 vertical: 1.5,
                               ),
                               decoration: BoxDecoration(
-                                color: tokens.borderDefault,
-                                borderRadius: ZplayRadius.xsAll,
+                                color: tokens.fill,
+                                borderRadius: BorderRadius.circular(
+                                  ZplayLookRadius.tag,
+                                ),
                               ),
                               child: Text(
                                 'Conn: ${p.activeConnections}/${p.maxConnections}',
@@ -502,8 +504,10 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
                                           ? tokens.danger.withValues(
                                               alpha: 0.15,
                                             )
-                                          : tokens.borderDefault),
-                                borderRadius: ZplayRadius.xsAll,
+                                          : tokens.fill),
+                                borderRadius: BorderRadius.circular(
+                                  ZplayLookRadius.tag,
+                                ),
                               ),
                               child: Text(
                                 p.portal.source,
@@ -563,7 +567,7 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
               decoration: BoxDecoration(
                 color: palette.primaryColor.withValues(alpha: 0.15),
-                borderRadius: ZplayRadius.xsAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 'Exp: ${group.portal.expiry}',
@@ -576,8 +580,8 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
               decoration: BoxDecoration(
-                color: tokens.borderDefault,
-                borderRadius: ZplayRadius.xsAll,
+                color: tokens.fill,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 'Conn: ${group.portal.activeConnections}/${group.portal.maxConnections}',
@@ -600,8 +604,8 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
                             'reddit',
                           )
                           ? tokens.danger.withValues(alpha: 0.15)
-                          : tokens.borderDefault),
-                borderRadius: ZplayRadius.xsAll,
+                          : tokens.fill),
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 group.portal.portal.source,
@@ -630,13 +634,7 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
 
     return ExpansionTile(
       collapsedShape: const RoundedRectangleBorder(),
-      shape: RoundedRectangleBorder(
-        side: BorderSide(
-          color: tokens.textPrimary.withValues(
-            alpha: ZplayOpacity.borderMedium,
-          ),
-        ),
-      ),
+      shape: const RoundedRectangleBorder(),
       backgroundColor: Colors.transparent,
       collapsedBackgroundColor: Colors.transparent,
       title: Row(
@@ -781,7 +779,7 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
       child: ListTile(
         leading: hit.stream.icon.isNotEmpty
             ? ClipRRect(
-                borderRadius: ZplayRadius.xsAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                 child: CachedNetworkImage(
                   imageUrl: hit.stream.icon,
                   cacheManager: AppImageCache.manager,
@@ -809,11 +807,11 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
           horizontal: 10,
           vertical: ZplaySpacing.s4,
         ),
-        shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
-        tileColor: tokens.textPrimary.withValues(
-          alpha: ZplayOpacity.borderFaint,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         ),
-        hoverColor: tokens.borderDefault,
+        tileColor: tokens.fill,
+        hoverColor: tokens.fillHover,
         onTap: () {
           Navigator.pop(context);
           widget.onChannelSelected(hit.streamUrl, hit.stream.name);
@@ -898,13 +896,7 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
 
     return ExpansionTile(
       collapsedShape: const RoundedRectangleBorder(),
-      shape: RoundedRectangleBorder(
-        side: BorderSide(
-          color: tokens.textPrimary.withValues(
-            alpha: ZplayOpacity.borderMedium,
-          ),
-        ),
-      ),
+      shape: const RoundedRectangleBorder(),
       backgroundColor: Colors.transparent,
       collapsedBackgroundColor: Colors.transparent,
       title: Row(
@@ -1010,7 +1002,9 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
                     return Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.control,
+                        ),
                         onTap: () {
                           Navigator.pop(context);
                           widget.onChannelSelected(ch.url, ch.name);
@@ -1021,17 +1015,18 @@ class _MultiNutzChannelSheetState extends State<MultiNutzChannelSheet> {
                             vertical: ZplaySpacing.s8,
                           ),
                           decoration: BoxDecoration(
-                            color: tokens.textPrimary.withValues(
-                              alpha: ZplayOpacity.borderFaint,
+                            color: tokens.fill,
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.control,
                             ),
-                            borderRadius: ZplayRadius.smAll,
-                            border: Border.all(color: tokens.borderSubtle),
                           ),
                           child: Row(
                             children: [
                               if (ch.logo.isNotEmpty)
                                 ClipRRect(
-                                  borderRadius: ZplayRadius.xsAll,
+                                  borderRadius: BorderRadius.circular(
+                                    ZplayLookRadius.tag,
+                                  ),
                                   child: CachedNetworkImage(
                                     imageUrl: ch.logo,
                                     cacheManager: AppImageCache.manager,

@@ -69,7 +69,9 @@ class _IptvFieldsDialogState extends State<_IptvFieldsDialog> {
     final tokens = context.tokens;
     return AlertDialog(
       backgroundColor: tokens.surfaceOverlay,
-      shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.mdAll),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
+      ),
       title: Text(
         widget.title,
         style: ZplayType.title.toStyle(color: tokens.textPrimary),
@@ -112,17 +114,21 @@ class _IptvFieldsDialogState extends State<_IptvFieldsDialog> {
                       color: tokens.textDisabled,
                     ),
                     filled: true,
-                    fillColor: tokens.surface,
+                    fillColor: tokens.fill,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: ZplaySpacing.s12,
                       vertical: ZplaySpacing.s12,
                     ),
                     border: OutlineInputBorder(
-                      borderRadius: ZplayRadius.smAll,
-                      borderSide: tokens.hairline,
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.control,
+                      ),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.control,
+                      ),
                       borderSide: BorderSide(color: tokens.accent),
                     ),
                   ),

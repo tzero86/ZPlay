@@ -256,7 +256,7 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
           // No `side`: the dialog is a pushed surface, so its own edge is the
           // radius and the scrim behind it, not a hairline drawn round a box.
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(isMobile ? ZplayRadius.md : ZplayRadius.lg),
+            borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -427,7 +427,11 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                   _ctrl.setScrapeSource(s);
                   setState(() {});
                 },
-                shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.mdAll),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(ZplayLookRadius.panel),
+                  ),
+                ),
                 color: tokens.surfaceOverlay,
                 child: Container(
                   padding: EdgeInsets.symmetric(
@@ -438,7 +442,7 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                   // on the bar rather than a second boxed button.
                   decoration: BoxDecoration(
                     color: tokens.surfaceRaised,
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -499,7 +503,9 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                                     ),
                                     decoration: BoxDecoration(
                                       color: tokens.info.withValues(alpha: 0.2),
-                                      borderRadius: ZplayRadius.xsAll,
+                                      borderRadius: BorderRadius.circular(
+                                        ZplayLookRadius.tag,
+                                      ),
                                     ),
                                     child: Text(
                                       '9.6k+',
@@ -614,7 +620,7 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
               // state, not a boxed panel on the dialog.
               decoration: BoxDecoration(
                 color: tokens.accentSubtle,
-                borderRadius: ZplayRadius.smAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
               ),
               child: Wrap(
                 spacing: 8,
@@ -757,10 +763,25 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                       labelText: 'Server URL (e.g. http://example.com:8080)',
                       isDense: true,
                       filled: true,
-                      fillColor: tokens.surfaceRaised,
-                      border: InputBorder.none,
-                      focusedBorder: UnderlineInputBorder(
-                        borderSide: tokens.hairline,
+                      fillColor: tokens.fill,
+                      contentPadding: const EdgeInsets.all(12),
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide(color: tokens.accent),
                       ),
                     ),
                   ),
@@ -775,10 +796,25 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                             labelText: 'Username',
                             isDense: true,
                             filled: true,
-                            fillColor: tokens.surfaceRaised,
-                            border: InputBorder.none,
-                            focusedBorder: UnderlineInputBorder(
-                              borderSide: tokens.hairline,
+                            fillColor: tokens.fill,
+                            contentPadding: const EdgeInsets.all(12),
+                            border: const OutlineInputBorder(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(ZplayLookRadius.control),
+                              ),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: const OutlineInputBorder(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(ZplayLookRadius.control),
+                              ),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: const BorderRadius.all(
+                                Radius.circular(ZplayLookRadius.control),
+                              ),
+                              borderSide: BorderSide(color: tokens.accent),
                             ),
                           ),
                         ),
@@ -793,10 +829,25 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                             labelText: 'Password',
                             isDense: true,
                             filled: true,
-                            fillColor: tokens.surfaceRaised,
-                            border: InputBorder.none,
-                            focusedBorder: UnderlineInputBorder(
-                              borderSide: tokens.hairline,
+                            fillColor: tokens.fill,
+                            contentPadding: const EdgeInsets.all(12),
+                            border: const OutlineInputBorder(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(ZplayLookRadius.control),
+                              ),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: const OutlineInputBorder(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(ZplayLookRadius.control),
+                              ),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: const BorderRadius.all(
+                                Radius.circular(ZplayLookRadius.control),
+                              ),
+                              borderSide: BorderSide(color: tokens.accent),
                             ),
                             suffixIcon: IconButton(
                               icon: Icon(
@@ -978,7 +1029,9 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                                     alpha: ZplayOpacity.overlayHover,
                                   )
                                 : Colors.transparent),
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.control,
+                        ),
                       ),
                       child: _buildPortalCardContent(
                         context: context,
@@ -1040,7 +1093,9 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
     bool isMobile, {
     EdgeInsets? padding,
     OutlinedBorder shape = const RoundedRectangleBorder(
-      borderRadius: ZplayRadius.smAll,
+      borderRadius: BorderRadius.all(
+        Radius.circular(ZplayLookRadius.control),
+      ),
     ),
   }) {
     return ButtonStyle(
@@ -1146,7 +1201,7 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
               decoration: BoxDecoration(
                 color: tokens.accent.withValues(alpha: 0.15),
-                borderRadius: ZplayRadius.xsAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 'Exp: ${p.expiry}',
@@ -1157,8 +1212,8 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
               decoration: BoxDecoration(
-                color: tokens.borderDefault,
-                borderRadius: ZplayRadius.xsAll,
+                color: tokens.fill,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 'Conn: ${p.activeConnections}/${p.maxConnections}',
@@ -1175,8 +1230,8 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                     ? tokens.info.withValues(alpha: 0.15)
                     : (p.portal.source.toLowerCase().contains('reddit')
                           ? tokens.danger.withValues(alpha: 0.15)
-                          : tokens.borderDefault),
-                borderRadius: ZplayRadius.xsAll,
+                          : tokens.fill),
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 p.portal.source,
@@ -1357,7 +1412,7 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                       alpha: ZplayOpacity.overlayHover,
                     )
                   : Colors.transparent),
-          borderRadius: ZplayRadius.smAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1453,7 +1508,7 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: tokens.accentSubtle,
-                borderRadius: ZplayRadius.smAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
               ),
               child: Wrap(
                 spacing: 8,
@@ -1584,10 +1639,25 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                       labelText: 'Playlist Name',
                       isDense: true,
                       filled: true,
-                      fillColor: tokens.surfaceRaised,
-                      border: InputBorder.none,
-                      focusedBorder: UnderlineInputBorder(
-                        borderSide: tokens.hairline,
+                      fillColor: tokens.fill,
+                      contentPadding: const EdgeInsets.all(12),
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide(color: tokens.accent),
                       ),
                     ),
                   ),
@@ -1599,10 +1669,25 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                       labelText: 'M3U / M3U8 URL',
                       isDense: true,
                       filled: true,
-                      fillColor: tokens.surfaceRaised,
-                      border: InputBorder.none,
-                      focusedBorder: UnderlineInputBorder(
-                        borderSide: tokens.hairline,
+                      fillColor: tokens.fill,
+                      contentPadding: const EdgeInsets.all(12),
+                      border: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: const OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(ZplayLookRadius.control),
+                        ),
+                        borderSide: BorderSide(color: tokens.accent),
                       ),
                     ),
                   ),
@@ -1688,7 +1773,9 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                                         alpha: ZplayOpacity.overlayHover,
                                       )
                                     : Colors.transparent),
-                            borderRadius: ZplayRadius.smAll,
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.control,
+                            ),
                           ),
                           child: _buildM3uCardContent(
                             context: context,
@@ -1801,7 +1888,7 @@ class _IptvPortalsModalState extends State<IptvPortalsModal>
                 ),
                 decoration: BoxDecoration(
                   color: tokens.accent.withValues(alpha: 0.15),
-                  borderRadius: ZplayRadius.xsAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                 ),
                 child: Text(
                   '${pl.channels.length} ch',

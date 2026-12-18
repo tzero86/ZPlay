@@ -202,8 +202,8 @@ class _PlaylistCard extends StatelessWidget {
           ZplaySpacing.s12,
         ),
         decoration: BoxDecoration(
-          color: state.hovered ? tokens.surface : tokens.surface.withValues(alpha: 0.6),
-          borderRadius: ZplayRadius.smAll,
+          color: state.hovered ? tokens.fillHover : tokens.surface,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.card),
         ),
         child: Row(
           children: [

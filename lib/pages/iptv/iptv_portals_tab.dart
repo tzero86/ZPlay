@@ -360,8 +360,10 @@ class _PortalCard extends StatelessWidget {
           ZplaySpacing.s12,
         ),
         decoration: BoxDecoration(
-          color: selected || state.hovered ? tokens.surface : tokens.surface.withValues(alpha: 0.6),
-          borderRadius: ZplayRadius.smAll,
+          color: selected
+              ? tokens.fillStrong
+              : (state.hovered ? tokens.fillHover : tokens.surface),
+          borderRadius: BorderRadius.circular(ZplayLookRadius.card),
         ),
         child: Row(
           children: [

@@ -77,7 +77,7 @@ class MatchDetailPage extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: tokens.danger,
-                      borderRadius: ZplayRadius.xsAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                     ),
                     child: Text(
                       'LIVE · ${match.status}',
@@ -156,19 +156,20 @@ class MatchDetailPage extends StatelessWidget {
                               duration: ZplayMotion.fast,
                               padding: const EdgeInsets.all(ZplaySpacing.s12),
                               decoration: BoxDecoration(
-                                color: tokens.surface,
-                                borderRadius: ZplayRadius.smAll,
-                                border: Border.all(
-                                  color: state.hovered
-                                      ? tokens.borderStrong
-                                      : Colors.transparent,
+                                color: state.hovered
+                                    ? tokens.fillHover
+                                    : tokens.surface,
+                                borderRadius: BorderRadius.circular(
+                                  ZplayLookRadius.card,
                                 ),
                               ),
                               child: Row(
                                 children: [
                                   if (channel.backdropUrl != null)
                                     ClipRRect(
-                                      borderRadius: ZplayRadius.xsAll,
+                                      borderRadius: BorderRadius.circular(
+                                        ZplayLookRadius.tag,
+                                      ),
                                       child: SizedBox(
                                         width: 44,
                                         height: 32,

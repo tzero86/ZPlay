@@ -11,7 +11,6 @@ import '../../../widgets/common/card_badges.dart';
 import '../../../widgets/common/focusable_card.dart';
 import '../../../widgets/common/section_header.dart';
 import '../../../widgets/common/slider_arrow.dart';
-import 'reader_design_tokens.dart';
 import '../epub_reader_page.dart';
 import '../pdf_reader_page.dart';
 import '../../../services/storage/app_image_cache.dart';
@@ -271,8 +270,7 @@ class _ContinueReadingCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Cover with progress bar. One edge: the ring is on the whole
-              // card, the cover keeps a resting shadow that focus does not
-              // change, and the cover itself carries no border.
+              // card and the cover itself carries no border.
               Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -280,11 +278,10 @@ class _ContinueReadingCard extends StatelessWidget {
                     height: 180,
                     width: 140,
                     decoration: const BoxDecoration(
-                      borderRadius: ZplayRadius.mdAll,
-                      boxShadow: [ReaderTokens.shadowMd],
+                      borderRadius: ZplayRadius.cardAll,
                     ),
                     child: ClipRRect(
-                      borderRadius: ZplayRadius.mdAll,
+                      borderRadius: ZplayRadius.cardAll,
                       child: item.coverUrl.isNotEmpty
                           ? CachedNetworkImage(
                               imageUrl: item.coverUrl,
@@ -365,7 +362,7 @@ class _ContinueReadingCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: tokens.bg.withValues(alpha: 0.5),
                       borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(ZplayRadius.sm),
+                        bottom: Radius.circular(ZplayLookRadius.card),
                       ),
                     ),
                     child: FractionallySizedBox(
@@ -375,7 +372,7 @@ class _ContinueReadingCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: tokens.accent,
                           borderRadius: const BorderRadius.vertical(
-                            bottom: Radius.circular(ZplayRadius.sm),
+                            bottom: Radius.circular(ZplayLookRadius.card),
                           ),
                         ),
                       ),

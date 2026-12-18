@@ -292,17 +292,10 @@ class _AudiobookDetailPageState extends State<AudiobookDetailPage> {
       width: width,
       height: height,
       decoration: const BoxDecoration(
-        borderRadius: ZplayRadius.lgAll,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black54,
-            blurRadius: 20,
-            offset: Offset(0, 8),
-          ),
-        ],
+        borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.card)),
       ),
       child: ClipRRect(
-        borderRadius: ZplayRadius.lgAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
         child: book.coverImage.isNotEmpty
             ? CachedNetworkImage(
                 imageUrl: book.coverImage,
@@ -341,7 +334,7 @@ class _AudiobookDetailPageState extends State<AudiobookDetailPage> {
             color: isTorrent
                 ? tokens.warning.withValues(alpha: 0.25)
                 : tokens.accentSubtle,
-            borderRadius: ZplayRadius.xsAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
           ),
           child: Text(
             isTorrent ? 'AUDIOBOOKBAY (TORRENT)' : book.source.toUpperCase(),
@@ -416,7 +409,7 @@ class _ChapterTile extends StatelessWidget {
                 color: state.highlighted
                     ? tokens.surfaceOverlay
                     : tokens.surface,
-                borderRadius: ZplayRadius.mdAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(ZplaySpacing.s16),

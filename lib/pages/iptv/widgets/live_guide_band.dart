@@ -202,7 +202,7 @@ class _LiveGuideBandState extends State<LiveGuideBand> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: tokens.surface,
-        borderRadius: ZplayRadius.mdAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
       ),
       child: Padding(
         padding: const EdgeInsets.all(ZplaySpacing.s8),
@@ -243,7 +243,7 @@ class _LiveGuideBandState extends State<LiveGuideBand> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: tokens.surface,
-        borderRadius: ZplayRadius.mdAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
       ),
       child: Padding(
         padding: const EdgeInsets.all(ZplaySpacing.s16),
@@ -404,10 +404,8 @@ class _LiveGuideBandState extends State<LiveGuideBand> {
             ),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: state.highlighted
-                  ? tokens.borderStrong
-                  : tokens.borderDefault,
-              borderRadius: ZplayRadius.smAll,
+              color: state.highlighted ? tokens.fillHover : tokens.fill,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -502,8 +500,10 @@ class _GuideChannelRow extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected
               ? tokens.accentSubtle
-              : (state.highlighted ? tokens.borderDefault : Colors.transparent),
-          borderRadius: ZplayRadius.smAll,
+              : (state.highlighted ? tokens.fillHover : Colors.transparent),
+          borderRadius: BorderRadius.circular(
+            ZplayLookRadius.inside(ZplayLookRadius.panel, ZplaySpacing.s8),
+          ),
         ),
         child: Row(
           children: [
@@ -514,8 +514,8 @@ class _GuideChannelRow extends StatelessWidget {
                 vertical: ZplaySpacing.s4,
               ),
               decoration: BoxDecoration(
-                color: tokens.borderStrong,
-                borderRadius: ZplayRadius.xsAll,
+                color: tokens.fillStrong,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 channel.short,
@@ -553,7 +553,7 @@ class _GuideChannelRow extends StatelessWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 color: tokens.danger,
-                borderRadius: ZplayRadius.xsAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -607,7 +607,7 @@ class _LiveProgressBar extends StatelessWidget {
     final fraction = entry.progress;
 
     return ClipRRect(
-      borderRadius: ZplayRadius.xsAll,
+      borderRadius: ZplayRadius.fullAll,
       child: SizedBox(
         height: ZplaySpacing.s4,
         // `double.infinity` so the track spans the pane: the guide's column is
@@ -618,11 +618,7 @@ class _LiveProgressBar extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ColoredBox(
-              color: tokens.textPrimary.withValues(
-                alpha: ZplayOpacity.borderMedium,
-              ),
-            ),
+            ColoredBox(color: tokens.fillStrong),
             Align(
               alignment: Alignment.centerLeft,
               child: FractionallySizedBox(
@@ -652,7 +648,9 @@ class _UpcomingRow extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: tokens.bg,
-        borderRadius: ZplayRadius.xsAll,
+        borderRadius: BorderRadius.circular(
+          ZplayLookRadius.inside(ZplayLookRadius.panel, ZplaySpacing.s16),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(

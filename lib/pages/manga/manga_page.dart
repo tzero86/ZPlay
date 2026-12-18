@@ -256,8 +256,8 @@ class _MangaPageState extends State<MangaPage> {
         // its own shape.
         return Dialog(
           backgroundColor: tokens.surfaceOverlay,
-          shape: const RoundedRectangleBorder(
-            borderRadius: ZplayRadius.lgAll,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
@@ -284,8 +284,7 @@ class _MangaPageState extends State<MangaPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: ZplaySpacing.s16),
-                  Divider(color: tokens.borderDefault),
+                  const SizedBox(height: ZplaySpacing.s32),
                   const SizedBox(height: ZplaySpacing.s12),
 
                   Text(
@@ -352,9 +351,7 @@ class _MangaPageState extends State<MangaPage> {
                     },
                   ),
 
-                  const SizedBox(height: ZplaySpacing.s12),
-                  Divider(color: tokens.borderDefault),
-                  const SizedBox(height: ZplaySpacing.s12),
+                  const SizedBox(height: ZplaySpacing.s40),
 
                   SizedBox(
                     width: double.infinity,
@@ -675,7 +672,7 @@ class _MangaPageState extends State<MangaPage> {
   /// A form field is the one container this language keeps, because its fill is
   /// its content: the field sits on the bare canvas at rest and on the row's own
   /// tint once the grid is under it, and its fill keeps the query readable on
-  /// both. The border is the quiet hairline, swapped for the accent only while
+  /// both. It has no resting outline; the accent border appears only while
   /// the field actually has focus - the 1.5 dp accent outline this replaces was
   /// latched to "a query was submitted", which lit the accent on a field the user
   /// had already walked away from.
@@ -694,21 +691,21 @@ class _MangaPageState extends State<MangaPage> {
           hintStyle: ZplayType.subtitle.toStyle(color: tokens.textSecondary),
           prefixIcon: Icon(Icons.search_rounded, color: tokens.accent),
           filled: true,
-          fillColor: tokens.surface,
+          fillColor: tokens.fill,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: ZplaySpacing.s20,
             vertical: ZplaySpacing.s12,
           ),
           border: OutlineInputBorder(
-            borderRadius: ZplayRadius.lgAll,
-            borderSide: tokens.hairline,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+            borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: ZplayRadius.lgAll,
-            borderSide: tokens.hairline,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+            borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: ZplayRadius.lgAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             borderSide: BorderSide(color: tokens.accent, width: 1.5),
           ),
           suffixIcon: _searchQuery.isNotEmpty
@@ -999,7 +996,7 @@ class _ContinueReadingSliderState extends State<_ContinueReadingSlider> {
                 Stack(
                   children: [
                     ClipRRect(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: ZplayRadius.cardAll,
                       child: SizedBox(
                         width: sizing.cardWidth,
                         height: sizing.posterHeight,
@@ -1021,7 +1018,9 @@ class _ContinueReadingSliderState extends State<_ContinueReadingSlider> {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             color: tokens.bg.withValues(alpha: 0.85),
-                            borderRadius: ZplayRadius.xsAll,
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.tag,
+                            ),
                           ),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
@@ -1154,10 +1153,8 @@ class _ClearGenreChip extends StatelessWidget {
           constraints: BoxConstraints(minWidth: height),
           padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s8),
           decoration: BoxDecoration(
-            color: state.highlighted
-                ? tokens.borderStrong
-                : tokens.borderSubtle,
-            borderRadius: ZplayRadius.smAll,
+            color: state.highlighted ? tokens.fillHover : tokens.fill,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
           ),
           child: Center(
             child: Icon(

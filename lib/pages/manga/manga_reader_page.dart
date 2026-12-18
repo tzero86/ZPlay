@@ -413,7 +413,9 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
           // No `side`: the fill is what makes this a modal. The 1 dp
           // `hairlineStrong` outline it carried was the boxed-chrome idiom this
           // language drops everywhere else.
-          shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.lgAll),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 490),
             child: Padding(
@@ -452,8 +454,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  Divider(color: tokens.borderDefault),
+                  const SizedBox(height: 32),
                   const SizedBox(height: 12),
 
                   Text(
@@ -793,15 +794,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: tokens.surfaceOverlay.withValues(alpha: 0.92),
-        borderRadius: ZplayRadius.lgAll,
-        border: Border.all(color: tokens.borderStrong),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.5),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -810,7 +803,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: palette.primaryColor.withValues(alpha: 0.2),
-              borderRadius: ZplayRadius.smAll,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
             ),
             child: Text(
               hasNext ? 'UP NEXT' : 'CHAPTER FINISHED',
@@ -855,8 +848,10 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                   horizontal: 28,
                   vertical: 14,
                 ),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: ZplayRadius.mdAll,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(
+                    ZplayLookRadius.control,
+                  ),
                 ),
               ),
             )
@@ -872,9 +867,12 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                 style: ZplayType.label.toStyle(color: tokens.textPrimary),
               ),
               style: OutlinedButton.styleFrom(
-                side: tokens.hairlineStrong,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: ZplayRadius.mdAll,
+                backgroundColor: tokens.fill,
+                side: BorderSide.none,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(
+                    ZplayLookRadius.control,
+                  ),
                 ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -902,7 +900,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 8 : 14, vertical: 8),
       decoration: BoxDecoration(
         color: tokens.surfaceOverlay.withValues(alpha: 0.85),
-        borderRadius: ZplayRadius.mdAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
         // Fill only. This panel is drawn inside the bottom bar, so the
         // `borderStrong` outline it carried was a Border.all left in the bar -
         // the same boxed band the zoom cluster next to the slider lost.
@@ -940,7 +938,7 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                   ),
                   decoration: BoxDecoration(
                     color: palette.primaryColor.withValues(alpha: 0.18),
-                    borderRadius: ZplayRadius.xsAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                     // The badge's fill says what it is; the accent outline it
                     // carried was a second indicator, and the action row's
                     // "Page N / M" badge never had one.
@@ -965,6 +963,10 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
               itemCount: _pageUrls.length,
               itemBuilder: (context, index) {
                 final isCurrent = index == _currentPageIndex;
+                final thumbRadius = ZplayLookRadius.inside(
+                  ZplayLookRadius.panel,
+                  ZplaySpacing.s8,
+                );
                 return FocusableCard(
                   onTap: () => _jumpToPage(index),
                   builder: (context, _) => AnimatedContainer(
@@ -973,27 +975,20 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                     margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(
                       color: tokens.surface,
-                      borderRadius: ZplayRadius.smAll,
-                      border: Border.all(
-                        color: isCurrent
-                            ? palette.primaryColor
-                            : tokens.borderStrong,
-                        width: isCurrent ? 2.2 : 1.0,
-                      ),
-                      boxShadow: isCurrent
-                          ? [
-                              BoxShadow(
-                                color: palette.primaryColor.withValues(
-                                  alpha: 0.45,
-                                ),
-                                blurRadius: 10,
-                                offset: const Offset(0, 2),
-                              ),
-                            ]
+                      borderRadius: BorderRadius.circular(thumbRadius),
+                      border: isCurrent
+                          ? Border.all(
+                              color: palette.primaryColor,
+                              width: 2.2,
+                            )
                           : null,
                     ),
                     child: ClipRRect(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.circular(
+                        isCurrent
+                            ? ZplayLookRadius.inside(thumbRadius, 2.2)
+                            : thumbRadius,
+                      ),
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
@@ -1046,7 +1041,9 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                                   color: isCurrent
                                       ? palette.primaryColor
                                       : Colors.black.withValues(alpha: 0.7),
-                                  borderRadius: ZplayRadius.xsAll,
+                                  borderRadius: BorderRadius.circular(
+                                    ZplayLookRadius.tag,
+                                  ),
                                 ),
                                 child: Text(
                                   '${index + 1}',
@@ -1304,8 +1301,8 @@ class _MangaReaderPageState extends State<MangaReaderPage> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: tokens.borderStrong,
-                        borderRadius: ZplayRadius.smAll,
+                        color: tokens.fillStrong,
+                        borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                       ),
                       child: Text(
                         'Page ${_currentPageIndex + 1} / ${_pageUrls.isNotEmpty ? _pageUrls.length : "?"}',

@@ -201,10 +201,8 @@ class _MangaCategoryDropdownState extends State<MangaCategoryDropdown>
               // exists to remove.
               color: isSelectedGenre || _isOpen
                   ? tokens.accentSubtle
-                  : (state.highlighted
-                        ? tokens.borderStrong
-                        : tokens.borderDefault),
-              borderRadius: ZplayRadius.mdAll,
+                  : (state.highlighted ? tokens.fillHover : tokens.fill),
+              borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -216,8 +214,13 @@ class _MangaCategoryDropdownState extends State<MangaCategoryDropdown>
                   decoration: BoxDecoration(
                     color: isSelectedGenre
                         ? tokens.accentSubtle
-                        : tokens.borderSubtle,
-                    borderRadius: ZplayRadius.smAll,
+                        : tokens.fill,
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.inside(
+                        ZplayLookRadius.chip,
+                        ZplaySpacing.s8,
+                      ),
+                    ),
                   ),
                   child: Icon(
                     genreIcon,
@@ -432,18 +435,13 @@ class _DropdownOverlayContentState extends State<_DropdownOverlayContent> {
                     // near-black gradient, the 1.5 dp accent border, the accent
                     // bloom under it and the 24-sigma full-panel
                     // `BackdropFilter` this design language warns about. What
-                    // is left is one neutral drop, which is the only thing a
+                    // is left is one neutral fill, which is the only thing a
                     // menu needs to sit above the page.
                     decoration: BoxDecoration(
                       color: tokens.surfaceOverlay,
-                      borderRadius: ZplayRadius.lgAll,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.6),
-                          blurRadius: 28,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.panel,
+                      ),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -466,16 +464,17 @@ class _DropdownOverlayContentState extends State<_DropdownOverlayContent> {
                             ZplaySpacing.s16,
                             ZplaySpacing.s12,
                           ),
-                          // A filter input is a form field, so it keeps a fill
-                          // and its hairline. What went was a white 0.06 wash
-                          // inside a white 0.08 border - a box drawn around a
-                          // box, neither of which said "type here".
+                          // A filter input is a form field, so it keeps a fill.
                           child: Container(
                             height: 38,
                             decoration: BoxDecoration(
-                              color: tokens.surface,
-                              borderRadius: ZplayRadius.smAll,
-                              border: Border.fromBorderSide(tokens.hairline),
+                              color: tokens.fill,
+                              borderRadius: BorderRadius.circular(
+                                ZplayLookRadius.inside(
+                                  ZplayLookRadius.panel,
+                                  ZplaySpacing.s16,
+                                ),
+                              ),
                             ),
                             child: TextField(
                               controller: _filterController,
@@ -647,7 +646,9 @@ class _CategoryItemTile extends StatelessWidget {
   });
 
   /// The tile's own radius, also handed to the ring so it hugs the fill.
-  static const BorderRadius _radius = ZplayRadius.smAll;
+  static final BorderRadius _radius = BorderRadius.circular(
+    ZplayLookRadius.inside(ZplayLookRadius.panel, ZplaySpacing.s12),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -671,9 +672,7 @@ class _CategoryItemTile extends StatelessWidget {
             color: isSelected
                 ? tokens.accentSubtle
                 : (state.highlighted
-                      ? tokens.textPrimary.withValues(
-                          alpha: ZplayOpacity.overlayHover,
-                        )
+                      ? tokens.fillHover
                       : Colors.transparent),
             borderRadius: _radius,
           ),

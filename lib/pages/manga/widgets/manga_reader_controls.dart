@@ -133,8 +133,8 @@ class ReaderChoiceChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected
               ? tokens.accentSubtle
-              : (state.highlighted ? tokens.borderStrong : tokens.borderDefault),
-          borderRadius: ZplayRadius.xsAll,
+              : (state.highlighted ? tokens.fillHover : tokens.fill),
+          borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -146,7 +146,6 @@ class ReaderChoiceChip extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: swatch,
                   shape: BoxShape.circle,
-                  border: Border.all(color: tokens.borderStrong),
                 ),
               ),
               const SizedBox(width: ZplaySpacing.s8),
@@ -198,8 +197,7 @@ Future<T?> _openChoiceMenu<T>(
     context: context,
     color: tokens.surfaceOverlay,
     shape: RoundedRectangleBorder(
-      borderRadius: ZplayRadius.smAll,
-      side: tokens.hairlineStrong,
+      borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
     ),
     position: RelativeRect.fromLTRB(
       topLeft.dx,

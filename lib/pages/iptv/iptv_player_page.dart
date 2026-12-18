@@ -701,9 +701,8 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s24, vertical: 14),
                       decoration: BoxDecoration(
-                        color: tokens.bg.withValues(alpha: 0.75),
-                        borderRadius: ZplayRadius.mdAll,
-                        border: Border.all(color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.5)),
+                        color: tokens.surfaceOverlay.withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -738,7 +737,7 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                       padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s24, vertical: ZplaySpacing.s20),
                       decoration: BoxDecoration(
                         color: tokens.bg.withValues(alpha: 0.9),
-                        borderRadius: ZplayRadius.mdAll,
+                        borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
                         border: Border.all(color: tokens.danger.withValues(alpha: 0.5)),
                       ),
                       child: Column(
@@ -789,15 +788,7 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
                         decoration: BoxDecoration(
                           color: tokens.surfaceOverlay.withValues(alpha: 0.90),
-                          borderRadius: ZplayRadius.mdAll,
-                          border: Border.all(color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.6), width: 1.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.3),
-                              blurRadius: 20,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -845,15 +836,7 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
                         decoration: BoxDecoration(
                           color: tokens.surfaceOverlay.withValues(alpha: 0.90),
-                          borderRadius: ZplayRadius.mdAll,
-                          border: Border.all(color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.6), width: 1.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.3),
-                              blurRadius: 20,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -913,7 +896,7 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: ZplaySpacing.s2),
                                             decoration: BoxDecoration(
                                               color: isLive ? tokens.danger : AppThemeService.currentPalette.value.primaryColor,
-                                              borderRadius: ZplayRadius.xsAll,
+                                              borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                                             ),
                                             child: Text(
                                               isLive
@@ -1105,20 +1088,20 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                                             _startHideControlsTimer();
                                           }
                                         },
-                                        borderRadius: ZplayRadius.smAll,
+                                        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s8, vertical: 5),
                                           decoration: BoxDecoration(
                                             color: _showAspectMenu
                                                 ? AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.3)
-                                                : tokens.textPrimary.withValues(alpha: ZplayOpacity.borderStrong),
-                                            borderRadius: ZplayRadius.smAll,
-                                            border: Border.all(
-                                              color: _showAspectMenu
-                                                  ? AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.6)
-                                                  : tokens.textPrimary.withValues(alpha: ZplayOpacity.overlayHover),
-                                              width: 1,
-                                            ),
+                                                : tokens.fill,
+                                            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+                                            border: _showAspectMenu
+                                                ? Border.all(
+                                                    color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.6),
+                                                    width: 1,
+                                                  )
+                                                : null,
                                           ),
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
@@ -1194,10 +1177,6 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                     child: Container(
                       decoration: BoxDecoration(
                         color: tokens.bg.withValues(alpha: 0.95),
-                        border: Border(left: BorderSide(color: tokens.surfaceOverlay, width: 1.2)),
-                        boxShadow: const [
-                          BoxShadow(color: Colors.black87, blurRadius: 24, offset: Offset(-6, 0)),
-                        ],
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s16, vertical: 18),
                       child: Column(
@@ -1225,7 +1204,7 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: ZplaySpacing.s2),
                                 decoration: BoxDecoration(
                                   color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.2),
-                                  borderRadius: ZplayRadius.smAll,
+                                  borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                                 ),
                                 child: Text(
                                   '${_hits.length}',
@@ -1260,14 +1239,14 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                                     decoration: BoxDecoration(
                                       color: isSelected
                                           ? AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.25)
-                                          : tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-                                      borderRadius: ZplayRadius.smAll,
-                                      border: Border.all(
-                                        color: isSelected
-                                            ? AppThemeService.currentPalette.value.primaryColor
-                                            : tokens.borderDefault,
-                                        width: isSelected ? 1.4 : 1.0,
-                                      ),
+                                          : tokens.fill,
+                                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+                                      border: isSelected
+                                          ? Border.all(
+                                              color: AppThemeService.currentPalette.value.primaryColor,
+                                              width: 1.4,
+                                            )
+                                          : null,
                                     ),
                                     child: Row(
                                       children: [
@@ -1291,13 +1270,12 @@ class _IptvPlayerPageState extends State<IptvPlayerPage>
                                           width: 38,
                                           height: 28,
                                           decoration: BoxDecoration(
-                                            color: tokens.bg,
-                                            borderRadius: ZplayRadius.xsAll,
-                                            border: Border.all(color: tokens.surfaceOverlay),
+                                            color: tokens.fill,
+                                            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                                           ),
                                           child: hit.stream.icon.isNotEmpty
                                               ? ClipRRect(
-                                                  borderRadius: ZplayRadius.xsAll,
+                                                  borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                                                   child: CachedNetworkImage(
                                                     imageUrl: hit.stream.icon,
                                                     cacheManager: AppImageCache.manager,
@@ -1552,12 +1530,6 @@ class _IptvCustomProgressBarState extends State<_IptvCustomProgressBar> {
                               decoration: BoxDecoration(
                                 color: tokens.textPrimary,
                                 shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppThemeService.currentPalette.value.primaryColor.withValues(alpha: 0.5),
-                                    blurRadius: 6,
-                                  ),
-                                ],
                               ),
                             ),
                           ),
@@ -1571,14 +1543,7 @@ class _IptvCustomProgressBarState extends State<_IptvCustomProgressBar> {
                                 padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s8, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: tokens.surface,
-                                  borderRadius: ZplayRadius.xsAll,
-                                  border: Border.all(
-                                    color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium),
-                                    width: 1,
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 2)),
-                                  ],
+                                  borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                                 ),
                                 child: Text(
                                   _formatDuration(duration * (_hoverX! / width)),

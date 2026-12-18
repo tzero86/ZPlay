@@ -286,7 +286,9 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
           // had to compete with.
           decoration: BoxDecoration(
             color: tokens.surface,
-            borderRadius: ZplayRadius.sheetTop,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(ZplayLookRadius.sheet),
+            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -302,8 +304,8 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                   width: 44,
                   height: 4.5,
                   decoration: BoxDecoration(
-                    color: tokens.textPrimary.withValues(alpha: ZplayOpacity.overlayHover),
-                    borderRadius: ZplayRadius.xsAll,
+                    color: tokens.fillHover,
+                    borderRadius: ZplayRadius.fullAll,
                   ),
                 ),
               ),
@@ -318,7 +320,9 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        borderRadius: ZplayRadius.mdAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.card,
+                        ),
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -346,7 +350,9 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
                                   color: tokens.danger,
-                                  borderRadius: ZplayRadius.xsAll,
+                                  borderRadius: BorderRadius.circular(
+                                    ZplayLookRadius.tag,
+                                  ),
                                 ),
                                 child: Text(
                                   'LIVE',
@@ -374,7 +380,9 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                       Tooltip(
                         message: _isSelecting ? 'Cancel Selection' : 'Manage / Delete Channels',
                         child: FocusableInkWell(
-                          borderRadius: ZplayRadius.smAll,
+                          borderRadius: BorderRadius.circular(
+                            ZplayLookRadius.control,
+                          ),
                           onTap: () {
                             setState(() {
                               _isSelecting = !_isSelecting;
@@ -395,7 +403,9 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
 
                     // Close Button
                     FocusableInkWell(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.control,
+                      ),
                       onTap: () => Navigator.pop(context),
                       child: SizedBox(
                         width: 44,
@@ -416,8 +426,10 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                     // The fill is the field's whole shape: a resting hairline
                     // drew a second box on a surface that already reads as one.
                     decoration: BoxDecoration(
-                      color: tokens.borderSubtle,
-                      borderRadius: ZplayRadius.smAll,
+                      color: tokens.fill,
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.control,
+                      ),
                     ),
                     child: TextField(
                       controller: _searchController,
@@ -464,13 +476,20 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                   // hairline that used to sit on top of it was a second edge.
                   decoration: BoxDecoration(
                     color: tokens.accentSubtle,
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.control,
+                    ),
                   ),
                   child: Row(
                     children: [
                       // Select All / Deselect All
                       FocusableInkWell(
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.inside(
+                            ZplayLookRadius.control,
+                            ZplaySpacing.s8,
+                          ),
+                        ),
                         onTap: () {
                           setState(() {
                             if (allSelected) {
@@ -508,14 +527,24 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                       const Spacer(),
                       // Delete Selected
                       FocusableInkWell(
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.inside(
+                            ZplayLookRadius.control,
+                            ZplaySpacing.s8,
+                          ),
+                        ),
                         enabled: _selectedUrls.isNotEmpty,
                         onTap: _selectedUrls.isEmpty ? null : _deleteSelectedStreams,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s12, vertical: 7),
                           decoration: BoxDecoration(
-                            color: _selectedUrls.isEmpty ? tokens.borderStrong : tokens.danger,
-                            borderRadius: ZplayRadius.smAll,
+                            color: _selectedUrls.isEmpty ? tokens.fill : tokens.danger,
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.inside(
+                                ZplayLookRadius.control,
+                                ZplaySpacing.s8,
+                              ),
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -546,8 +575,10 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                   decoration: BoxDecoration(
-                    color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-                    borderRadius: ZplayRadius.smAll,
+                    color: tokens.fill,
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.control,
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -644,7 +675,9 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                                   ),
                                   const SizedBox(height: ZplaySpacing.s8),
                                   FocusableInkWell(
-                                    borderRadius: ZplayRadius.smAll,
+                                    borderRadius: BorderRadius.circular(
+                                      ZplayLookRadius.control,
+                                    ),
                                     onTap: () {
                                       _searchController.clear();
                                       setState(() => _searchQuery = '');
@@ -701,8 +734,10 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                                     // and no resting fill of its own.
                                     color: isSelected
                                         ? tokens.accentSubtle
-                                        : (state.highlighted ? tokens.borderDefault : Colors.transparent),
-                                    borderRadius: ZplayRadius.mdAll,
+                                        : (state.highlighted ? tokens.fillHover : Colors.transparent),
+                                    borderRadius: BorderRadius.circular(
+                                      ZplayLookRadius.control,
+                                    ),
                                   ),
                                   child: Row(
                                     children: [
@@ -714,7 +749,7 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                                           decoration: BoxDecoration(
                                             color: isSelected
                                                 ? tokens.accent
-                                                : tokens.borderStrong,
+                                                : tokens.fillStrong,
                                             shape: BoxShape.circle,
                                           ),
                                           child: isSelected
@@ -790,8 +825,10 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                                                     Container(
                                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                       decoration: BoxDecoration(
-                                                        color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium),
-                                                        borderRadius: ZplayRadius.xsAll,
+                                                        color: tokens.fillHover,
+                                                        borderRadius: BorderRadius.circular(
+                                                          ZplayLookRadius.tag,
+                                                        ),
                                                       ),
                                                       child: Text(
                                                         'FREE',
@@ -810,8 +847,10 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium),
-                                          borderRadius: ZplayRadius.xsAll,
+                                          color: tokens.fillHover,
+                                          borderRadius: BorderRadius.circular(
+                                            ZplayLookRadius.tag,
+                                          ),
                                         ),
                                         child: Text(
                                           hit.stream.containerExt.toUpperCase(),
@@ -868,7 +907,9 @@ class _IptvChannelSheetState extends State<IptvChannelSheet> {
                     // text-only control - the primary pill above is the only
                     // filled button in the bar.
                     FocusableInkWell(
-                      borderRadius: ZplayRadius.mdAll,
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.control,
+                      ),
                       enabled: !isScanning,
                       onTap: isScanning ? null : () => _ctrl.getMoreChannels(),
                       child: Padding(

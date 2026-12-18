@@ -214,15 +214,7 @@ class _ComicReaderViewState extends State<ComicReaderView> with SingleTickerProv
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                   decoration: BoxDecoration(
                     color: ReaderTokens.surfaceOverlay.withValues(alpha: 0.88),
-                    borderRadius: ReaderTokens.rounded32,
-                    border: Border.all(color: ReaderTokens.borderStrong),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.4),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
+                    borderRadius: ReaderTokens.rounded24,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -256,7 +248,7 @@ class _ComicReaderViewState extends State<ComicReaderView> with SingleTickerProv
                       ),
 
                       const SizedBox(width: 4),
-                      Container(height: 18, width: 1, color: ReaderTokens.borderStrong),
+                      const SizedBox(height: 18, width: 1),
                       const SizedBox(width: 4),
 
                       // Reset / Fit

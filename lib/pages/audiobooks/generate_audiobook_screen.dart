@@ -137,7 +137,9 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: tokens.surfaceOverlay,
-            shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.mdAll),
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.panel)),
+            ),
             title: Row(
               children: [
                 Icon(Icons.call_split_rounded, color: tokens.accent),
@@ -257,7 +259,9 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: tokens.surfaceOverlay,
-        shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.mdAll),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.panel)),
+        ),
         title: const Text('Remove Generation Job?'),
         content: Text('Remove "${job.fileName}" from the generation list?'),
         actions: [
@@ -271,7 +275,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
           // nothing about the irreversible action.
           FocusableInkWell(
             onTap: () => Navigator.pop(ctx, true),
-            borderRadius: ZplayRadius.smAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             hoverColor: tokens.textPrimary.withValues(alpha: 0.08),
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -325,7 +329,9 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
         builder: (ctx, setDlgState) {
           return AlertDialog(
             backgroundColor: tokens.surfaceOverlay,
-            shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.lgAll),
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.panel)),
+            ),
             title: Row(
               children: [
                 Icon(Icons.upload_file_rounded, color: tokens.accent),
@@ -353,7 +359,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: tokens.surface,
-                        borderRadius: ZplayRadius.smAll,
+                        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                       ),
                       child: ListView(
                         shrinkWrap: true,
@@ -371,8 +377,19 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                         labelText: 'Audiobook Title',
                         labelStyle: ZplayType.bodySmall.toStyle(color: tokens.textSecondary),
                         filled: true,
-                        fillColor: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-                        border: const OutlineInputBorder(borderRadius: ZplayRadius.smAll),
+                        fillColor: tokens.fill,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+                          borderSide: BorderSide(color: tokens.accent, width: 1.5),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -383,8 +400,19 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                         labelText: 'Author / Narrator',
                         labelStyle: ZplayType.bodySmall.toStyle(color: tokens.textSecondary),
                         filled: true,
-                        fillColor: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-                        border: const OutlineInputBorder(borderRadius: ZplayRadius.smAll),
+                        fillColor: tokens.fill,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+                          borderSide: BorderSide(color: tokens.accent, width: 1.5),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -393,7 +421,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                       children: [
                         if (pickedCoverFile != null)
                           ClipRRect(
-                            borderRadius: ZplayRadius.smAll,
+                            borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                             child: Image.file(pickedCoverFile!, width: 44, height: 44, fit: BoxFit.cover),
                           )
                         else
@@ -401,8 +429,8 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: tokens.borderStrong,
-                              borderRadius: ZplayRadius.smAll,
+                              color: tokens.fill,
+                              borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                             ),
                             child: Icon(Icons.image_rounded, color: tokens.textMuted),
                           ),
@@ -419,7 +447,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                               });
                             }
                           },
-                          borderRadius: ZplayRadius.smAll,
+                          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                           hoverColor: tokens.textPrimary.withValues(alpha: 0.08),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
@@ -648,7 +676,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: tokens.surface,
-                      borderRadius: ZplayRadius.mdAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                     ),
                     child: Column(
                       children: [
@@ -689,7 +717,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: tokens.surface,
-        borderRadius: ZplayRadius.mdAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -701,7 +729,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                 height: 36,
                 decoration: BoxDecoration(
                   color: tokens.accent.withValues(alpha: 0.2),
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                 ),
                 child: Icon(Icons.record_voice_over_rounded, color: tokens.accent, size: 20),
               ),
@@ -729,10 +757,8 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              // A form field keeps a fill even without its hairline — the same
-              // faint wash the dialogs' text fields use.
-              color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-              borderRadius: ZplayRadius.smAll,
+              color: tokens.fill,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
@@ -753,8 +779,8 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: tokens.borderDefault,
-                            borderRadius: ZplayRadius.xsAll,
+                            color: tokens.fill,
+                            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                           ),
                           child: Text(
                             voice.group,
@@ -803,7 +829,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
             ),
             FocusableInkWell(
               onTap: _loadDownloadedEpubs,
-              borderRadius: ZplayRadius.smAll,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
               hoverColor: tokens.textPrimary.withValues(alpha: 0.08),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -837,7 +863,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: tokens.surface,
-                  borderRadius: ZplayRadius.mdAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                 ),
                 child: Row(
                   children: [
@@ -846,8 +872,10 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                       width: 65,
                       height: 145,
                       decoration: BoxDecoration(
-                        color: tokens.borderStrong,
-                        borderRadius: ZplayRadius.smAll,
+                        color: tokens.fill,
+                        borderRadius: BorderRadius.circular(
+                          ZplayLookRadius.inside(ZplayLookRadius.card, 10),
+                        ),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: epub.coverPath != null
@@ -890,7 +918,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                               decoration: BoxDecoration(
                                 color: tokens.accent,
-                                borderRadius: ZplayRadius.smAll,
+                                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -926,7 +954,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
     return FocusableInkWell(
       onTap: _isUploading ? null : _pickAndUploadEpub,
       enabled: !_isUploading,
-      borderRadius: ZplayRadius.mdAll,
+      borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
       hoverColor: tokens.textPrimary.withValues(alpha: 0.08),
       child: Container(
         padding: const EdgeInsets.all(22),
@@ -939,7 +967,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: ZplayRadius.mdAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
         ),
         child: Row(
           children: [
@@ -948,7 +976,9 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
               height: 48,
               decoration: BoxDecoration(
                 color: tokens.accent.withValues(alpha: 0.25),
-                borderRadius: ZplayRadius.mdAll,
+                borderRadius: BorderRadius.circular(
+                  ZplayLookRadius.inside(ZplayLookRadius.panel, 22),
+                ),
               ),
               child: _isUploading
                   ? Padding(
@@ -1004,7 +1034,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: tokens.surface,
-        borderRadius: ZplayRadius.mdAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1016,8 +1046,10 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                 width: 48,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: tokens.borderStrong,
-                  borderRadius: ZplayRadius.smAll,
+                  color: tokens.fill,
+                  borderRadius: BorderRadius.circular(
+                    ZplayLookRadius.inside(ZplayLookRadius.card, 14),
+                  ),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: job.coverPath != null && File(job.coverPath!).existsSync()
@@ -1042,7 +1074,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
                             color: statusColor.withValues(alpha: 0.15),
-                            borderRadius: ZplayRadius.xsAll,
+                            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                           ),
                           child: Text(
                             statusLabel,
@@ -1078,10 +1110,10 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
           if (!isDone && !isFailed) ...[
             const SizedBox(height: 12),
             ClipRRect(
-              borderRadius: ZplayRadius.xsAll,
+              borderRadius: ZplayRadius.fullAll,
               child: LinearProgressIndicator(
                 value: job.progress > 0 ? job.progress : null,
-                backgroundColor: tokens.borderStrong,
+                backgroundColor: tokens.fill,
                 color: tokens.accent,
                 minHeight: 5,
               ),
@@ -1136,7 +1168,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                 // Upload Personal Audiobook Banner
                 FocusableInkWell(
                   onTap: _openCustomAudiobookUploadDialog,
-                  borderRadius: ZplayRadius.mdAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
                   hoverColor: tokens.textPrimary.withValues(alpha: 0.08),
                   child: Container(
                     padding: const EdgeInsets.all(22),
@@ -1149,7 +1181,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
-                      borderRadius: ZplayRadius.mdAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
                     ),
                     child: Row(
                       children: [
@@ -1158,7 +1190,9 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                           height: 48,
                           decoration: BoxDecoration(
                             color: tokens.success.withValues(alpha: 0.2),
-                            borderRadius: ZplayRadius.mdAll,
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.inside(ZplayLookRadius.panel, 22),
+                            ),
                           ),
                           child: Icon(Icons.library_add_rounded, color: tokens.success, size: 26),
                         ),
@@ -1201,7 +1235,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: tokens.surface,
-                      borderRadius: ZplayRadius.mdAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                     ),
                     child: Column(
                       children: [
@@ -1240,7 +1274,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: tokens.surface,
-        borderRadius: ZplayRadius.mdAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
       ),
       child: Row(
         children: [
@@ -1249,8 +1283,10 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
             width: 48,
             height: 64,
             decoration: BoxDecoration(
-              color: tokens.borderStrong,
-              borderRadius: ZplayRadius.smAll,
+              color: tokens.fill,
+              borderRadius: BorderRadius.circular(
+                ZplayLookRadius.inside(ZplayLookRadius.card, 14),
+              ),
             ),
             clipBehavior: Clip.antiAlias,
             child: book.coverPath != null && File(book.coverPath!).existsSync()
@@ -1288,7 +1324,9 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                 context: context,
                 builder: (ctx) => AlertDialog(
                   backgroundColor: tokens.surfaceOverlay,
-                  shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.mdAll),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(ZplayLookRadius.panel)),
+                  ),
                   title: const Text('Delete Audiobook?'),
                   content: Text('Delete "${book.title}" from your library?'),
                   actions: [
@@ -1299,7 +1337,7 @@ class _GenerateAudiobookScreenState extends State<GenerateAudiobookScreen>
                     ),
                     FocusableInkWell(
                       onTap: () => Navigator.pop(ctx, true),
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                       hoverColor: tokens.textPrimary.withValues(alpha: 0.08),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(

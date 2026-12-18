@@ -154,7 +154,11 @@ class _IptvPortalBrowserPageState extends State<IptvPortalBrowserPage> {
         return Dialog(
           // A dialog carries its own surface: fill only, no resting outline.
           backgroundColor: tokens.surfaceOverlay,
-          shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.lgAll),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.panel),
+            ),
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 500),
             child: Padding(
@@ -242,7 +246,7 @@ class _IptvPortalBrowserPageState extends State<IptvPortalBrowserPage> {
                               SliderTheme(
                                 data: SliderTheme.of(context).copyWith(
                                   activeTrackColor: tokens.accent,
-                                  inactiveTrackColor: tokens.borderStrong,
+                                  inactiveTrackColor: tokens.fillStrong,
                                   thumbColor: tokens.accent,
                                   trackHeight: 3,
                                 ),
@@ -799,7 +803,9 @@ class _IptvPortalBrowserPageState extends State<IptvPortalBrowserPage> {
               decoration: BoxDecoration(
                 // Sheet surface only: no top hairline, the rounded top reads as chrome.
                 color: tokens.surfaceOverlay,
-                borderRadius: ZplayRadius.sheetTop,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(ZplayLookRadius.sheet),
+                ),
               ),
               child: Column(
                 children: [
@@ -1063,7 +1069,9 @@ class _IptvPortalBrowserPageState extends State<IptvPortalBrowserPage> {
                               vertical: ZplaySpacing.s8,
                             ),
                             shape: const RoundedRectangleBorder(
-                              borderRadius: ZplayRadius.smAll,
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(ZplayLookRadius.control),
+                              ),
                             ),
                           ),
                           icon: _isCheckingAlive
@@ -1201,7 +1209,9 @@ class _IptvPortalBrowserPageState extends State<IptvPortalBrowserPage> {
                           // what marks it as the category control.
                           FocusableInkWell(
                             onTap: () => _showMobileCategorySheet(context),
-                            borderRadius: ZplayRadius.smAll,
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(ZplayLookRadius.chip),
+                            ),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: ZplaySpacing.s8,
@@ -1527,9 +1537,11 @@ class _IptvPortalBrowserPageState extends State<IptvPortalBrowserPage> {
                 )
               : null,
           filled: true,
-          fillColor: tokens.surface,
+          fillColor: tokens.fill,
           border: const OutlineInputBorder(
-            borderRadius: ZplayRadius.smAll,
+            borderRadius: BorderRadius.all(
+              Radius.circular(ZplayLookRadius.control),
+            ),
             borderSide: BorderSide.none,
           ),
           contentPadding: contentPadding,
@@ -1561,7 +1573,7 @@ class _IptvPortalBrowserPageState extends State<IptvPortalBrowserPage> {
           // The selected tab is the only accent fill; unselected tabs are
           // text-only, so the group reads without a container behind it.
           color: isSelected ? tokens.accent : Colors.transparent,
-          borderRadius: ZplayRadius.smAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1842,10 +1854,8 @@ class _CategoryListRow extends StatelessWidget {
             // lift. Neither draws a border, and unselected rows stay flat.
             color: isSelected
                 ? tokens.accentSubtle
-                : (state.highlighted
-                      ? tokens.borderSubtle
-                      : Colors.transparent),
-            borderRadius: ZplayRadius.smAll,
+                : (state.highlighted ? tokens.fill : Colors.transparent),
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           ),
           child: Row(
             children: [
@@ -2025,7 +2035,7 @@ class _LiveChannelRowState extends State<_LiveChannelRow> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: tokens.danger,
-        borderRadius: ZplayRadius.xsAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -2057,8 +2067,8 @@ class _LiveChannelRowState extends State<_LiveChannelRow> {
         layout == _ChannelRowLayout.detailed &&
         MediaQuery.sizeOf(context).width < 440;
     final radius = layout == _ChannelRowLayout.grid
-        ? ZplayRadius.mdAll
-        : ZplayRadius.smAll;
+        ? BorderRadius.circular(ZplayLookRadius.card)
+        : BorderRadius.circular(ZplayLookRadius.control);
     final horizontalPadding = switch (layout) {
       _ChannelRowLayout.detailed =>
         isVerySmall ? ZplaySpacing.s8 : ZplaySpacing.s12,
@@ -2084,7 +2094,7 @@ class _LiveChannelRowState extends State<_LiveChannelRow> {
               // Resting rows are a plain surface; highlight lifts the fill
               // only. The radius is the one shape difference between a list
               // row and a grid card.
-              color: state.highlighted ? tokens.borderStrong : tokens.surface,
+              color: state.highlighted ? tokens.surfaceRaised : tokens.surface,
               borderRadius: radius,
             ),
             child: switch (layout) {
@@ -2155,11 +2165,16 @@ class _LiveChannelRowState extends State<_LiveChannelRow> {
             padding: const EdgeInsets.all(ZplaySpacing.s4),
             decoration: BoxDecoration(
               color: tokens.bg,
-              borderRadius: ZplayRadius.xsAll,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
             ),
             child: s.icon.isNotEmpty
                 ? ClipRRect(
-                    borderRadius: ZplayRadius.xsAll,
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.inside(
+                        ZplayLookRadius.tag,
+                        ZplaySpacing.s4,
+                      ),
+                    ),
                     child: CachedNetworkImage(
                       imageUrl: s.icon,
                       cacheManager: AppImageCache.manager,
@@ -2193,8 +2208,8 @@ class _LiveChannelRowState extends State<_LiveChannelRow> {
             vertical: ZplaySpacing.s4,
           ),
           decoration: BoxDecoration(
-            color: tokens.borderStrong,
-            borderRadius: ZplayRadius.xsAll,
+            color: tokens.fill,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
           ),
           child: Text(
             badgeLabel,
@@ -2340,12 +2355,14 @@ class _LiveChannelRowState extends State<_LiveChannelRow> {
                 decoration: BoxDecoration(
                   color: (state.highlighted || playState.highlighted)
                       ? tokens.accent
-                      : tokens.borderSubtle,
+                      : tokens.fill,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.play_arrow_rounded,
-                  color: tokens.onAccent,
+                  color: (state.highlighted || playState.highlighted)
+                      ? tokens.onAccent
+                      : tokens.textPrimary,
                   size: 20,
                 ),
               ),
@@ -2376,10 +2393,15 @@ class _LiveChannelRowState extends State<_LiveChannelRow> {
                 padding: const EdgeInsets.all(ZplaySpacing.s2),
                 decoration: BoxDecoration(
                   color: tokens.bg,
-                  borderRadius: ZplayRadius.xsAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                 ),
                 child: ClipRRect(
-                  borderRadius: ZplayRadius.xsAll,
+                  borderRadius: BorderRadius.circular(
+                    ZplayLookRadius.inside(
+                      ZplayLookRadius.tag,
+                      ZplaySpacing.s2,
+                    ),
+                  ),
                   child: CachedNetworkImage(
                     imageUrl: s.icon,
                     cacheManager: AppImageCache.manager,
@@ -2400,8 +2422,8 @@ class _LiveChannelRowState extends State<_LiveChannelRow> {
                   vertical: ZplaySpacing.s2,
                 ),
                 decoration: BoxDecoration(
-                  color: tokens.borderSubtle,
-                  borderRadius: ZplayRadius.xsAll,
+                  color: tokens.fill,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                 ),
                 child: Text(
                   '#${widget.index}',
@@ -2446,10 +2468,8 @@ class _LiveChannelRowState extends State<_LiveChannelRow> {
                 vertical: ZplaySpacing.s2,
               ),
               decoration: BoxDecoration(
-                color: tokens.textPrimary.withValues(
-                  alpha: ZplayOpacity.borderMedium,
-                ),
-                borderRadius: ZplayRadius.xsAll,
+                color: tokens.fill,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               ),
               child: Text(
                 s.containerExt.toUpperCase(),
@@ -2462,12 +2482,12 @@ class _LiveChannelRowState extends State<_LiveChannelRow> {
               width: 26,
               height: 26,
               decoration: BoxDecoration(
-                color: state.highlighted ? tokens.accent : tokens.borderSubtle,
+                color: state.highlighted ? tokens.accent : tokens.fill,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.play_arrow_rounded,
-                color: tokens.onAccent,
+                color: state.highlighted ? tokens.onAccent : tokens.textPrimary,
                 size: 16,
               ),
             ),
@@ -2496,7 +2516,7 @@ class _LiveChannelRowState extends State<_LiveChannelRow> {
             width: 32,
             height: 24,
             child: ClipRRect(
-              borderRadius: ZplayRadius.xsAll,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               child: CachedNetworkImage(
                 imageUrl: s.icon,
                 cacheManager: AppImageCache.manager,
@@ -2578,10 +2598,10 @@ class _VodSeriesCardState extends State<_VodSeriesCard> {
                   decoration: BoxDecoration(
                     // Fill only — no frame and no glow around the poster.
                     color: tokens.surface,
-                    borderRadius: ZplayRadius.mdAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                   ),
                   child: ClipRRect(
-                    borderRadius: ZplayRadius.mdAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -2788,7 +2808,9 @@ class _SeriesEpisodesSheetState extends State<_SeriesEpisodesSheet> {
       decoration: BoxDecoration(
         // Sheet surface only: no top hairline; the rounded top is the chrome.
         color: tokens.surfaceOverlay,
-        borderRadius: ZplayRadius.sheetTop,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(ZplayLookRadius.sheet),
+        ),
       ),
       child: Column(
         children: [
@@ -2860,9 +2882,11 @@ class _SeriesEpisodesSheetState extends State<_SeriesEpisodesSheet> {
                           ),
                           decoration: BoxDecoration(
                             color: state.highlighted
-                                ? tokens.borderStrong
+                                ? tokens.surfaceRaised
                                 : tokens.surface,
-                            borderRadius: ZplayRadius.smAll,
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.control,
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -2873,7 +2897,9 @@ class _SeriesEpisodesSheetState extends State<_SeriesEpisodesSheet> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: tokens.accentSubtle,
-                                  borderRadius: ZplayRadius.xsAll,
+                                  borderRadius: BorderRadius.circular(
+                                    ZplayLookRadius.tag,
+                                  ),
                                 ),
                                 child: Text(
                                   'S${ep.season}E${ep.episode}',
