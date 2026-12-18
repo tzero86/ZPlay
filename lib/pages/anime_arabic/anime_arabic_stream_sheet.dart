@@ -136,7 +136,7 @@ class _AnimeArabicStreamSheetState extends State<AnimeArabicStreamSheet> {
       title: widget.details.title,
       subtitle: _isScraping ? 'جاري فحص السيرفرات...' : null,
       leading: ClipRRect(
-        borderRadius: ZplayRadius.smAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
         child: CachedNetworkImage(
           imageUrl: widget.details.displayCover,
           cacheManager: AppImageCache.manager,
@@ -244,7 +244,7 @@ class _AnimeArabicStreamSheetState extends State<AnimeArabicStreamSheet> {
             // A fill and the app's one ring; the row draws no border box of
             // its own and nothing glows.
             color: tokens.surface,
-            borderRadius: ZplayRadius.smAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.control),
           ),
           child: Row(
             children: [

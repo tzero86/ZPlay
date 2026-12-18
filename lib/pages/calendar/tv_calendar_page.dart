@@ -277,8 +277,8 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
             width: isMobile ? 110 : 180,
             height: 36,
             decoration: BoxDecoration(
-              color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-              borderRadius: ZplayRadius.smAll,
+              color: tokens.fill,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             ),
             child: TextField(
               controller: _searchController,
@@ -353,7 +353,7 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
                     padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                     decoration: BoxDecoration(
                       color: isSelected ? tokens.accentSubtle : tokens.surface,
-                      borderRadius: BorderRadius.circular(ZplayRadius.md),
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -430,8 +430,8 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
-              color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-              borderRadius: BorderRadius.circular(ZplayRadius.sm),
+              color: tokens.fill,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -481,7 +481,7 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: isSelected ? tokens.accentSubtle : tokens.surface,
-                      borderRadius: BorderRadius.circular(ZplayRadius.sm),
+                      borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -513,8 +513,8 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? tokens.accent.withValues(alpha: 0.35)
-                                : tokens.borderDefault,
-                            borderRadius: BorderRadius.circular(ZplayRadius.xs),
+                                : tokens.fill,
+                            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                           ),
                           child: Text(
                             '$count',
@@ -568,8 +568,8 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
         width: 32,
         height: 74,
         decoration: BoxDecoration(
-          color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-          borderRadius: BorderRadius.circular(ZplayRadius.md),
+          color: tokens.fill,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         ),
         child: Center(
           child: Icon(
@@ -594,8 +594,8 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
         width: 24,
         height: 32,
         decoration: BoxDecoration(
-          color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
-          borderRadius: BorderRadius.circular(ZplayRadius.sm),
+          color: tokens.fill,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.control),
         ),
         child: Center(
           child: Icon(
@@ -663,7 +663,9 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: tokens.accent,
                       side: BorderSide(color: tokens.accent.withValues(alpha: 0.4)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ZplayRadius.sm)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+                      ),
                     ),
                   ),
                 ],
@@ -703,7 +705,7 @@ class _TvCalendarPageState extends State<TvCalendarPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: tokens.accentSubtle,
-                    borderRadius: BorderRadius.circular(ZplayRadius.sm),
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                     border: Border.all(
                       color: tokens.accent,
                     ),
@@ -783,13 +785,15 @@ class _EpisodeCalendarCard extends StatelessWidget {
           curve: Curves.easeOut,
           decoration: BoxDecoration(
             color: isHovered ? tokens.surfaceOverlay : tokens.surface,
-            borderRadius: BorderRadius.circular(ZplayRadius.md),
+            borderRadius: BorderRadius.circular(ZplayLookRadius.card),
           ),
           child: Row(
           children: [
             // Poster Thumbnail
             ClipRRect(
-              borderRadius: const BorderRadius.horizontal(left: Radius.circular(ZplayRadius.md)),
+              borderRadius: const BorderRadius.horizontal(
+                left: Radius.circular(ZplayLookRadius.card),
+              ),
               child: SizedBox(
                 width: 95,
                 height: double.infinity,
@@ -799,19 +803,19 @@ class _EpisodeCalendarCard extends StatelessWidget {
                         cacheManager: AppImageCache.manager,
                         fit: BoxFit.cover,
                         placeholder: (_, __) => Container(
-                          color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
+                          color: tokens.fill,
                           child: Center(
                             child: Icon(Icons.tv_rounded, color: tokens.textDisabled, size: 28),
                           ),
                         ),
                         errorWidget: (_, __, ___) => Container(
-                          color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
+                          color: tokens.fill,
                           child: Center(
                             child: Icon(Icons.tv_rounded, color: tokens.textDisabled, size: 28),
                           ),
                         ))
                     : Container(
-                        color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderFaint),
+                        color: tokens.fill,
                         child: Center(
                           child: Icon(Icons.tv_rounded, color: tokens.textDisabled, size: 28),
                         ),
@@ -837,7 +841,7 @@ class _EpisodeCalendarCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                           decoration: BoxDecoration(
                             color: tokens.accentSubtle,
-                            borderRadius: BorderRadius.circular(ZplayRadius.sm),
+                            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                           ),
                           child: Text(
                             epCode,
@@ -851,8 +855,8 @@ class _EpisodeCalendarCard extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             constraints: const BoxConstraints(maxWidth: 100),
                             decoration: BoxDecoration(
-                              color: tokens.borderDefault,
-                              borderRadius: BorderRadius.circular(ZplayRadius.xs),
+                              color: tokens.fill,
+                              borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                             ),
                             child: Text(
                               entry.network!,

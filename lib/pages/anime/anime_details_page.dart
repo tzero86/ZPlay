@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +10,8 @@ import '../../services/anime/anime_library_service.dart';
 import '../../services/anime/extractors/anidb_extractor.dart';
 import '../../services/theme/design_tokens.dart';
 import '../../utils/navigation/route_transitions.dart';
-import '../../widgets/common/animated_ambient_background.dart';
+import '../../widgets/anime/art_frame.dart';
+import '../../widgets/common/ambient_light.dart';
 import '../../widgets/common/focusable_card.dart';
 import '../../widgets/common/horizontal_edge_fade.dart';
 import '../../widgets/common/pill_button.dart';
@@ -216,6 +216,11 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(ZplayLookRadius.sheet),
+        ),
+      ),
       builder: (_) => AnimeStreamSheet(
         anime: _anime,
         episodeNumber: episodeNumber,
@@ -287,277 +292,210 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
     final bgUrl = _anime.backdropUrl;
     final posterUrl = _anime.coverUrl;
     final isDesktop = _isDesktop();
-    final screenSize = MediaQuery.sizeOf(context);
     final topInset = MediaQuery.paddingOf(context).top;
     final tokens = ZplayTokens.of(context);
 
-    final heroHeight =
-        (screenSize.height * (isDesktop ? 0.46 : 0.4)).clamp(320.0, 520.0);
     final contentMaxWidth = isDesktop ? 1440.0 : double.infinity;
-    final overlap = isDesktop ? 120.0 : 70.0;
+    final backTop = isDesktop ? ZplaySpacing.s24 : (topInset + 10);
+    // The Back control is 44dp tall (12 + 20 + 12 padding/icon); the content
+    // starts below it instead of hiding under a hero.
+    final topSpace =
+        backTop + 44 + (isDesktop ? ZplaySpacing.s24 : ZplaySpacing.s16);
+    final art = bgUrl.isNotEmpty ? bgUrl : posterUrl;
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: AnimatedAmbientBackground(
-        child: Stack(
-          children: [
-            if (bgUrl.isNotEmpty) _buildBackdrop(bgUrl, screenSize),
+    return Ambient(
+      child: LitBy(
+        art: art.isEmpty ? null : art,
+        child: Builder(
+          builder: (context) => Scaffold(
+            backgroundColor: Ambient.base(context),
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: contentMaxWidth),
+                        child: SlideTransition(
+                          position: _slideAnimation,
+                          child: FadeTransition(
+                            opacity: _fadeAnimation,
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: isDesktop
+                                    ? ZplaySpacing.s48
+                                    : ZplaySpacing.s24,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SizedBox(height: topSpace),
+                                  isDesktop
+                                      ? _buildDesktopLayout(bgUrl, posterUrl)
+                                      : _buildMobileLayout(bgUrl, posterUrl),
+                                  const SizedBox(height: ZplaySpacing.s32),
 
-          Positioned.fill(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: contentMaxWidth),
-                  child: SlideTransition(
-                    position: _slideAnimation,
-                    child: FadeTransition(
-                      opacity: _fadeAnimation,
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: isDesktop ? ZplaySpacing.s48 : ZplaySpacing.s24,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(height: heroHeight - overlap),
-                            isDesktop
-                                ? _buildDesktopLayout(posterUrl)
-                                : _buildMobileLayout(posterUrl),
-                            const SizedBox(height: ZplaySpacing.s32),
+                                  // Characters & Voice Cast Row
+                                  if (_anime.characters.isNotEmpty) ...[
+                                    _buildCharactersRow(),
+                                    const SizedBox(height: ZplaySpacing.s32),
+                                  ],
 
-                            // Characters & Voice Cast Row
-                            if (_anime.characters.isNotEmpty) ...[
-                              _buildCharactersRow(),
-                              const SizedBox(height: ZplaySpacing.s32),
-                            ],
+                                  // Episodes Section with 50-Chunking & Jump Input
+                                  _buildEpisodesSection(),
+                                  const SizedBox(height: ZplaySpacing.s32),
 
-                            // Episodes Section with 50-Chunking & Jump Input
-                            _buildEpisodesSection(),
-                            const SizedBox(height: ZplaySpacing.s32),
+                                  // Franchise & Relations Row
+                                  if (_anime.relations.isNotEmpty) ...[
+                                    _buildRelationsRow(),
+                                    const SizedBox(height: ZplaySpacing.s32),
+                                  ],
 
-                            // Franchise & Relations Row
-                            if (_anime.relations.isNotEmpty) ...[
-                              _buildRelationsRow(),
-                              const SizedBox(height: ZplaySpacing.s32),
-                            ],
+                                  // You May Also Like / Recommendations Row
+                                  if (_anime.recommendations.isNotEmpty) ...[
+                                    _buildRecommendationsRow(),
+                                    const SizedBox(height: ZplaySpacing.s32),
+                                  ],
 
-                            // You May Also Like / Recommendations Row
-                            if (_anime.recommendations.isNotEmpty) ...[
-                              _buildRecommendationsRow(),
-                              const SizedBox(height: ZplaySpacing.s32),
-                            ],
-
-                            const SizedBox(height: ZplaySpacing.s48),
-                          ],
+                                  const SizedBox(height: ZplaySpacing.s48),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ),
 
-          // Floating Frosted Back Button (Top Left)
-          Positioned(
-            top: isDesktop ? ZplaySpacing.s24 : (topInset + 10),
-            left: isDesktop ? ZplaySpacing.s48 : ZplaySpacing.s16,
-            child: ClipOval(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                child: IconButton(
-                  icon: Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    color: tokens.textPrimary,
-                    size: 20,
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                  style: IconButton.styleFrom(
-                    backgroundColor: tokens.textPrimary.withValues(
-                      alpha: ZplayOpacity.borderMedium,
+                // Floating Quiet Back Button (Top Left)
+                Positioned(
+                  top: backTop,
+                  left: isDesktop ? ZplaySpacing.s48 : ZplaySpacing.s16,
+                  child: IconButton(
+                    icon: Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: tokens.textPrimary,
+                      size: 20,
                     ),
-                    padding: const EdgeInsets.all(ZplaySpacing.s12),
-                    side: BorderSide(color: tokens.borderStrong),
+                    onPressed: () => Navigator.pop(context),
+                    style: IconButton.styleFrom(
+                      backgroundColor: tokens.fill,
+                      shape: const CircleBorder(),
+                      padding: const EdgeInsets.all(ZplaySpacing.s12),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
-        ],
-      ),
-    ),
-    );
-  }
-
-  // ─── Persistent Cinematic Backdrop ─────────────────────────────
-  Widget _buildBackdrop(String bgUrl, Size screenSize) {
-    final tokens = ZplayTokens.of(context);
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      height: screenSize.height,
-      child: FadeTransition(
-        opacity: _fadeAnimation,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CachedNetworkImage(
-              imageUrl: bgUrl,
-              cacheManager: AppImageCache.manager,
-              memCacheWidth: 1280,
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
-              errorWidget: (_, __, ___) => ColoredBox(color: tokens.surface),
-            ),
-            // Horizontal wash: darkens where the title sits
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [tokens.bg, tokens.bg.withValues(alpha: 0.6), Colors.transparent],
-                  stops: const [0.0, 0.42, 0.82],
-                ),
-              ),
-            ),
-            // Slow bottom fade: resolves smoothly to solid background
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, tokens.bg.withValues(alpha: 0.4), tokens.bg],
-                  stops: const [0.0, 0.62, 0.94],
-                ),
-              ),
-            ),
-            // Top contrast cap for back button
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.black54, Colors.transparent],
-                  stops: [0.0, 0.22],
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );
   }
 
   // ─── Desktop 2-Column Layout ───────────────────────────────────
-  Widget _buildDesktopLayout(String posterUrl) {
+  Widget _buildDesktopLayout(String bgUrl, String posterUrl) {
     final tokens = ZplayTokens.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 280,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (posterUrl.isNotEmpty)
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: ZplayRadius.mdAll,
-                    boxShadow: [
-                      BoxShadow(
-                        color: tokens.accent.withValues(alpha: 0.22),
-                        blurRadius: 46,
-                        spreadRadius: -6,
-                      ),
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.55),
-                        blurRadius: 30,
-                        offset: const Offset(0, 14),
-                      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double artWidth =
+            (constraints.maxWidth * 0.42).clamp(280.0, 560.0);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: artWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ArtFrame(
+                    url: bgUrl.isEmpty ? null : bgUrl,
+                    fallback: posterUrl.isEmpty ? null : posterUrl,
+                  ),
+                  const SizedBox(height: ZplaySpacing.s24),
+                  _buildPlayButton(fullWidth: true),
+                  const SizedBox(height: ZplaySpacing.s12),
+                  _buildLibraryButton(fullWidth: true),
+                ],
+              ),
+            ),
+            const SizedBox(width: ZplaySpacing.s32),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (posterUrl.isNotEmpty) ...[
+                        SizedBox(
+                          width: 110,
+                          height: 165,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.card,
+                            ),
+                            child: CachedNetworkImage(
+                              imageUrl: posterUrl,
+                              cacheManager: AppImageCache.manager,
+                              memCacheWidth: 330,
+                              fit: BoxFit.cover,
+                              errorWidget: (_, __, ___) =>
+                                  ColoredBox(color: tokens.fill),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: ZplaySpacing.s16),
+                      ],
+                      Expanded(child: _buildTitle(isDesktop: true)),
                     ],
                   ),
-                  child: ClipRRect(
-                    borderRadius: ZplayRadius.mdAll,
-                    child: AspectRatio(
-                      aspectRatio: 2 / 3,
-                      child: CachedNetworkImage(
-                        imageUrl: posterUrl,
-                        cacheManager: AppImageCache.manager,
-                        memCacheWidth: 512,
-                        fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) =>
-                            ColoredBox(color: tokens.surface),
-                      ),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: ZplaySpacing.s24),
-              _buildPlayButton(fullWidth: true),
-              const SizedBox(height: ZplaySpacing.s12),
-              _buildLibraryButton(fullWidth: true),
-            ],
-          ),
-        ),
-        const SizedBox(width: ZplaySpacing.s32),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildTitle(isDesktop: true),
-              const SizedBox(height: ZplaySpacing.s16),
-              _buildMetadataRow(),
-              if (_anime.description.isNotEmpty) ...[
-                const SizedBox(height: ZplaySpacing.s24),
-                _buildSynopsis(_anime.description),
-              ],
-              if (_anime.genres.isNotEmpty) ...[
-                const SizedBox(height: ZplaySpacing.s24),
-                _buildGenreChips(_anime.genres),
-              ],
-            ],
-          ),
-        ),
-      ],
+                  const SizedBox(height: ZplaySpacing.s16),
+                  _buildMetadataRow(),
+                  if (_anime.description.isNotEmpty) ...[
+                    const SizedBox(height: ZplaySpacing.s24),
+                    _buildSynopsis(_anime.description),
+                  ],
+                  if (_anime.genres.isNotEmpty) ...[
+                    const SizedBox(height: ZplaySpacing.s24),
+                    _buildGenreChips(_anime.genres),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
   // ─── Mobile / Compact Single Column Layout ─────────────────────
-  Widget _buildMobileLayout(String posterUrl) {
-    final tokens = ZplayTokens.of(context);
+  Widget _buildMobileLayout(String bgUrl, String posterUrl) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ArtFrame(
+            url: bgUrl.isEmpty ? null : bgUrl,
+            fallback: posterUrl.isEmpty ? null : posterUrl,
+          ),
+        ),
+        const SizedBox(height: ZplaySpacing.s24),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             if (posterUrl.isNotEmpty)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: ZplayRadius.smAll,
-                  boxShadow: [
-                    BoxShadow(
-                      color: tokens.accent.withValues(alpha: 0.20),
-                      blurRadius: 28,
-                      spreadRadius: -4,
-                    ),
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      blurRadius: 16,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: ZplayRadius.smAll,
-                  child: CachedNetworkImage(
-                    imageUrl: posterUrl,
-                    cacheManager: AppImageCache.manager,
-                    memCacheWidth: 330,
-                    width: 110,
-                    fit: BoxFit.cover,
-                  ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(ZplayLookRadius.card),
+                child: CachedNetworkImage(
+                  imageUrl: posterUrl,
+                  cacheManager: AppImageCache.manager,
+                  memCacheWidth: 330,
+                  width: 110,
+                  fit: BoxFit.cover,
                 ),
               ),
             const SizedBox(width: ZplaySpacing.s16),
@@ -665,9 +603,8 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
           decoration: BoxDecoration(
-            color: tokens.borderStrong,
-            borderRadius: ZplayRadius.xsAll,
-            border: Border.all(color: tokens.textDisabled),
+            color: tokens.fill,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -779,8 +716,7 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
       color: tokens.surfaceOverlay,
       constraints: const BoxConstraints(maxHeight: 360),
       shape: RoundedRectangleBorder(
-        borderRadius: ZplayRadius.mdAll,
-        side: BorderSide(color: tokens.borderStrong),
+        borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
       ),
       position: RelativeRect.fromRect(
         Rect.fromPoints(
@@ -859,9 +795,8 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
             (g) => Container(
               padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s12, vertical: 6),
               decoration: BoxDecoration(
-                color: tokens.borderSubtle,
-                borderRadius: ZplayRadius.lgAll,
-                border: Border.all(color: tokens.borderStrong),
+                color: tokens.fill,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
               ),
               child: Text(
                 g,
@@ -911,7 +846,9 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             ClipRRect(
-                              borderRadius: ZplayRadius.smAll,
+                              borderRadius: BorderRadius.circular(
+                                ZplayLookRadius.card,
+                              ),
                               child: CachedNetworkImage(
                                 imageUrl: char.imageLarge,
                                 cacheManager: AppImageCache.manager,
@@ -1040,9 +977,10 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
                   width: 130,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: tokens.surface,
-                    borderRadius: ZplayRadius.smAll,
-                    border: Border.all(color: tokens.borderStrong),
+                    color: tokens.fill,
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.control,
+                    ),
                   ),
                   child: TextField(
                     controller: _jumpEpController,
@@ -1080,10 +1018,9 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
                     height: 34,
                     padding: const EdgeInsets.symmetric(horizontal: ZplaySpacing.s8),
                     decoration: BoxDecoration(
-                      color: tokens.surface,
-                      borderRadius: ZplayRadius.smAll,
-                      border: Border.all(
-                        color: tokens.accent.withValues(alpha: 0.4),
+                      color: tokens.fill,
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.control,
                       ),
                     ),
                     child: DropdownButton<int>(
@@ -1176,20 +1113,13 @@ class _AnimeDetailsPageState extends State<AnimeDetailsPage>
                     ? tokens.danger.withValues(alpha: 0.30)
                     : isCurrent
                         ? tokens.accent.withValues(alpha: 0.35)
-                        : (isWatched
-                            ? tokens.borderDefault
-                            : tokens.surface),
-                borderRadius: ZplayRadius.smAll,
-                border: Border.all(
-                  color: isHighlighted
-                      ? tokens.danger
-                      : isCurrent
-                          ? tokens.accent
-                          : (isWatched
-                              ? tokens.textDisabled
-                              : tokens.borderDefault),
-                  width: (isCurrent || isHighlighted) ? 1.5 : 1,
-                ),
+                        : (isWatched ? tokens.fillStrong : tokens.fill),
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+                border: isHighlighted
+                    ? Border.all(color: tokens.danger, width: 1.5)
+                    : isCurrent
+                        ? Border.all(color: tokens.accent, width: 1.5)
+                        : null,
               ),
               child: Center(
                 child: Text(

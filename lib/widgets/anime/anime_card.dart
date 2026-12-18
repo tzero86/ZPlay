@@ -103,7 +103,9 @@ class AnimeCard extends StatelessWidget {
                               ),
                               decoration: BoxDecoration(
                                 color: tokens.bg.withValues(alpha: 0.72),
-                                borderRadius: ZplayRadius.xsAll,
+                                borderRadius: BorderRadius.circular(
+                                  ZplayLookRadius.tag,
+                                ),
                               ),
                               child: Text(
                                 '${anime.totalEpisodes} EPS',

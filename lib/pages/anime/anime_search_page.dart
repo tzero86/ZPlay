@@ -279,7 +279,11 @@ class _AnimeSearchPageState extends State<AnimeSearchPage> {
     final picked = await showModalBottomSheet<_PickResult<T>>(
       context: context,
       backgroundColor: tokens.surfaceOverlay,
-      shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.sheetTop),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(ZplayLookRadius.sheet),
+        ),
+      ),
       isScrollControlled: true,
       builder: (ctx) {
         return DraggableScrollableSheet(
@@ -299,7 +303,7 @@ class _AnimeSearchPageState extends State<AnimeSearchPage> {
                 height: 4,
                 decoration: BoxDecoration(
                   color: tokens.textPrimary.withValues(alpha: 0.25),
-                  borderRadius: ZplayRadius.xsAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                 ),
               ),
 
@@ -325,7 +329,7 @@ class _AnimeSearchPageState extends State<AnimeSearchPage> {
                   ],
                 ),
               ),
-              Divider(color: tokens.borderSubtle, height: 1),
+              Divider(color: tokens.fill, height: 1),
 
               // Options list. Each row is a [FocusableCard] so a remote can
               // reach it, with the app's single ring marking where it is; the
@@ -353,7 +357,8 @@ class _AnimeSearchPageState extends State<AnimeSearchPage> {
                           // Selection is data state, so it keeps its accent
                           // wash; nothing draws a border box around it.
                           color: selected ? tokens.accentSubtle : null,
-                          borderRadius: ZplayRadius.smAll,
+                          borderRadius:
+                              BorderRadius.circular(ZplayLookRadius.control),
                         ),
                         child: Row(
                           children: [
@@ -435,7 +440,7 @@ class _AnimeSearchPageState extends State<AnimeSearchPage> {
       ),
       decoration: BoxDecoration(
         color: tokens.surface,
-        borderRadius: ZplayRadius.smAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
       ),
       child: child,
     );
@@ -598,12 +603,13 @@ class _AnimeSearchPageState extends State<AnimeSearchPage> {
                             child: Container(
                               height: 42,
                               decoration: BoxDecoration(
-                                // An input keeps a fill and its hairline; what
-                                // is gone is the opaque band that used to wrap
-                                // the whole bar.
-                                color: tokens.surface,
-                                borderRadius: ZplayRadius.smAll,
-                                border: Border.fromBorderSide(tokens.hairline),
+                                // An input keeps a fill, now tokenized; what is
+                                // gone is the opaque band that used to wrap the
+                                // whole bar and its hairline.
+                                color: tokens.fill,
+                                borderRadius: BorderRadius.circular(
+                                  ZplayLookRadius.control,
+                                ),
                               ),
                               child: TextField(
                                 controller: _searchController,

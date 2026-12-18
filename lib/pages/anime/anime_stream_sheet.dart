@@ -195,7 +195,7 @@ class _AnimeStreamSheetState extends State<AnimeStreamSheet> {
           ),
 
           const SizedBox(height: 6),
-          Divider(color: tokens.borderDefault, height: 1),
+          Divider(color: tokens.fill, height: 1),
 
           // The list names itself with the shared rail header. No grid
           // translation here: the header's own 16 dp inset is exactly the
@@ -297,7 +297,9 @@ class _AnimeStreamSheetState extends State<AnimeStreamSheet> {
                                     // A fill and the app's one ring; the row
                                     // draws no border box of its own.
                                     color: tokens.surface,
-                                    borderRadius: ZplayRadius.mdAll,
+                                    borderRadius: BorderRadius.circular(
+                                      ZplayLookRadius.control,
+                                    ),
                                   ),
                                   child: Row(
                                     children: [
@@ -307,7 +309,9 @@ class _AnimeStreamSheetState extends State<AnimeStreamSheet> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: tokens.accentSubtle,
-                                          borderRadius: ZplayRadius.smAll,
+                                          borderRadius: BorderRadius.circular(
+                                            ZplayLookRadius.chip,
+                                          ),
                                         ),
                                         child: Icon(
                                           Icons.play_circle_fill_rounded,
@@ -352,7 +356,9 @@ class _AnimeStreamSheetState extends State<AnimeStreamSheet> {
                                                   .withValues(alpha: 0.2)
                                               : tokens.info
                                                   .withValues(alpha: 0.2),
-                                          borderRadius: ZplayRadius.xsAll,
+                                          borderRadius: BorderRadius.circular(
+                                            ZplayLookRadius.tag,
+                                          ),
                                         ),
                                         child: Text(
                                           isDub ? 'DUB' : 'SUB',

@@ -973,7 +973,8 @@ class _AnimeHeroCarouselState extends State<_AnimeHeroCarousel> {
                         width: active ? 22 : 7,
                         height: 7,
                         decoration: BoxDecoration(
-                          borderRadius: ZplayRadius.xsAll,
+                          borderRadius:
+                              BorderRadius.circular(ZplayLookRadius.tag),
                           // The accent marks which slide is showing, and
                           // nothing else. The glow that used to sit under the
                           // active mark was a second, blurred edge saying the
@@ -1174,26 +1175,15 @@ class _AnimeHeroSlide extends StatelessWidget {
                           right: isCompact ? 24 : 72,
                           child: AspectRatio(
                             aspectRatio: 2 / 3,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: ZplayRadius.lgAll,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.65),
-                                    blurRadius: 36,
-                                    spreadRadius: 4,
-                                    offset: const Offset(0, 14),
-                                  ),
-                                ],
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(
+                                ZplayLookRadius.card,
                               ),
-                              child: ClipRRect(
-                                borderRadius: ZplayRadius.lgAll,
-                                child: heroArtwork(
-                                  url: effectiveUrl,
-                                  fit: BoxFit.cover,
-                                  alignment: Alignment.center,
-                                  filterQuality: FilterQuality.high,
-                                ),
+                              child: heroArtwork(
+                                url: effectiveUrl,
+                                fit: BoxFit.cover,
+                                alignment: Alignment.center,
+                                filterQuality: FilterQuality.high,
                               ),
                             ),
                           ),

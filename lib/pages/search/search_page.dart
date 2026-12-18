@@ -885,8 +885,9 @@ class _SearchPageState extends State<SearchPage> {
                           height: 42,
                           decoration: BoxDecoration(
                             color: tokens.surface,
-                            borderRadius: ZplayRadius.smAll,
-                            border: Border.fromBorderSide(tokens.hairline),
+                            borderRadius: BorderRadius.circular(
+                              ZplayLookRadius.control,
+                            ),
                           ),
                           child: TextField(
                             controller: _searchController,
@@ -1374,7 +1375,7 @@ class _SearchPageState extends State<SearchPage> {
         ),
         decoration: BoxDecoration(
           color: tokens.danger.withValues(alpha: 0.12),
-          borderRadius: ZplayRadius.smAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.card),
           border: Border.all(color: tokens.danger.withValues(alpha: 0.35)),
         ),
         child: Row(
@@ -1405,7 +1406,7 @@ class _SearchPageState extends State<SearchPage> {
                 ),
                 decoration: BoxDecoration(
                   color: tokens.danger.withValues(alpha: 0.2),
-                  borderRadius: ZplayRadius.xsAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                 ),
                 child: Text(
                   l10n.actionRetry,
@@ -1561,8 +1562,8 @@ class _SearchPageState extends State<SearchPage> {
           ZplaySpacing.s8,
         ),
         decoration: BoxDecoration(
-          color: tokens.borderDefault,
-          borderRadius: ZplayRadius.fullAll,
+          color: tokens.fill,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

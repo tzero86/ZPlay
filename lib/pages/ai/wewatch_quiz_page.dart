@@ -406,7 +406,7 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
             // of a hand-mixed translucent surface behind a backdrop blur: one
             // fill, and no border drawing a box around the copy.
             color: PillButton.scrim(tokens),
-            borderRadius: ZplayRadius.mdAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.card),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -444,11 +444,11 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
 
               // Segmented Progress Bar
               ClipRRect(
-                borderRadius: ZplayRadius.xsAll,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 5,
-                  backgroundColor: tokens.borderDefault,
+                  backgroundColor: tokens.fill,
                   valueColor: AlwaysStoppedAnimation(
                     _canSubmit ? tokens.success : tokens.accent,
                   ),
@@ -531,7 +531,7 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
         // card's state is already carried by the badge above and the pills
         // below, so an outline was a second, decorative signal.
         color: PillButton.scrim(tokens),
-        borderRadius: ZplayRadius.mdAll,
+        borderRadius: BorderRadius.circular(ZplayLookRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -545,9 +545,7 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
                 decoration: BoxDecoration(
                   color: pick.isValid
                       ? tokens.accent
-                      : tokens.textPrimary.withValues(
-                          alpha: ZplayOpacity.borderMedium,
-                        ),
+                      : tokens.fillStrong,
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -594,8 +592,8 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
           if (!hasSelectedMedia) ...[
             Container(
               decoration: BoxDecoration(
-                color: PillButton.scrim(tokens),
-                borderRadius: ZplayRadius.smAll,
+                color: tokens.fill,
+                borderRadius: BorderRadius.circular(ZplayLookRadius.control),
               ),
               child: TextField(
                 controller: _searchControllers[index],
@@ -630,7 +628,7 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
                 constraints: const BoxConstraints(maxHeight: 220),
                 decoration: BoxDecoration(
                   color: PillButton.scrim(tokens),
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
                 ),
                 child: ListView.builder(
                   shrinkWrap: true,
@@ -647,7 +645,12 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
                         child: Row(
                           children: [
                             ClipRRect(
-                              borderRadius: ZplayRadius.xsAll,
+                              borderRadius: BorderRadius.circular(
+                                ZplayLookRadius.inside(
+                                  ZplayLookRadius.panel,
+                                  ZplaySpacing.s8,
+                                ),
+                              ),
                               child: item.posterUrl != null
                                   ? CachedNetworkImage(
                                       imageUrl: item.posterUrl!,
@@ -656,7 +659,7 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
                                       width: 28,
                                       height: 42,
                                       fit: BoxFit.cover)
-                                  : Container(width: 28, height: 42, color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium)),
+                                  : Container(width: 28, height: 42, color: tokens.fill),
                             ),
                             const SizedBox(width: ZplaySpacing.s12),
                             Expanded(
@@ -743,7 +746,12 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
                           child: Column(
                             children: [
                               ClipRRect(
-                                borderRadius: ZplayRadius.xsAll,
+                                borderRadius: BorderRadius.circular(
+                                  ZplayLookRadius.inside(
+                                    ZplayLookRadius.card,
+                                    ZplaySpacing.s16,
+                                  ),
+                                ),
                                 child: CachedNetworkImage(
                                     imageUrl: starter.posterUrl,
                                     cacheManager: AppImageCache.manager,
@@ -781,7 +789,12 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
               children: [
                 if (pick.posterUrl != null)
                   ClipRRect(
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.inside(
+                        ZplayLookRadius.card,
+                        ZplaySpacing.s16,
+                      ),
+                    ),
                     child: CachedNetworkImage(
                         imageUrl: pick.posterUrl!,
                         cacheManager: AppImageCache.manager,
@@ -880,7 +893,7 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
                             color: isSelected
                                 ? tokens.accent
                                 : PillButton.scrim(tokens),
-                            borderRadius: ZplayRadius.fullAll,
+                            borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
                           ),
                           child: Text(
                             pill,
@@ -917,17 +930,11 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
                   hintText: 'Additional notes or specifics (optional)...',
                   hintStyle: ZplayType.bodySmall.toStyle(color: tokens.textDisabled),
                   filled: true,
-                  fillColor: PillButton.scrim(tokens),
-                  border: OutlineInputBorder(
-                    borderRadius: ZplayRadius.smAll,
-                    borderSide: BorderSide(color: tokens.borderSubtle),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: ZplayRadius.smAll,
-                    borderSide: BorderSide(color: tokens.borderSubtle),
-                  ),
+                  fillColor: tokens.fill,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: ZplayRadius.smAll,
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                     borderSide: BorderSide(color: tokens.accent),
                   ),
                   contentPadding: const EdgeInsets.all(10),
@@ -953,7 +960,7 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected ? tokens.accent : PillButton.scrim(tokens),
-          borderRadius: ZplayRadius.fullAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.chip),
         ),
         child: Text(
           label,
@@ -979,7 +986,7 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
           decoration: BoxDecoration(
             // Scrim over the canvas; no blur and no accent border.
             color: PillButton.scrim(tokens),
-            borderRadius: ZplayRadius.lgAll,
+            borderRadius: BorderRadius.circular(ZplayLookRadius.panel),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1045,14 +1052,16 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
                   // Scrim over the canvas, no border and no blur: the whole
                   // card is the remote's target and the ring is its focus.
                   color: PillButton.scrim(tokens),
-                  borderRadius: ZplayRadius.mdAll,
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Poster
                     ClipRRect(
-                      borderRadius: ZplayRadius.smAll,
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.inside(ZplayLookRadius.card, 14),
+                      ),
                       child: rec.posterUrl != null
                           ? CachedNetworkImage(
                               imageUrl: rec.posterUrl!,
@@ -1063,7 +1072,7 @@ class _WeWatchQuizPageState extends State<WeWatchQuizPage> {
                           : Container(
                               width: isMobile ? 80 : 96,
                               height: isMobile ? 120 : 144,
-                              color: tokens.textPrimary.withValues(alpha: ZplayOpacity.borderMedium),
+                              color: tokens.fill,
                             ),
                     ),
                     const SizedBox(width: 14),

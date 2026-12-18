@@ -103,7 +103,11 @@ class _DownloadsPageState extends State<DownloadsPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: tokens.surfaceOverlay,
-        shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.mdAll),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(
+            Radius.circular(ZplayLookRadius.panel),
+          ),
+        ),
         title: Text(
           'Delete Download',
           style: ZplayType.title.toStyle(color: tokens.textPrimary),
@@ -124,7 +128,11 @@ class _DownloadsPageState extends State<DownloadsPage> {
             style: ElevatedButton.styleFrom(
               backgroundColor: tokens.danger,
               foregroundColor: tokens.textPrimary,
-              shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(
+                  Radius.circular(ZplayLookRadius.control),
+                ),
+              ),
             ),
             onPressed: () {
               Navigator.pop(ctx);
@@ -335,7 +343,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
           color: state.highlighted
               ? tokens.surfaceRaised.withValues(alpha: ZplayOpacity.overlayHover)
               : Colors.transparent,
-          borderRadius: ZplayRadius.mdAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.card),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,7 +353,12 @@ class _DownloadsPageState extends State<DownloadsPage> {
               children: [
                 // Thumbnail
                 ClipRRect(
-                  borderRadius: ZplayRadius.smAll,
+                  borderRadius: BorderRadius.circular(
+                    ZplayLookRadius.inside(
+                      ZplayLookRadius.card,
+                      ZplaySpacing.s12,
+                    ),
+                  ),
                   child: Container(
                     width: 50,
                     height: 70,
@@ -391,7 +404,9 @@ class _DownloadsPageState extends State<DownloadsPage> {
                             ),
                             decoration: BoxDecoration(
                               color: palette.primaryColor.withValues(alpha: 0.15),
-                              borderRadius: ZplayRadius.xsAll,
+                              borderRadius: BorderRadius.circular(
+                                ZplayLookRadius.tag,
+                              ),
                             ),
                             child: Text(
                               task.sourceType == DownloadSourceType.p2p
@@ -494,11 +509,11 @@ class _DownloadsPageState extends State<DownloadsPage> {
 
             // Progress Bar
             ClipRRect(
-              borderRadius: ZplayRadius.xsAll,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               child: LinearProgressIndicator(
                 value: progress > 0 ? progress : null,
                 minHeight: 5,
-                backgroundColor: tokens.borderDefault,
+                backgroundColor: tokens.fill,
                 valueColor: AlwaysStoppedAnimation<Color>(
                   isFailed
                       ? tokens.danger
@@ -593,10 +608,10 @@ class _DownloadsPageState extends State<DownloadsPage> {
           color: state.highlighted
               ? tokens.surfaceRaised.withValues(alpha: ZplayOpacity.overlayHover)
               : Colors.transparent,
-          borderRadius: ZplayRadius.mdAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.card),
         ),
         child: ClipRRect(
-          borderRadius: ZplayRadius.mdAll,
+          borderRadius: BorderRadius.circular(ZplayLookRadius.card),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -680,10 +695,6 @@ class _DownloadsPageState extends State<DownloadsPage> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: Colors.black.withValues(alpha: 0.7),
-                            border: Border.all(
-                              color: tokens.borderStrong,
-                              width: 0.8,
-                            ),
                           ),
                           child: Icon(
                             Icons.folder_open_rounded,
@@ -705,10 +716,6 @@ class _DownloadsPageState extends State<DownloadsPage> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: Colors.black.withValues(alpha: 0.7),
-                            border: Border.all(
-                              color: tokens.borderStrong,
-                              width: 0.8,
-                            ),
                           ),
                           child: Icon(
                             Icons.delete_outline_rounded,
@@ -730,7 +737,9 @@ class _DownloadsPageState extends State<DownloadsPage> {
                         ),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.75),
-                          borderRadius: ZplayRadius.xsAll,
+                          borderRadius: BorderRadius.circular(
+                            ZplayLookRadius.tag,
+                          ),
                         ),
                         child: Text(
                           DownloadTask.formatBytes(task.totalBytes),
@@ -820,8 +829,7 @@ class _StorageBreakdownBar extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: tokens.surface,
-          borderRadius: ZplayRadius.smAll,
-          border: Border.all(color: tokens.borderDefault),
+          borderRadius: BorderRadius.circular(ZplayLookRadius.card),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -845,7 +853,7 @@ class _StorageBreakdownBar extends StatelessWidget {
             ),
             const SizedBox(height: ZplaySpacing.s8),
             ClipRRect(
-              borderRadius: ZplayRadius.xsAll,
+              borderRadius: BorderRadius.circular(ZplayLookRadius.tag),
               child: LinearProgressIndicator(
                 value: usedFraction,
                 minHeight: 8,

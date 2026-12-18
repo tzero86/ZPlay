@@ -128,7 +128,11 @@ class _MyListPageState extends State<MyListPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: tokens.surfaceOverlay,
-        shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.mdAll),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(
+            Radius.circular(ZplayLookRadius.panel),
+          ),
+        ),
         title: Text(
           'Remove from My List?',
           style: ZplayType.title.toStyle(color: tokens.textPrimary),
@@ -150,7 +154,11 @@ class _MyListPageState extends State<MyListPage> {
             style: ElevatedButton.styleFrom(
               backgroundColor: tokens.danger,
               foregroundColor: tokens.textPrimary,
-              shape: const RoundedRectangleBorder(borderRadius: ZplayRadius.smAll),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(
+                  Radius.circular(ZplayLookRadius.control),
+                ),
+              ),
             ),
             child: Text('Remove', style: ZplayType.label.toStyle()),
           ),
@@ -172,59 +180,6 @@ class _MyListPageState extends State<MyListPage> {
       backgroundColor: tokens.bg,
       body: Stack(
         children: [
-          // ── Ambient canvas ──
-          //
-          // Two soft glows on the page canvas, one accent at two intensities -
-          // the same canvas Home paints, and deliberately *not*
-          // `AnimatedAmbientBackground`.
-          //
-          // That widget's 12 s controller passes `..repeat()`, so it never
-          // settles: swapping it in here would hang `my_list_page_test`'s four
-          // `pumpAndSettle()` calls, and the tests pin real behaviour (the empty
-          // state, the grid, the long-press remove) rather than a screenshot, so
-          // they are not the thing to relax. My List is a tab under the Library
-          // switcher, which is offstage on a television until the user goes
-          // there, so this is not the surface the shared animation was built
-          // for either. The colours are the accent and only the accent: the
-          // palette primary and `tokens.info` this used to mix were the second
-          // accent the design audit flagged.
-          Positioned(
-            top: -100,
-            left: -100,
-            child: Container(
-              width: 350,
-              height: 350,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: tokens.accent.withValues(alpha: 0.15),
-                    blurRadius: 120,
-                    spreadRadius: 40,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -150,
-            right: -100,
-            child: Container(
-              width: 400,
-              height: 400,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: tokens.accent.withValues(alpha: 0.08),
-                    blurRadius: 140,
-                    spreadRadius: 50,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
           // ── Main Content ──
           SafeArea(
             child: AnimatedBuilder(
@@ -505,8 +460,7 @@ class _MyListPageState extends State<MyListPage> {
                 ),
                 decoration: BoxDecoration(
                   color: tokens.surface,
-                  borderRadius: ZplayRadius.smAll,
-                  border: Border.fromBorderSide(tokens.hairlineStrong),
+                  borderRadius: BorderRadius.circular(ZplayLookRadius.control),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
@@ -547,8 +501,7 @@ class _MyListPageState extends State<MyListPage> {
             height: 40,
             decoration: BoxDecoration(
               color: tokens.surface,
-              borderRadius: ZplayRadius.smAll,
-              border: Border.fromBorderSide(tokens.hairline),
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
             ),
             child: TextField(
               controller: _searchController,
