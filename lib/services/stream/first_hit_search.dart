@@ -14,6 +14,7 @@
 import 'dart:async';
 
 import '../../models/stream/stream_model.dart';
+import '../addon/addon_clip_flag.dart';
 import '../debrid/debrid_key_health.dart';
 import '../playback/last_source.dart';
 import '../scraper/provider_health.dart';
@@ -122,7 +123,9 @@ class FirstHitSearch {
       final n = '${s.name ?? ''} ${s.title ?? ''}'.toLowerCase();
       return n.contains('+]') || n.contains('cached') || n.contains('⚡');
     }
-    return StreamHealthChecker.isAlive(s);
+    final result = await StreamHealthChecker.probe(s);
+    if (result.isNoticeClip) AddonClipFlag.flag(s);
+    return result.alive;
   }
 
   final List<StreamSource> _found = <StreamSource>[];
@@ -285,6 +288,7 @@ class FirstHitSearch {
 
     final providerId = _providerId(source);
     if (!DebridKeyHealth.streamUsable(source)) return;
+    if (!AddonClipFlag.streamUsable(source)) return;
     if (providerId.isNotEmpty && ProviderHealth.isBenched(providerId)) {
       return;
     }

@@ -21,6 +21,7 @@ import '../../models/stream/stream_model.dart';
 import '../../services/diagnostics/crash_breadcrumbs.dart';
 import '../../models/subtitle/subtitle_model.dart';
 import './player_screen.dart';
+import '../../services/addon/addon_clip_flag.dart';
 import '../../services/addon/addon_manager.dart';
 import '../../services/debrid/debrid_service.dart';
 import '../../services/debrid/debrid_rejection_store.dart';
@@ -257,10 +258,15 @@ class _WatchScreenState extends State<WatchScreen>
       final src = _probeQueue.removeAt(0);
       _probesInFlight++;
       _probesStarted++;
-      StreamHealthChecker.isAlive(src)
-          .timeout(const Duration(seconds: 8), onTimeout: () => false)
-          .catchError((_) => false)
-          .then((alive) {
+      StreamHealthChecker.probe(src)
+          .timeout(
+            const Duration(seconds: 8),
+            onTimeout: () => const ProbeResult(false),
+          )
+          .catchError((_) => const ProbeResult(false))
+          .then((result) {
+            final alive = result.alive;
+            if (result.isNoticeClip) AddonClipFlag.flag(src);
             _probesInFlight--;
             if (_disposed) return;
             _health[src] = alive ? _SourceHealth.ok : _SourceHealth.dead;
@@ -484,7 +490,12 @@ class _WatchScreenState extends State<WatchScreen>
     final bool firstBatch = _sources.isEmpty;
     // Streams that need a debrid key that has expired or lost its subscription
     // are never listed: they could only ever play the provider's error clip.
-    final batch = _pendingSources.where(DebridKeyHealth.streamUsable).toList();
+    final batch = _pendingSources
+        .where(
+          (s) =>
+              DebridKeyHealth.streamUsable(s) && AddonClipFlag.streamUsable(s),
+        )
+        .toList();
     _pendingSources.clear();
     if (batch.isEmpty) return;
     setState(() {

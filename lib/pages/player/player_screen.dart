@@ -26,7 +26,9 @@ import '../../services/debrid/debrid_rejection_store.dart';
 import '../../services/debrid/debrid_key_health.dart';
 import '../../services/debrid/debrid_preflight.dart';
 import '../../services/debrid/models/debrid_error.dart';
+import '../../services/addon/addon_clip_flag.dart';
 import '../../services/addon/addon_manager.dart';
+import '../../services/stream/notice_clip.dart';
 import '../../services/layout/form_factor.dart';
 import '../../services/player/source_swap_policy.dart';
 import '../../services/scraper/provider_health.dart';
@@ -395,6 +397,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (mounted) {
       final bool firstKnown = durationFirstKnown(_duration, dur);
       setState(() => _duration = dur);
+      if (!_clipDurationHandled && _durationLooksLikeClip(dur)) {
+        _clipDurationHandled = true;
+        _handleNoticeClip();
+        return;
+      }
       _updateDiscordRpc();
       if (firstKnown) {
         _loadMpvChapters();
@@ -752,6 +759,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _isPlaying = false;
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
+
+  // Error-clip safety net: set per opened stream, see [_durationLooksLikeClip].
+  bool _clipDurationHandled = false;
+  bool _streamIsLive = false;
+  bool _streamIsLocal = false;
   bool _wasBuffering = false;
   String _statusMessage = 'Initializing...';
   bool _showControls = true;
@@ -1422,6 +1434,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _stallSwapTimer?.cancel();
     _stallSwapTimer = null;
     _sourceStarted = false;
+    _clipDurationHandled = false;
+    _streamIsLive = false;
+    _streamIsLocal = false;
     if (widget.firstHitSearch != null) {
       _startTimeoutTimer = Timer(
         SourceSwapPolicy.startTimeout,
@@ -1456,6 +1471,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             '[PlayerScreen] Initializing offline local file playback: $rawUrl',
           );
         }
+        _streamIsLocal = true;
         _activeStreamUrl = rawUrl;
         await _openOnMpv(ve.EngineRequest(url: rawUrl));
         await PlayerSettings.applyPostOpenProperties(_player);
@@ -1544,13 +1560,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
         r'\[(rd|tb|ad|pm|dl)(?=[+\]\s-])',
         caseSensitive: false,
       ).hasMatch('${_currentSource.name ?? ''} ${_currentSource.title ?? ''}');
-      if ((_currentSource.isDebrid || debridTagged) &&
-          await DebridPreflight.leadsToNoticeClip(streamUrl)) {
-        throw DebridResolutionException.account(
-          service: 'Debrid',
-          message: 'Your debrid subscription has expired.',
-          detail: 'addon answered with its access-denied clip',
+      // Every other addon http stream gets the same one-request check, since
+      // their error clips are not always tagged as debrid.
+      final bool debridLike = _currentSource.isDebrid || debridTagged;
+      if (debridLike || (!isTorrent && NoticeClip.shouldPreflight(_currentSource))) {
+        final PreflightVerdict verdict = await DebridPreflight.check(
+          streamUrl,
+          headers: PlayerSettings.resolveStreamHeaders(
+            streamUrl,
+            _currentSource.headers,
+          ),
         );
+        if (verdict != PreflightVerdict.ok) {
+          if (debridLike && verdict == PreflightVerdict.noticeClip) {
+            AddonClipFlag.flag(_currentSource);
+            throw DebridResolutionException.account(
+              service: 'Debrid',
+              message: 'Your debrid subscription has expired.',
+              detail: 'addon answered with its access-denied clip',
+            );
+          }
+          throw const NoticeClipException();
+        }
       }
 
       final sanitizedUrlStr = streamUrl.contains('::')
@@ -1590,6 +1621,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
           _currentSource.name?.toLowerCase() == 'iptv' ||
           lowerClean.contains('/live/') ||
           lowerClean.contains('/hls/live');
+
+      _streamIsLive = isLive;
 
       final bool isTorrentStream =
           isTorrent ||
@@ -1720,6 +1753,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _handleDebridFailure(e);
         return;
       }
+      if (e is NoticeClipException) {
+        _handleNoticeClip();
+        return;
+      }
 
       final redactedError = redactTextUrls('$e');
       final redactedStack = redactTextUrls('$stackTrace');
@@ -1778,6 +1815,55 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// next ranked candidate now instead of waiting out a window that exists for a
   /// stream that is still trying. With nothing left to open, the message plus
   /// the source panel behind it are the escape.
+  /// Whether [dur] is too short for the movie or episode being played, which
+  /// makes the stream an addon's error clip.
+  bool _durationLooksLikeClip(Duration dur) {
+    final MovieDetail? detail = widget.detail;
+    return NoticeClip.durationLooksLikeClip(
+      duration: dur,
+      isMovieOrEpisode:
+          _currentEpisode != null || detail?.type.toLowerCase() == 'movie',
+      isLive: _streamIsLive,
+      isLocal: _streamIsLocal,
+      isTrailer: NoticeClip.isTrailer(_currentSource),
+      runtimeMinutes: NoticeClip.parseRuntimeMinutes(detail?.runtime),
+    );
+  }
+
+  /// The current source turned out to be an addon's error clip: stop it, flag
+  /// the addon, tell the user once and move to the next source.
+  void _handleNoticeClip() {
+    if (!mounted) return;
+    _requestPause();
+    final StreamSource failed = _currentSource;
+    CrashBreadcrumbs.stream(
+      'clip.detected',
+      title: failed.displayTitle,
+      addon: failed.addonName,
+    );
+    final bool fresh = AddonClipFlag.flag(failed);
+    final String? notice = fresh
+        ? AddonClipFlag.playerNotice(AddonClipFlag.displayName(failed))
+        : null;
+    if (widget.firstHitSearch != null) {
+      final SwapDecision decision = _swapPolicy.onFailure(
+        failed,
+        currentHeight: _decodedHeight,
+        wholeProvider: true,
+        notice: notice,
+      );
+      _beginSearchSwap(decision);
+      return;
+    }
+    _recordSourceFailure(failed);
+    if (notice != null) _showNotice(notice);
+    _resumeQueue = _resumeQueue
+        .where((s) => AddonClipFlag.streamUsable(s))
+        .toList();
+    if (_advanceResumeChain(failedUrl: failed.url)) return;
+    _showNoWorkingSource();
+  }
+
   void _handleDebridFailure(DebridResolutionException e) {
     // The short message is what the screen may show. The raw status and body fit
     // in the breadcrumb context, which is where the detail belongs.
@@ -2148,7 +2234,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final FirstHitSearch? search = widget.firstHitSearch;
     if (search == null) return;
     for (final s in sources) {
-      if (_swapPolicy.skips(s)) search.giveUp(s);
+      if (_swapPolicy.skips(s) || !AddonClipFlag.streamUsable(s)) {
+        search.giveUp(s);
+      }
     }
   }
 

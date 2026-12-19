@@ -35,6 +35,7 @@ import './services/music/music_settings.dart';
 import './services/music/qobuz_music_service.dart';
 import './services/metadata/tmdb_service.dart';
 import './services/my_list/my_list_service.dart';
+import './services/addon/addon_clip_flag.dart';
 import './services/debrid/debrid_key_health.dart';
 import './services/debrid/debrid_rejection_store.dart';
 import './services/debrid/debrid_service.dart';
@@ -163,6 +164,7 @@ Future<void> _initializeDeferredServices() async {
     guard('DebridKeyHealth', () async {
       DebridKeyHealth.start();
     }),
+    guard('AddonClipFlag', AddonClipFlag.load),
     guard('DebridRejectionStore', DebridRejectionStore.instance.initialize),
     guard('TmdbService', TmdbService.initialize),
     guard('ServiceCredentials', ServiceCredentials.initialize),

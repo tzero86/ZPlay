@@ -19,6 +19,7 @@ import '../../services/debrid/debrid_service.dart';
 import '../../utils/navigation/route_transitions.dart';
 import '../../widgets/common/ambient_light.dart';
 import '../../widgets/common/focusable_card.dart';
+import '../../widgets/addon/addon_clip_notice.dart';
 import '../../widgets/debrid/use_free_torrentio_action.dart';
 import '../../widgets/common/horizontal_edge_fade.dart';
 import '../../widgets/common/pill_button.dart';
@@ -1094,6 +1095,7 @@ class _DetailsPageState extends State<DetailsPage>
                     _buildExpiredKeyBanner(),
                     const SizedBox(height: columnGap),
                   ],
+                  const AddonClipNotice(),
                   _buildPlayButton(fullWidth: true),
                   const SizedBox(height: columnGap),
                   _buildLibraryButton(fullWidth: true),
@@ -1151,6 +1153,7 @@ class _DetailsPageState extends State<DetailsPage>
           ],
         ),
         _buildExpiredKeyBanner(topMargin: ZplaySpacing.s16),
+        const AddonClipNotice(topMargin: ZplaySpacing.s16),
         if (meta.description != null && meta.description!.isNotEmpty) ...[
           const SizedBox(height: ZplaySpacing.s24),
           _buildSynopsis(meta.description!),

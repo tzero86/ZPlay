@@ -89,7 +89,7 @@ void main() {
           request.response
             ..statusCode = HttpStatus.partialContent
             ..headers.set(HttpHeaders.contentTypeHeader, 'video/mp4')
-            ..headers.set(HttpHeaders.contentRangeHeader, 'bytes 0-23/24')
+            ..headers.set(HttpHeaders.contentRangeHeader, 'bytes 0-23/2000000000')
             ..add(mp4Bytes);
           await request.response.close();
         } else if (path == '/dead_404') {

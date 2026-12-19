@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../models/stream/stream_model.dart';
 import '../player/player_settings.dart';
+import 'notice_clip.dart';
 
 /// Production-grade HTTP/HLS/MP4 Stream Health & Liveness Checker for ZPlayHTTP.
 ///
@@ -34,15 +35,25 @@ class StreamHealthChecker {
   /// Tests if a [StreamSource] is alive and delivers a valid video/audio stream.
   ///
   /// Torrent streams (`infoHash != null`) are always considered alive by this checker.
-  static Future<bool> isAlive(StreamSource source) async {
+  static Future<bool> isAlive(StreamSource source) async =>
+      (await probe(source)).alive;
+
+  /// Overridden in tests.
+  @visibleForTesting
+  static http.Client Function() clientFactory = http.Client.new;
+
+  /// Like [isAlive], but says why a link is dead when it can: a direct file
+  /// under [NoticeClip.minRealFileBytes] is an addon's error clip, reported
+  /// with [NoticeClip.reason].
+  static Future<ProbeResult> probe(StreamSource source) async {
     // Torrents are managed by TorrServer / DHT
     if (source.infoHash != null && source.infoHash!.isNotEmpty) {
-      return true;
+      return const ProbeResult(true);
     }
 
     final rawUrl = source.url ?? source.externalUrl;
     if (rawUrl == null || rawUrl.isEmpty || !rawUrl.startsWith('http')) {
-      return false;
+      return const ProbeResult(false);
     }
 
     // Resolve complete headers (including Referer, Origin, User-Agent)
@@ -50,7 +61,14 @@ class StreamHealthChecker {
 
     // One deadline covers the whole probe, the manifest included. Only the HLS
     // walk reads it, so direct media keeps its own single-request timings.
-    return _probeUrl(rawUrl, effectiveHeaders, DateTime.now().add(_hlsDeadline));
+    final notes = _ProbeNotes(checkSize: !NoticeClip.isTrailer(source));
+    final alive = await _probeUrl(
+      rawUrl,
+      effectiveHeaders,
+      DateTime.now().add(_hlsDeadline),
+      notes,
+    );
+    return ProbeResult(alive, reason: alive ? null : notes.reason);
   }
 
   /// Probes the stream URL using a GET Range request.
@@ -61,12 +79,13 @@ class StreamHealthChecker {
   static Future<bool> _probeUrl(
     String url,
     Map<String, String> headers,
-    DateTime deadline, [
+    DateTime deadline,
+    _ProbeNotes notes, [
     int redirectCount = 0,
   ]) async {
     if (redirectCount > 5) return false;
 
-    final client = http.Client();
+    final client = clientFactory();
     try {
       // An url that announces HLS or DASH is known before the request, so its
       // manifest is fetched on the walk timeout instead of the direct one.
@@ -87,7 +106,7 @@ class StreamHealthChecker {
           final redirectedUri = Uri.parse(url).resolve(location).toString();
           final redirectHeaders = PlayerSettings.resolveStreamHeaders(redirectedUri, headers);
           client.close();
-          return await _probeUrl(redirectedUri, redirectHeaders, deadline, redirectCount + 1);
+          return await _probeUrl(redirectedUri, redirectHeaders, deadline, notes, redirectCount + 1);
         }
         return false;
       }
@@ -139,6 +158,13 @@ class StreamHealthChecker {
         }
         client.close();
         return await _probeHls(url, headers, manifest, deadline);
+      }
+
+      // A direct file far smaller than any film is an addon's error clip.
+      if (notes.checkSize &&
+          NoticeClip.isTooSmall(NoticeClip.totalSize(code, resp.headers))) {
+        notes.reason = NoticeClip.reason;
+        return false;
       }
 
       if (buf.isEmpty) return false;
@@ -224,7 +250,7 @@ class StreamHealthChecker {
     final timeout = _stepTimeout(deadline);
     if (timeout <= Duration.zero) return null;
 
-    final client = http.Client();
+    final client = clientFactory();
     try {
       final req = _newRequest(url, headers, range);
       final resp = await client.send(req).timeout(timeout);
@@ -568,6 +594,25 @@ class StreamHealthChecker {
 
     return false;
   }
+}
+
+/// Verdict of [StreamHealthChecker.probe].
+class ProbeResult {
+  final bool alive;
+
+  /// Why a dead link is dead, when known: [NoticeClip.reason].
+  final String? reason;
+
+  const ProbeResult(this.alive, {this.reason});
+
+  bool get isNoticeClip => reason == NoticeClip.reason;
+}
+
+class _ProbeNotes {
+  final bool checkSize;
+  String? reason;
+
+  _ProbeNotes({required this.checkSize});
 }
 
 /// One media resource of an HLS playlist, resolved and ready to fetch.

@@ -376,7 +376,7 @@ void main() {
           response
             ..statusCode = HttpStatus.partialContent
             ..headers.set(HttpHeaders.contentTypeHeader, 'video/mp4')
-            ..headers.set(HttpHeaders.contentRangeHeader, 'bytes 0-9399/9400')
+            ..headers.set(HttpHeaders.contentRangeHeader, 'bytes 0-9399/2000000000')
             ..headers.contentLength = mp4.length
             ..add(mp4);
         } else if (path == '/manifest.mpd') {
