@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ZPlay: no telemetry, no accounts, just play</title>
-  <meta name="description" content="ZPlay is a free, open-source all-in-one media client for movies, TV, anime, manga, audiobooks, music and live TV. No telemetry, no accounts, no paywall.">
-  <meta property="og:title" content="ZPlay">
-  <meta property="og:description" content="Free, open-source all-in-one media client. No telemetry, no accounts, no paywall.">
-  <meta property="og:image" content="https://tzero86.github.io/ZPlay/og.png">
+  <title>ZPlay 2.0: click and play, no telemetry, no accounts</title>
+  <meta name="description" content="ZPlay 2.0 is a free, open-source all-in-one media client for movies, TV, anime, manga, audiobooks, music and live TV. Click and play, no telemetry, no accounts, no paywall.">
+  <meta property="og:title" content="ZPlay 2.0">
+  <meta property="og:description" content="Click and play. Free, open-source media client with no telemetry and no accounts.">
+  <meta property="og:image" content="https://tzero86.github.io/ZPlay/og.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://tzero86.github.io/ZPlay/og.png">
-  <link rel="icon" href="icon.png?v=3">
+  <meta name="twitter:image" content="https://tzero86.github.io/ZPlay/og.png?v=2">
+  <link rel="icon" href="icon.png?v=4">
   <link rel="preload" href="fonts/poppins-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/poppins-semibold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/poppins-bold.woff2" as="font" type="font/woff2" crossorigin>
@@ -23,181 +23,104 @@
     @font-face { font-family: "Poppins"; src: url("fonts/poppins-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
 
     :root {
-      --canvas: #0a0d12;
-      --surface: #10141b;
-      --surface-2: #161b24;
-      --ink: #ffffff;
-      --ink-muted: #a3abb8;
-      --line: rgba(255, 255, 255, .10);
+      --canvas: #000;
+      --surface: #0d0d0f;
+      --surface-2: #151518;
+      --ink: #f6f6f8;
+      --ink-muted: #a1a1aa;
       --ember: #f04e3c;
+      --amber: #ff8a3d;
+      --grad: linear-gradient(135deg, #ff8a3d, #f04e3c);
       --max: 1180px;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; background: var(--canvas); }
-    body {
-      margin: 0;
-      background: var(--canvas);
-      color: var(--ink);
-      font: 400 16px/1.6 "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 400 16px/1.6 "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
     img { max-width: 100%; height: auto; }
     a { color: inherit; }
-    a:focus-visible, button:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
     h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -.02em; line-height: 1.08; }
     p { margin: 0; }
     .shell { width: min(100% - 2.5rem, var(--max)); margin-inline: auto; }
-
-    .skip { position: absolute; left: 1rem; top: -4rem; z-index: 9; padding: .65rem .9rem; background: var(--ember); color: var(--canvas); font-weight: 600; }
+    .skip { position: absolute; left: 1rem; top: -4rem; z-index: 9; padding: .65rem .9rem; background: var(--ember); color: #fff; font-weight: 600; border-radius: 12px; }
     .skip:focus { top: 1rem; }
 
-    /* Sticky masthead: transparent over the hero, tinted after scroll. */
-    .masthead {
-      position: sticky; top: 0; z-index: 50;
-      border-bottom: 1px solid transparent;
-      transition: background-color .25s ease, border-color .25s ease;
-    }
-    .masthead.is-scrolled {
-      background: rgba(10, 13, 18, .82);
-      -webkit-backdrop-filter: blur(14px);
-      backdrop-filter: blur(14px);
-      border-bottom-color: var(--line);
-    }
+    .masthead { position: sticky; top: 0; z-index: 50; transition: background-color .25s ease; }
+    .masthead.is-scrolled { background: rgba(0, 0, 0, .8); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
     .masthead-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 62px; }
     .brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.05rem; letter-spacing: -.01em; text-decoration: none; }
-    .brand-mark { width: 26px; height: 26px; border-radius: 7px; }
+    .brand-mark { width: 30px; height: 30px; border-radius: 9px; }
     .nav { display: flex; align-items: center; gap: 1.6rem; font-size: .9rem; }
-    .nav a { color: var(--ink-muted); text-decoration: none; font-weight: 400; }
+    .nav a { color: var(--ink-muted); text-decoration: none; }
     .nav a:hover { color: var(--ink); }
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center;
-      padding: .7rem 1.5rem; border-radius: 999px;
-      font-size: .95rem; font-weight: 600; text-decoration: none; white-space: nowrap;
-    }
-    .btn-ember { background: var(--ember); color: #fff; }
-    .btn-ember:hover { background: #d8412f; }
-    .btn-ghost { border: 1px solid var(--line); color: var(--ink); }
-    .btn-ghost:hover { border-color: rgba(255, 255, 255, .28); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: .7rem 1.5rem; border-radius: 999px; font-size: .95rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .btn-ember { background: var(--grad); color: #fff; }
+    .btn-ember:hover { filter: brightness(1.08); }
+    .btn-ghost { background: var(--surface-2); color: var(--ink); }
+    .btn-ghost:hover { background: #1d1d21; }
     .nav .btn { padding: .5rem 1.1rem; font-size: .85rem; }
+    .nav .btn-ember { color: #fff; }
 
-    section { border-top: 1px solid var(--line); }
-    .eyebrow {
-      margin: 0 0 1rem;
-      color: var(--ember);
-      font-size: .75rem; font-weight: 600;
-      letter-spacing: .18em; text-transform: uppercase;
-    }
+    .eyebrow { margin: 0 0 1rem; color: var(--amber); font-size: .75rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
     .section-title { font-size: clamp(2rem, 4.5vw, 3rem); }
     .intro { margin-top: 1rem; color: var(--ink-muted); font-size: 1.1rem; max-width: 56ch; }
 
-    /* 1. Hero */
-    .hero { border-top: 0; padding-top: clamp(3rem, 7vw, 6rem); }
+    .hero { position: relative; padding: clamp(3rem, 7vw, 6rem) 0 clamp(3rem, 7vw, 6rem); background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(240, 78, 60, .22), transparent 70%); }
+    .hero-logo { display: block; width: min(320px, 70%); height: auto; color: var(--ink); margin-bottom: 2rem; }
     .hero-copy { max-width: 60ch; }
     .hero h1 { font-size: clamp(2.6rem, 7vw, 5rem); }
     .hero-sub { margin-top: 1.25rem; color: var(--ink-muted); font-size: clamp(1.05rem, 2vw, 1.25rem); max-width: 52ch; }
     .hero-actions { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 2rem; }
-    .hero-shot { position: relative; width: 100%; margin-top: clamp(2.5rem, 6vw, 5rem); }
-    .hero-shot img {
-      display: block; width: 100%;
-      border: 1px solid var(--line); border-radius: 14px;
-      box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
-      -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
-    }
+    .version { margin-top: 1.2rem; color: var(--ink-muted); font-size: .85rem; }
 
-    /* 2. Four ways to play (bento) */
-    .ways { padding: clamp(4rem, 9vw, 7rem) 0; }
-    .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.25rem; margin-top: clamp(2.5rem, 5vw, 4rem); }
-    .cell {
-      display: flex; flex-direction: column;
-      background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
-      overflow: hidden;
-    }
-    .cell-copy { padding: 1.6rem 1.6rem 1.8rem; }
+    .whatsnew, .ways, .principles, .download, .closing { padding: clamp(3.5rem, 8vw, 6rem) 0; }
+    .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.25rem; margin-top: clamp(2.5rem, 5vw, 4rem); }
+    .cell { display: flex; flex-direction: column; justify-content: center; background: var(--surface); border-radius: 24px; padding: clamp(1.6rem, 3vw, 2.4rem); }
     .cell h3 { font-size: 1.4rem; }
-    .cell-copy p { margin-top: .55rem; color: var(--ink-muted); font-size: .95rem; }
-    .cell img { display: block; width: 100%; }
-    .cell-watch { grid-column: span 7; }
-    .cell-watch .cell-img + .cell-img { border-top: 1px solid var(--line); }
-    .cell-read { grid-column: span 5; }
-    .cell-read .cell-img { flex: 1 1 auto; min-height: 0; }
-    .cell-read .cell-img img {
-      height: 100%;
-      object-fit: cover;
-      object-position: top center;
-      -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
-      mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
-    }
-    .cell-listen { grid-column: span 5; }
-    .cell-tune { grid-column: span 7; justify-content: center; padding: clamp(2rem, 5vw, 3.5rem); }
-    .cell-tune p { margin-top: .8rem; color: var(--ink-muted); font-size: 1.05rem; max-width: 46ch; }
+    .cell p { margin-top: .6rem; color: var(--ink-muted); font-size: .98rem; }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .cell-accent { background: linear-gradient(135deg, rgba(255, 138, 61, .16), rgba(240, 78, 60, .16)), var(--surface); }
+    .note { margin-top: 1.6rem; color: var(--ink-muted); font-size: .9rem; max-width: 68ch; }
 
-    /* 3. Make it yours */
-    .make { padding: clamp(4rem, 9vw, 7rem) 0; }
-    .make-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(2rem, 5vw, 4rem); align-items: center; margin-top: clamp(2.5rem, 5vw, 4rem); }
-    .make-shot img {
-      display: block; width: 100%;
-      border: 1px solid var(--line); border-radius: 14px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
-    }
-    .make-copy p { color: var(--ink-muted); font-size: 1.05rem; }
-    .swatches { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.8rem; padding: 0; list-style: none; }
-    .swatch {
-      display: inline-flex; align-items: center; gap: .55rem;
-      padding: .45rem .9rem; border-radius: 999px;
-      background: var(--surface-2); border: 1px solid var(--line);
-      font-size: .82rem; color: var(--ink);
-    }
-    .swatch i { display: block; width: 13px; height: 13px; border-radius: 50%; }
-
-    /* 4. Principles band */
-    .principles { padding: clamp(4rem, 9vw, 7rem) 0; }
-    .proofs { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: clamp(2.5rem, 5vw, 4rem); }
-    .proof { padding: .4rem clamp(1.5rem, 3vw, 3rem); border-left: 1px solid var(--line); }
-    .proof:first-child { padding-left: 0; border-left: 0; }
+    .proofs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-top: clamp(2.5rem, 5vw, 4rem); }
+    .proof { padding: 1.6rem; background: var(--surface); border-radius: 24px; }
     .proof h3 { text-transform: uppercase; letter-spacing: .1em; font-size: .85rem; font-weight: 600; }
     .proof p { margin-top: .7rem; color: var(--ink-muted); font-size: .95rem; }
 
-    /* 5. Download */
-    .download { padding: clamp(4rem, 9vw, 7rem) 0; }
     .downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.1rem; margin: clamp(2.5rem, 5vw, 4rem) 0 0; padding: 0; list-style: none; }
-    .card { display: flex; flex-direction: column; gap: .9rem; padding: 1.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-    .card[data-detected] { background: var(--surface-2); border-color: var(--ember); }
+    .card { display: flex; flex-direction: column; gap: .9rem; padding: 1.5rem; background: var(--surface); border-radius: 24px; }
+    .card[data-detected] { background: linear-gradient(135deg, rgba(255, 138, 61, .14), rgba(240, 78, 60, .14)), var(--surface-2); }
     .card-head { display: flex; align-items: center; gap: .75rem; }
     .card-icon { flex: none; width: 26px; height: 26px; fill: currentColor; color: var(--ink-muted); }
-    .card[data-detected] .card-icon { color: var(--ember); }
+    .card[data-detected] .card-icon { color: var(--amber); }
     .card h3 { font-size: 1.15rem; }
-    .chip { display: none; margin-left: auto; padding: .22rem .5rem; border: 1px solid var(--ember); border-radius: 999px; color: var(--ember); font-size: .6rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+    .chip { display: none; margin-left: auto; padding: .22rem .6rem; background: var(--grad); border-radius: 999px; color: #fff; font-size: .6rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
     .card[data-detected] .chip { display: inline-block; }
     .card-note { margin: 0; color: var(--ink-muted); font-size: .85rem; }
     .card .btn { width: 100%; }
     .card-alt { margin-top: auto; color: var(--ink-muted); font-size: .8rem; font-weight: 600; text-align: center; text-decoration: none; }
     .card-alt:hover { color: var(--ink); }
 
-    /* 6. Closing + footer */
-    .closing { padding: clamp(4rem, 9vw, 7rem) 0; }
     .closing p { color: var(--ink-muted); max-width: 68ch; }
     .closing p + p { margin-top: 1.2rem; }
     .closing h2 + p { margin-top: 1.5rem; }
     .closing strong { color: var(--ink); }
-    .closing .repo-link { display: inline-block; margin-top: 1.6rem; color: var(--ink); font-weight: 600; }
-    footer { border-top: 1px solid var(--line); padding: 2.2rem 0 3rem; color: var(--ink-muted); font-size: .8rem; }
+    .closing .repo-link { display: inline-block; margin-top: 1.6rem; color: var(--amber); font-weight: 600; }
+    footer { padding: 2.2rem 0 3rem; color: var(--ink-muted); font-size: .8rem; }
     .footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
     .footer-row p { margin: 0; max-width: 68ch; }
     .footer-row a { color: var(--ink); }
 
-    /* Reveal: only hidden when JS is active; failsafe in script reveals all. */
     .js [data-reveal] { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }
     .js [data-reveal].is-in { opacity: 1; transform: none; }
     .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 
     @media (max-width: 900px) {
-      .bento { grid-template-columns: 1fr; }
-      .cell-watch, .cell-read, .cell-listen, .cell-tune { grid-column: auto; }
-      .make-grid { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; }
+      .span-7, .span-5, .span-6 { grid-column: auto; }
       .proofs { grid-template-columns: 1fr; }
-      .proof { padding: 1.4rem 0 0; border-left: 0; border-top: 1px solid var(--line); }
-      .proof:first-child { padding-top: 0; border-top: 0; }
     }
     @media (max-width: 700px) {
       .shell { width: min(100% - 2rem, var(--max)); }
@@ -223,10 +146,10 @@
 
   <header class="masthead" id="top">
     <div class="shell masthead-row">
-      <a class="brand" href="https://tzero86.github.io/ZPlay/" aria-label="ZPlay home"><img class="brand-mark" src="icon.png?v=3" alt="" width="26" height="26"> ZPlay</a>
+      <a class="brand" href="https://tzero86.github.io/ZPlay/" aria-label="ZPlay home"><img class="brand-mark" src="icon.png?v=4" alt="" width="30" height="30"> ZPlay</a>
       <nav class="nav" aria-label="Primary navigation">
         <a href="#ways">Ways to play</a>
-        <a href="#make">Themes</a>
+        <a href="#whatsnew">What's new</a>
         <a href="#principles">Principles</a>
         <a href="https://github.com/tzero86/ZPlay">Source</a>
         <a class="btn btn-ember" href="#download">Download</a>
@@ -239,80 +162,84 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="shell">
         <div class="hero-copy" data-reveal>
-          <p class="eyebrow">One private place for media</p>
-          <h1 id="hero-title">Every screen you own, one player.</h1>
+          <svg class="hero-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 176" role="img" aria-labelledby="t-hero">
+  <title id="t-hero">ZPlay lockup</title>
+  <g transform="translate(-5.57 16.43) scale(1.087)">
+  <path fill="#0D0D0F" d="M40 12 H88 A28 28 0 0 1 116 40 V88 A28 28 0 0 1 88 116 H40 A28 28 0 0 1 12 88 V40 A28 28 0 0 1 40 12 Z"/>
+  <defs><linearGradient id="g" x1="0.15" y1="0.1" x2="0.9" y2="0.95"><stop offset="0" stop-color="#FF8A3D"/><stop offset="1" stop-color="#F04E3C"/></linearGradient><mask id="m"><rect width="128" height="128" fill="#fff"/><path d="M48 51 H70 L48 77 H70" fill="none" stroke="#000" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/></mask></defs>
+  <path d="M40 27.5 L100.5 64 L40 100.5 Z" fill="url(#g)" stroke="url(#g)" stroke-width="7" stroke-linejoin="round" mask="url(#m)"/>
+  </g>
+  <g transform="translate(148 36)" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7.5 7.5 H48.5 L7.5 92.5 H48.5" />
+    <path d="M83.5 92.5 V7.5 H106 A21.25 21.25 0 0 1 106 50 H83.5" />
+    <path d="M160.25 7.5 V92.5" />
+    <ellipse cx="224.25" cy="65" rx="23" ry="27.5" />
+    <path d="M247.25 37.5 V92.5" />
+    <path d="M286.25 37.5 L306.75 71.75" />
+    <path d="M327.25 37.5 L286.25 106" />
+  </g>
+</svg>
+          <p class="eyebrow">ZPlay 2.0</p>
+          <h1 id="hero-title">Press play. It just works.</h1>
           <p class="hero-sub">ZPlay brings movies, TV, anime, manga, audiobooks, music and live TV into one free, open-source app, without a required account, a paywall, or telemetry.</p>
           <div class="hero-actions">
             <a class="btn btn-ember" href="#download">Download ZPlay</a>
             <a class="btn btn-ghost" href="https://github.com/tzero86/ZPlay#build-from-source">Build from source</a>
           </div>
+          <p class="version">Version 2.0.0</p>
         </div>
-      </div>
-      <div class="hero-shot">
-        <img src="shots/home.webp" alt="ZPlay home screen with rows of movie, TV, anime and manga titles." width="1600" height="610" fetchpriority="high">
       </div>
     </section>
 
-    <!-- 2. Four ways to play -->
+    <!-- 2. What's new -->
+    <section id="whatsnew" class="whatsnew" aria-labelledby="whatsnew-title">
+      <div class="shell">
+        <p class="eyebrow" data-reveal>New in 2.0</p>
+        <h2 id="whatsnew-title" class="section-title" data-reveal>What's new in 2.0.</h2>
+        <div class="grid">
+          <article class="cell cell-accent span-7" data-reveal>
+            <h3>Click and play</h3>
+            <p>Play starts a working stream by itself. ZPlay asks every source at once, tests the links and starts the first one that answers, and switches to another if a stream stalls. Torrentio (no key needed), Public Domain Movies and Archive Cinema come preinstalled, so it works without an account. Debrid is optional: ZPlay checks your key and subscription and hides streams that would fail.</p>
+          </article>
+          <article class="cell span-5" data-reveal>
+            <h3>A new look</h3>
+            <p>Pure black pages lit by the artwork on screen, a framed Home hero, flat cards with rounded corners, and a new coral logo.</p>
+          </article>
+          <article class="cell span-5" data-reveal>
+            <h3>Television first</h3>
+            <p>D-pad navigation was rebuilt on one root layer, with a left icon rail on tablet, desktop and TV.</p>
+          </article>
+          <article class="cell span-7" data-reveal>
+            <h3>A new player</h3>
+            <p>One side panel for speed, audio, subtitles, sources, episodes and picture. Up Next with optional autoplay, chapters on the timeline, "sync to a line" for subtitles, and subtitle timing that is remembered for each title.</p>
+          </article>
+        </div>
+        <p class="note" data-reveal>Torrent streams are peer-to-peer: you connect to other people while you watch, and you are responsible for what you watch.</p>
+      </div>
+    </section>
+
+    <!-- 3. Four ways to play -->
     <section id="ways" class="ways" aria-labelledby="ways-title">
       <div class="shell">
         <h2 id="ways-title" class="section-title" data-reveal>Four ways to play.</h2>
         <p class="intro" data-reveal>A single app for the screens, pages, stations and soundtracks that normally live apart.</p>
-        <div class="bento">
-          <article class="cell cell-watch" data-reveal>
-            <div class="cell-copy">
-              <h3>Watch</h3>
-              <p>Movies, TV and anime with hardware decode, HDR, subtitles and player controls kept close to the show.</p>
-            </div>
-            <div class="cell-img"><img src="shots/browse.webp" alt="ZPlay browse screen with a grid of poster artwork." width="1600" height="837" loading="lazy"></div>
-            <div class="cell-img"><img src="shots/details.webp" alt="ZPlay title details page with overview and episode list." width="1600" height="968" loading="lazy"></div>
+        <div class="grid">
+          <article class="cell span-6" data-reveal>
+            <h3>Watch</h3>
+            <p>Movies, TV and anime with hardware decode, HDR, subtitles and player controls kept close to the show.</p>
           </article>
-          <article class="cell cell-read" data-reveal>
-            <div class="cell-copy">
-              <h3>Read</h3>
-              <p>Manga with horizontal or vertical reading, pinch zoom, and chapter and page resume.</p>
-            </div>
-            <div class="cell-img"><img src="shots/manga.webp" alt="ZPlay manga screen showing a grid of manga covers." width="1600" height="968" loading="lazy"></div>
+          <article class="cell span-6" data-reveal>
+            <h3>Read</h3>
+            <p>Manga with horizontal or vertical reading, pinch zoom, and chapter and page resume.</p>
           </article>
-          <article class="cell cell-listen" data-reveal>
-            <div class="cell-copy">
-              <h3>Listen</h3>
-              <p>Audiobooks with speed, sleep timer and chapter controls. Music with playlists, quality switching and a persistent mini-player.</p>
-            </div>
-            <div class="cell-img"><img src="shots/music.webp" alt="ZPlay music screen with the now playing bar at the bottom." width="1600" height="968" loading="lazy"></div>
+          <article class="cell span-6" data-reveal>
+            <h3>Listen</h3>
+            <p>Audiobooks with speed, sleep timer and chapter controls. Music with playlists, quality switching and a persistent mini-player.</p>
           </article>
-          <article class="cell cell-tune" data-reveal>
+          <article class="cell span-6" data-reveal>
             <h3>Tune in</h3>
             <p>Bring an Xtream-style IPTV portal for live TV, with channel search, favourites and history.</p>
           </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. Make it yours -->
-    <section id="make" class="make" aria-labelledby="make-title">
-      <div class="shell">
-        <h2 id="make-title" class="section-title" data-reveal>Make it yours.</h2>
-        <div class="make-grid">
-          <div class="make-shot" data-reveal>
-            <img src="shots/settings.webp" alt="ZPlay settings with the accent color picker open and Vampire Red selected." width="1600" height="968" loading="lazy">
-          </div>
-          <div class="make-copy" data-reveal>
-            <p>The settings screen shows the accent picker with Vampire Red selected. Choose from 11 accent colors; Ember Crimson (#f04e3c) is the default, and every background stays on the app's dark surfaces.</p>
-            <ul class="swatches">
-              <li class="swatch"><i style="background:#2FD0C0"></i>Signal Teal</li>
-              <li class="swatch"><i style="background:#7C5CFF"></i>Amethyst Violet</li>
-              <li class="swatch"><i style="background:#FF2A85"></i>Cyberpunk Neon</li>
-              <li class="swatch"><i style="background:#10B981"></i>Emerald Aurora</li>
-              <li class="swatch"><i style="background:#FF3366"></i>Sunset Crimson</li>
-              <li class="swatch"><i style="background:#3B82F6"></i>Midnight Sapphire</li>
-              <li class="swatch"><i style="background:#F59E0B"></i>Golden Amber</li>
-              <li class="swatch"><i style="background:#E50914"></i>Vampire Red</li>
-              <li class="swatch"><i style="background:#FF1493"></i>Pink Barbie</li>
-              <li class="swatch"><i style="background:#f04e3c"></i>Ember Crimson</li>
-              <li class="swatch"><i style="background:#B8B0A0"></i>Studio Bone</li>
-            </ul>
-          </div>
         </div>
       </div>
     </section>
@@ -398,7 +325,7 @@
 
   <footer>
     <div class="shell footer-row">
-      <p>© ZPlay contributors · GPL-3.0 · Media access depends on the sources and accounts you choose to use. Screenshots contain artwork that belongs to its respective owners. Poppins is set under the SIL Open Font License, see <a href="fonts/OFL.txt">OFL.txt</a>.</p>
+      <p>© ZPlay contributors · GPL-3.0 · Media access depends on the sources and accounts you choose to use. Torrent streams are peer-to-peer and you are responsible for what you watch. Artwork belongs to its respective owners. Poppins is set under the SIL Open Font License, see <a href="fonts/OFL.txt">OFL.txt</a>.</p>
       <p><a href="https://github.com/tzero86/ZPlay">GitHub</a> · <a href="https://github.com/tzero86/ZPlay/releases">Releases</a> · <a href="https://github.com/tzero86/ZPlay#build-from-source">Build guide</a></p>
     </div>
   </footer>

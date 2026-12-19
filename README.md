@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Your media, on your device.</strong><br />
-  Screen, page, sound, and live television in one local-first player, with no account required.
+  Screen, page, sound, and live television in one local-first player, with no account required. <strong>ZPlay 2.0</strong> is out.
 </p>
 
 <p align="center">
@@ -20,6 +20,19 @@
   &nbsp;·&nbsp;
   <a href="#build-from-source">Build from source</a>
 </p>
+
+---
+
+## What's new in 2.0
+
+- **A new look.** Pure black pages, softly lit by the artwork on screen, with flat cards, rounded corners and a single clear focus ring. The Home hero is a framed picture, and the logo is new.
+- **Click and play.** Play starts a working stream by itself: ZPlay asks every source at once, tests the links and starts the first one that answers, switching to another if a stream stalls. Torrentio (no debrid key needed), Public Domain Movies and Archive Cinema come preinstalled, so it works without an account. Debrid is optional, and ZPlay checks your key and subscription and hides streams that would fail.
+- **Television first.** D-pad navigation was rebuilt on one root layer, with a left icon rail on tablet, desktop and TV.
+- **A new player.** One tabbed side panel (Speed, Audio, Subtitles, Sources, Episodes, Picture), Up Next with optional autoplay, chapters on the timeline, "sync to a line" for subtitles, and subtitle timing that is remembered per title.
+
+The full list is in the [changelog](CHANGELOG.md).
+
+> Torrent streams are peer-to-peer: you connect to other people while you watch, and you are responsible for what you watch.
 
 ---
 

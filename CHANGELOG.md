@@ -2,7 +2,9 @@
 
 All notable changes to ZPlay will be documented in this file.
 
-## [Unreleased] - ZPlay 2.0 (branch `feat/zplay-2.0`)
+## [2.0.0] - 2026-12-19
+
+ZPlay 2.0 is a new look and a new way to start watching. Pages are pure black and lit by the artwork you are looking at, with a new coral logo. Click and play: Play picks a working source by itself, and Torrentio (no key needed), Public Domain Movies and Archive Cinema come preinstalled, so it works without any account. Television navigation was rebuilt around a D-pad-first side rail, and the player is new, with a side panel, Up Next, chapters, subtitle sync and remembered subtitle timing.
 
 - Works without any account: ZPlay now comes with Torrentio (no debrid key needed, sorted by seeders, cam copies filtered out), Public Domain Movies and Archive Cinema installed, and adds the ones you are missing once on update (an addon you removed is never put back). When it falls back to a torrent, it picks a healthy one: most seeders at a sensible size (1-4 GB for 1080p), never cam or telesync copies, and 1080p over a huge 4K remux. If your debrid subscription has lapsed, the notice offers "Use free Torrentio instead". The first time a torrent plays, a one-time note explains that torrents are peer-to-peer, that a VPN is recommended and that you are responsible for what you watch.
 
