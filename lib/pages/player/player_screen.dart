@@ -23,9 +23,14 @@ import '../../models/stream/stream_model.dart';
 import '../../services/continue_watching/continue_watching_service.dart';
 import '../../services/debrid/debrid_service.dart';
 import '../../services/debrid/debrid_rejection_store.dart';
+import '../../services/debrid/debrid_key_health.dart';
 import '../../services/debrid/models/debrid_error.dart';
+import '../../services/addon/addon_manager.dart';
 import '../../services/layout/form_factor.dart';
+import '../../services/player/source_swap_policy.dart';
+import '../../services/scraper/provider_health.dart';
 import '../../services/stream/best_source_finder.dart';
+import '../../services/stream/first_hit_search.dart';
 import '../../services/player/seek_burst.dart';
 import '../../services/player/subtitle_timing_memory.dart';
 import '../../services/player/up_next_logic.dart';
@@ -107,6 +112,14 @@ class PlayerScreen extends StatefulWidget {
   /// [_PlayerScreenState._advanceResumeChain].
   final List<StreamSource>? alternatives;
 
+  /// The quick-play search that chose [source], kept alive so the player can
+  /// ask it for another source when this one fails, stalls or never starts.
+  ///
+  /// Null when the source was picked from a list: that path walks
+  /// [alternatives] through the resume chain instead. Owned and disposed by
+  /// the player once handed over.
+  final FirstHitSearch? firstHitSearch;
+
   const PlayerScreen({
     super.key,
     required this.source,
@@ -118,6 +131,7 @@ class PlayerScreen extends StatefulWidget {
     this.initialPosition,
     this.initialSubtitles,
     this.alternatives,
+    this.firstHitSearch,
   });
 
   @override
@@ -364,6 +378,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _setPosition(Duration pos) {
+    if (!_sourceStarted &&
+        (_isPlaying || _isPlayingValue) &&
+        pos > _positionAtStreamOpen + const Duration(seconds: 1)) {
+      _markSourceStarted();
+    }
     _position = pos;
     _positionNotifier.value = pos;
     _seekBurst.positionAt(pos);
@@ -461,9 +480,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
               'This stream is not responding - the source may be expired.';
         });
       });
+      if (widget.firstHitSearch != null &&
+          _sourceStarted &&
+          !_pausedByUser) {
+        _stallSwapTimer?.cancel();
+        _stallSwapTimer = Timer(
+          SourceSwapPolicy.stallTimeout,
+          _onStallSwapElapsed,
+        );
+      }
     } else if (!isBuffering && _wasBuffering) {
       _bufferingStallTimer?.cancel();
       _bufferingStallTimer = null;
+      _stallSwapTimer?.cancel();
+      _stallSwapTimer = null;
     }
     _wasBuffering = isBuffering;
   }
@@ -482,6 +512,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _onDecodedFrameSize(int? width) {
     if (!mounted || _hasReceivedFirstVideoFrame) return;
     if (width != null && width > 0) {
+      _markSourceStarted();
       _hasReceivedFirstVideoFrame = true;
       debugPrint(
         '[PlayerWatchdog] Video parameters received (${width}px wide).',
@@ -868,6 +899,31 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// speaking for the chain even if an attempt is still settling. Presentation
   /// only: no chain decision reads it, and [_abandonResumeChain] owns it.
   bool _resumeChainAbandoned = false;
+
+  // ── Quick-play fallback ───────────────────────────────────────────────────
+  //
+  // When the player was opened by quick play, the live [FirstHitSearch] behind
+  // it stays owned here. [SourceSwapPolicy] decides whether a source that never
+  // starts, stalls, or fails is swapped for the next candidate; everything in
+  // this section only carries out those decisions.
+
+  late final SourceSwapPolicy _swapPolicy = SourceSwapPolicy(
+    debridKeyOf: _debridKeyForStream,
+  );
+  Timer? _startTimeoutTimer;
+  Timer? _stallSwapTimer;
+
+  /// Bumped on every automatic swap, every manual switch and every abandon, so
+  /// an in-flight `search.next()` cannot override a newer decision.
+  int _fallbackRun = 0;
+
+  /// Whether the current source has actually delivered playback. Set by the
+  /// first decoded frame or by a playhead moving past the open offset.
+  bool _sourceStarted = false;
+
+  /// Every source the search has reported so far, for giving up skipped Debrid
+  /// streams when a key is found to be expired.
+  List<StreamSource> _searchSources = const [];
 
   /// True once the current attempt's `open()` has settled, meaning it returned
   /// or threw. The chain waits for it: a hung open is [_startOpenWatchdog]'s
@@ -1279,7 +1335,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     // offset forward. The watchdog stays a resume only tool, so a manual pick
     // that has not failed yet behaves exactly like a normal play.
     final alternatives = widget.alternatives;
-    if (alternatives != null && alternatives.length > 1) {
+    if (widget.firstHitSearch == null &&
+        alternatives != null &&
+        alternatives.length > 1) {
       _resumeQueue = _resumeAlternativesAfter(_currentSource, alternatives);
       _resumeAttempts = 1;
     }
@@ -1336,6 +1394,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
       }),
     ]);
 
+    if (widget.firstHitSearch != null) {
+      _subscriptions.add(widget.firstHitSearch!.all.listen(_onSearchSources));
+    }
+
     _initStream();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     SystemChrome.setPreferredOrientations([
@@ -1353,6 +1415,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _openSettled = false;
     _pausedByUser = false;
     _playbackStartedAt = null;
+    _startTimeoutTimer?.cancel();
+    _startTimeoutTimer = null;
+    _stallSwapTimer?.cancel();
+    _stallSwapTimer = null;
+    _sourceStarted = false;
+    if (widget.firstHitSearch != null) {
+      _startTimeoutTimer = Timer(
+        SourceSwapPolicy.startTimeout,
+        _onStartTimeoutElapsed,
+      );
+    }
     _startOpenWatchdog();
     _armResumeAdvanceWatchdog();
     _bufferingStallTimer?.cancel();
@@ -1641,6 +1714,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
       if (!mounted) return;
 
+      if (widget.firstHitSearch != null) {
+        final SwapDecision decision = _swapPolicy.onFailure(
+          _currentSource,
+          currentHeight: _decodedHeight,
+        );
+        if (_beginSearchSwap(decision)) return;
+      }
+
       // If we have an episode context (TV show), reopen the sources panel with error notice!
       if (_currentEpisode != null && widget.detail?.videos.isNotEmpty == true) {
         setState(() {
@@ -1701,8 +1782,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
 
     if (e.kind == DebridFailureKind.account) {
-      _abandonResumeChain();
-      _showDebridFailure(e.message);
+      final String keyId = _reportDebridAuthFailure();
+      final SwapDecision decision = _swapPolicy.onDebridAuthFailure(
+        _currentSource,
+        debridKey: keyId,
+        currentHeight: _decodedHeight,
+      );
+      final FirstHitSearch? search = widget.firstHitSearch;
+      if (search != null) {
+        _giveUpSkippedDebrid(search);
+        _beginSearchSwap(decision, noticeText: decision.notice);
+        return;
+      }
+      _recordSourceFailure(_currentSource);
+      if (decision.notice != null) _showNotice(decision.notice!);
+      _resumeQueue = _resumeQueue.where((s) => !_swapPolicy.skips(s)).toList();
+      final bool advanced = _advanceResumeChain(
+        failedUrl: _currentSource.url,
+      );
+      if (advanced) return;
+      _showNoWorkingSource(
+        decision.notice ?? SourceSwapPolicy.noWorkingSourceMessage,
+      );
       return;
     }
 
@@ -1711,6 +1812,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
       title: _currentSource.displayTitle,
       addon: e.service,
     );
+
+    if (widget.firstHitSearch != null) {
+      final String notice =
+          '${e.service} ${_debridWording(e.kind).notice} • Trying another';
+      final SwapDecision decision = _swapPolicy.onFailure(
+        _currentSource,
+        currentHeight: _decodedHeight,
+        notice: notice,
+      );
+      _beginSearchSwap(decision, noticeText: notice);
+      return;
+    }
 
     final bool advanced = _advanceResumeChain(
       failedUrl: _currentSource.url,
@@ -1814,6 +1927,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _armResumeAdvanceWatchdog() {
     _resumeAdvanceTimer?.cancel();
     _resumeAdvanceTimer = null;
+    if (widget.firstHitSearch != null) return;
     if (_resumeQueue.isEmpty ||
         _resumeAttempts >= _resumeAdvanceMaxAttempts ||
         !_chainOwesFirstAttempt) {
@@ -1852,6 +1966,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _abandonResumeChain() {
     _resumeAdvanceTimer?.cancel();
     _resumeAdvanceTimer = null;
+    _startTimeoutTimer?.cancel();
+    _startTimeoutTimer = null;
+    _stallSwapTimer?.cancel();
+    _stallSwapTimer = null;
+    _fallbackRun++;
     _resumeQueue = const [];
     _resumeChainAbandoned = true;
   }
@@ -1877,6 +1996,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// attempt: attempts start at 1, so only a real advance can raise it past the
   /// 1 that a resume already starts above.
   bool get _searchOwnsMessage =>
+      widget.firstHitSearch == null &&
       widget.alternatives != null &&
       _resumeAttempts > (_chainOwesFirstAttempt ? 0 : 1) &&
       !_resumeChainAbandoned &&
@@ -2000,6 +2120,282 @@ class _PlayerScreenState extends State<PlayerScreen> {
     return true;
   }
 
+  // ── Quick-play fallback implementation ───────────────────────────────────
+
+  void _onSearchSources(List<StreamSource> sources) {
+    _searchSources = sources;
+    final FirstHitSearch? search = widget.firstHitSearch;
+    if (search == null) return;
+    for (final s in sources) {
+      if (_swapPolicy.skips(s)) search.giveUp(s);
+    }
+  }
+
+  /// The provider identity a stream belongs to. Matches what [FirstHitSearch]
+  /// uses, so health records land on the same provider the search ranked.
+  String _providerIdOf(StreamSource s) {
+    final id = s.providerId?.trim() ?? '';
+    return id.isNotEmpty ? id : s.addonName.trim();
+  }
+
+  /// The installed addon base URL a stream came from, if any.
+  ///
+  /// Mirrors `DebridKeyHealth._findAddonUrlForStream` so a stream's Debrid key
+  /// resolves to the same addon entry the health checks look at.
+  String? _addonBaseUrlForStream(StreamSource s) {
+    final addonName = s.addonName.trim().toLowerCase();
+    final providerId = s.providerId?.trim().toLowerCase() ?? '';
+    try {
+      for (final addon in AddonManager.instance.addons) {
+        final id = addon.manifest.id.trim().toLowerCase();
+        final name = addon.manifest.name.trim().toLowerCase();
+        final matchesName =
+            addonName.isNotEmpty && (name == addonName || id == addonName);
+        final matchesProvider = providerId.isNotEmpty && id == providerId;
+        if (!matchesName && !matchesProvider) continue;
+        return addon.baseUrl;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// The Debrid key identity for [s], or null when it does not use Debrid.
+  ///
+  /// An addon URL with its own embedded key identifies that key; everything
+  /// else Debrid-dependent resolves to the app's key.
+  String? _debridKeyForStream(StreamSource s) {
+    if (!isDebridStream(s, debridReady: DebridService.isDebridReady.value)) {
+      return null;
+    }
+    final addonUrl = _addonBaseUrlForStream(s);
+    if (addonUrl != null &&
+        DebridKeyHealth.addonKeyState(addonUrl) != DebridKeyState.none) {
+      return addonUrl;
+    }
+    return SourceSwapPolicy.appDebridKey;
+  }
+
+  /// Marks the current source as actually playing: provider health success and
+  /// the remembered last source follow, and the start timeout stands down.
+  void _markSourceStarted() {
+    if (_sourceStarted) return;
+    _sourceStarted = true;
+    _startTimeoutTimer?.cancel();
+    _startTimeoutTimer = null;
+    final providerId = _providerIdOf(_currentSource);
+    if (providerId.isNotEmpty) {
+      ProviderHealth.recordResult(
+        providerId,
+        foundStreams: true,
+        playable: true,
+      );
+    }
+    if (widget.detail != null) _rememberLastSource();
+  }
+
+  void _recordSourceFailure(StreamSource s) {
+    final providerId = _providerIdOf(s);
+    if (providerId.isNotEmpty) {
+      ProviderHealth.recordResult(
+        providerId,
+        foundStreams: true,
+        playable: false,
+      );
+    }
+  }
+
+  void _cancelSwapTimers() {
+    _startTimeoutTimer?.cancel();
+    _startTimeoutTimer = null;
+    _stallSwapTimer?.cancel();
+    _stallSwapTimer = null;
+    _bufferingStallTimer?.cancel();
+    _bufferingStallTimer = null;
+    _cancelOpenWatchdog();
+    _frameWatchdogTimer?.cancel();
+    _frameWatchdogTimer = null;
+    _resumeAdvanceTimer?.cancel();
+    _resumeAdvanceTimer = null;
+  }
+
+  Duration? _resumeOffsetForSwap({required bool keepPosition}) {
+    if (keepPosition) {
+      final live = _positionValue > Duration.zero ? _positionValue : _position;
+      if (live > Duration.zero) return live;
+    }
+    if (_seekTarget != null && _seekTarget! > Duration.zero) {
+      return _seekTarget;
+    }
+    if (_positionAtStreamOpen > Duration.zero) return _positionAtStreamOpen;
+    final initial = widget.initialPosition;
+    if (initial != null && initial > Duration.zero) return initial;
+    return null;
+  }
+
+  void _onStartTimeoutElapsed() {
+    _startTimeoutTimer?.cancel();
+    _startTimeoutTimer = null;
+    if (!mounted ||
+        widget.firstHitSearch == null ||
+        _sourceStarted ||
+        _hasReceivedFirstVideoFrame) {
+      return;
+    }
+    final SwapDecision decision = _swapPolicy.onStartTimeout(
+      _currentSource,
+      currentHeight: _decodedHeight,
+    );
+    _beginSearchSwap(decision);
+  }
+
+  void _onStallSwapElapsed() {
+    _stallSwapTimer?.cancel();
+    _stallSwapTimer = null;
+    if (!mounted ||
+        widget.firstHitSearch == null ||
+        _pausedByUser ||
+        (!_sourceStarted && !_hasReceivedFirstVideoFrame)) {
+      return;
+    }
+    final SwapDecision decision = _swapPolicy.onStall(
+      _currentSource,
+      currentHeight: _decodedHeight,
+    );
+    _beginSearchSwap(decision);
+  }
+
+  /// Carries out a [SourceSwapPolicy] decision against the live search.
+  ///
+  /// Returns false only when there is no search to ask, in which case the
+  /// caller keeps its non-quick-play behaviour.
+  bool _beginSearchSwap(
+    SwapDecision decision, {
+    Duration? resumeAt,
+    String? noticeText,
+  }) {
+    final FirstHitSearch? search = widget.firstHitSearch;
+    if (search == null) return false;
+    _cancelSwapTimers();
+    _recordSourceFailure(_currentSource);
+    final String? notice = noticeText ?? decision.notice;
+    if (decision.isStop) {
+      if (notice != null) _showNotice(notice);
+      _showNoWorkingSource(decision.stopMessage);
+      return true;
+    }
+    if (notice != null) _showNotice(notice);
+    unawaited(
+      _performSearchSwap(
+        search,
+        decision,
+        resumeAt:
+            resumeAt ??
+            _resumeOffsetForSwap(keepPosition: decision.keepPosition),
+        noticeAfterSwitch: notice,
+      ),
+    );
+    return true;
+  }
+
+  Future<void> _performSearchSwap(
+    FirstHitSearch search,
+    SwapDecision decision, {
+    Duration? resumeAt,
+    String? noticeAfterSwitch,
+  }) async {
+    final int run = ++_fallbackRun;
+    final StreamSource failed = _currentSource;
+    search.giveUp(failed, wholeProvider: decision.wholeProvider);
+    if (decision.skipDebrid) _giveUpSkippedDebrid(search);
+    if (mounted) {
+      final bool wasStalled = _streamStalled;
+      setState(() {
+        _streamStalled = false;
+        _isLoading = true;
+        _statusMessage = SourceSwapPolicy.tryingAnotherNotice;
+      });
+      if (wasStalled) _restoreFocusFromStallOverlay();
+    }
+
+    final SearchHit? hit = await search.next(
+      preferQuality: decision.preferQuality,
+    );
+    if (!mounted || run != _fallbackRun) return;
+    if (hit == null) {
+      _showNoWorkingSource();
+      return;
+    }
+    if (_swapPolicy.skips(hit.source)) {
+      search.giveUp(hit.source);
+      _showNoWorkingSource();
+      return;
+    }
+    final Video? target = _sourcesTarget;
+    if (target == null) {
+      _showNoWorkingSource();
+      return;
+    }
+    CrashBreadcrumbs.stream(
+      'fallback.swap',
+      title: hit.source.displayTitle,
+      addon:
+          '${hit.source.addonName} (${_swapPolicy.swaps}/${_swapPolicy.maxSwaps})',
+    );
+    _switchStream(hit.source, target, resumeAt: resumeAt);
+    if (noticeAfterSwitch != null) _showNotice(noticeAfterSwitch);
+  }
+
+  void _giveUpSkippedDebrid(FirstHitSearch search) {
+    final Set<StreamSource> seen = <StreamSource>{};
+    void giveUpIfSkipped(StreamSource s) {
+      if (!seen.add(s)) return;
+      if (_swapPolicy.skips(s)) search.giveUp(s);
+    }
+
+    for (final s in _searchSources) {
+      giveUpIfSkipped(s);
+    }
+    final List<StreamSource>? alternatives = widget.alternatives;
+    if (alternatives != null) {
+      for (final s in alternatives) {
+        giveUpIfSkipped(s);
+      }
+    }
+    giveUpIfSkipped(_currentSource);
+  }
+
+  void _showNoWorkingSource([String? message]) {
+    if (!mounted) return;
+    _cancelSwapTimers();
+    final text = (message == null || message.isEmpty)
+        ? SourceSwapPolicy.noWorkingSourceMessage
+        : message;
+    setState(() {
+      _isLoading = true;
+      _streamStalled = true;
+      _statusMessage = text;
+    });
+  }
+
+  String _reportDebridAuthFailure() {
+    final String? addonUrl = _addonBaseUrlForStream(_currentSource);
+    final bool addonHasKey =
+        addonUrl != null &&
+        DebridKeyHealth.addonKeyState(addonUrl) != DebridKeyState.none;
+    if (addonHasKey) {
+      DebridKeyHealth.reportAuthFailure(addonBaseUrl: addonUrl);
+      return addonUrl;
+    }
+    if (addonUrl != null) {
+      // Placeholder URLs mark the app key; URLs without a key are a no-op.
+      DebridKeyHealth.reportAuthFailure(addonBaseUrl: addonUrl);
+    }
+    if (DebridKeyHealth.appKey.value != DebridKeyState.expired) {
+      DebridKeyHealth.reportAuthFailure();
+    }
+    return SourceSwapPolicy.appDebridKey;
+  }
+
   void _startFrameWatchdog() {
     _frameWatchdogTimer?.cancel();
     if (!PlayerSettings.autoRecoverBlackScreen.value) return;
@@ -2084,6 +2480,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _cancelOpenWatchdog();
     _bufferingStallTimer?.cancel();
     _bufferingStallTimer = null;
+    _stallSwapTimer?.cancel();
+    _stallSwapTimer = null;
     if (!mounted || !_isLoading) return;
     setState(() {
       _isLoading = false;
@@ -3273,6 +3671,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// could drift.
   void _reportPlaybackFailure(String message) {
     if (!mounted) return;
+    if (widget.firstHitSearch != null) {
+      final SwapDecision decision = _swapPolicy.onFailure(
+        _currentSource,
+        currentHeight: _decodedHeight,
+        keepPosition: _sourceStarted,
+      );
+      if (_beginSearchSwap(decision)) return;
+    }
     if (_currentEpisode != null && widget.detail?.videos.isNotEmpty == true) {
       setState(() {
         _isLoading = false;
@@ -3438,6 +3844,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
     // The auto-advance chain reads this: a stream the user paused is not a
     // stream that failed to deliver.
     _pausedByUser = _isPlaying;
+    if (_pausedByUser) {
+      _stallSwapTimer?.cancel();
+      _stallSwapTimer = null;
+    } else if (widget.firstHitSearch != null &&
+        _wasBuffering &&
+        _sourceStarted) {
+      _stallSwapTimer?.cancel();
+      _stallSwapTimer = Timer(
+        SourceSwapPolicy.stallTimeout,
+        _onStallSwapElapsed,
+      );
+    }
     _requestPlayOrPause();
     _startHideControlsTimer();
   }
@@ -3695,6 +4113,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     Duration? resumeAt,
   }) async {
     CrashBreadcrumbs.stream('switch', title: newEpisode.title);
+    _startTimeoutTimer?.cancel();
+    _startTimeoutTimer = null;
+    _stallSwapTimer?.cancel();
+    _stallSwapTimer = null;
+    _fallbackRun++;
     // Continue from where the user actually is. Re-sending the original resume
     // offset would jump backwards, and it is the offset the rejected source may
     // have refused to seek to in the first place. A different episode starts
@@ -3723,7 +4146,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     SubtitleService().deleteSubtitleFile(_currentSubtitlePath);
     _cachedSourcesByEpisode.clear();
     try {
-      await _requestStop();
+      // Bounded so a hung open cannot trap a start-timeout swap behind the
+      // same non-reentrant lock _handleBack already guards against.
+      await _requestStop().timeout(const Duration(seconds: 3));
     } catch (_) {}
 
     _dismissPanel();
@@ -4017,11 +4442,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
     for (final s in _subscriptions) {
       s.cancel();
     }
+    widget.firstHitSearch?.dispose();
     _progressSaveTimer?.cancel();
     _frameWatchdogTimer?.cancel();
     _cancelOpenWatchdog();
     _bufferingStallTimer?.cancel();
     _resumeAdvanceTimer?.cancel();
+    _startTimeoutTimer?.cancel();
+    _startTimeoutTimer = null;
+    _stallSwapTimer?.cancel();
+    _stallSwapTimer = null;
     _fallbackNoticeTimer?.cancel();
     _brightnessHud.dispose();
     _unlockButtonTimer?.cancel();

@@ -583,18 +583,23 @@ class _WatchScreenState extends State<WatchScreen>
       isCancelled: stale,
     );
     _firstHitSearch = search;
-    SearchHit? hit;
-    try {
-      hit = await search.start(_searchInput.stream, lastSource: record);
-    } finally {
+    final SearchHit? hit = await search.start(
+      _searchInput.stream,
+      lastSource: record,
+    );
+    if (!mounted || stale()) {
       if (identical(_firstHitSearch, search)) {
         _firstHitSearch = null;
-        search.dispose();
       }
+      search.dispose();
+      return;
     }
-    if (!mounted || stale()) return;
 
     if (hit == null) {
+      if (identical(_firstHitSearch, search)) {
+        _firstHitSearch = null;
+      }
+      search.dispose();
       setState(() {
         _quickPlayDone = true;
         _quickPlayNoHit = true;
@@ -626,12 +631,21 @@ class _WatchScreenState extends State<WatchScreen>
     // One frame for the list to take focus again, so the route remembers a
     // row and Back from the player lands the remote on it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || stale()) {
+        if (identical(_firstHitSearch, search)) {
+          _firstHitSearch = null;
+          search.dispose();
+        }
+        return;
+      }
+      if (!identical(_firstHitSearch, search)) return;
+      // Ownership moves to the player, which disposes the search on close.
+      _firstHitSearch = null;
       if (FormFactorService.hasRemoteInput &&
           _firstSourceFocusNode.context != null) {
         _firstSourceFocusNode.requestFocus();
       }
-      _openSource(found, alternatives: alternatives);
+      _openSource(found, alternatives: alternatives, search: search);
     });
   }
 
@@ -749,6 +763,7 @@ class _WatchScreenState extends State<WatchScreen>
   void _openSource(
     StreamSource source, {
     required List<StreamSource> alternatives,
+    FirstHitSearch? search,
   }) {
     if (_quickPlayNoHit) {
       setState(() => _quickPlayNoHit = false);
@@ -758,7 +773,10 @@ class _WatchScreenState extends State<WatchScreen>
     final String? externalUrl = source.externalUrl;
     if (externalUrl != null && externalUrl.isNotEmpty) {
       final uri = ExternalUrlPolicy.parse(externalUrl);
-      if (uri == null) return;
+      if (uri == null) {
+        search?.dispose();
+        return;
+      }
       if (uri.scheme == 'stremio') {
         // Example: stremio:///detail/movie/tt28479262
         final segments = uri.pathSegments;
@@ -777,6 +795,7 @@ class _WatchScreenState extends State<WatchScreen>
             ),
           );
         }
+        search?.dispose();
         return;
       }
       unawaited(
@@ -785,6 +804,7 @@ class _WatchScreenState extends State<WatchScreen>
           mode: LaunchMode.externalApplication,
         ).catchError((_) => false),
       );
+      search?.dispose();
       return;
     }
 
@@ -803,7 +823,8 @@ class _WatchScreenState extends State<WatchScreen>
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => _buildPlayer(source, effectiveTitle, alternatives),
+        builder: (_) =>
+            _buildPlayer(source, effectiveTitle, alternatives, search: search),
       ),
     );
   }
@@ -811,10 +832,14 @@ class _WatchScreenState extends State<WatchScreen>
   Widget _buildPlayer(
     StreamSource source,
     String title,
-    List<StreamSource> alternatives,
-  ) {
+    List<StreamSource> alternatives, {
+    FirstHitSearch? search,
+  }) {
     final override = WatchScreen.debugPlayerBuilderForTesting;
-    if (override != null) return override(source, alternatives);
+    if (override != null) {
+      search?.dispose();
+      return override(source, alternatives);
+    }
     return PlayerScreen(
       source: source,
       title: title,
@@ -825,6 +850,7 @@ class _WatchScreenState extends State<WatchScreen>
       initialPosition: widget.initialPosition,
       initialSubtitles: _discoveredSubtitles,
       alternatives: alternatives.isEmpty ? null : alternatives,
+      firstHitSearch: search,
     );
   }
 
