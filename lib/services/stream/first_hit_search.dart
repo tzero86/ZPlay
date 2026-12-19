@@ -18,6 +18,7 @@ import '../debrid/debrid_key_health.dart';
 import '../playback/last_source.dart';
 import '../scraper/provider_health.dart';
 import 'stream_health_checker.dart';
+import 'torrent_rank.dart';
 
 /// A source that answered a probe (or a torrent fallback chosen when no direct
 /// source passed).
@@ -501,12 +502,19 @@ class FirstHitSearch {
     return best;
   }
 
+  /// The remembered last-working torrent first, then the rest by
+  /// [TorrentRank] (junk dropped, healthy and sensibly sized first).
   _Candidate? _firstTorrent() {
-    for (final torrent in _torrents) {
-      if (_candGivenUp(torrent)) continue;
-      return torrent;
+    final live = <_Candidate>[
+      for (final t in _torrents)
+        if (!_candGivenUp(t)) t,
+    ];
+    for (final t in live) {
+      if (t.isLastSource) return t;
     }
-    return null;
+    final ranked = TorrentRank.rank(live.map((t) => t.source));
+    if (ranked.isEmpty) return null;
+    return live.firstWhere((t) => identical(t.source, ranked.first));
   }
 
   // ── Probing ──────────────────────────────────────────────────────────────

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../services/debrid/debrid_key_health.dart';
 import '../../services/debrid/debrid_service.dart';
 import '../../services/theme/design_tokens.dart';
+import '../../widgets/debrid/use_free_torrentio_action.dart';
 import '../../widgets/settings/settings_scaffold.dart';
 
 class DebridSettingsPage extends StatefulWidget {
@@ -245,6 +246,8 @@ class _DebridSettingsPageState extends State<DebridSettingsPage> {
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      const UseFreeTorrentioAction(),
                     ],
                   ),
                 ),

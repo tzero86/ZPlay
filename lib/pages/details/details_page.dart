@@ -19,6 +19,7 @@ import '../../services/debrid/debrid_service.dart';
 import '../../utils/navigation/route_transitions.dart';
 import '../../widgets/common/ambient_light.dart';
 import '../../widgets/common/focusable_card.dart';
+import '../../widgets/debrid/use_free_torrentio_action.dart';
 import '../../widgets/common/horizontal_edge_fade.dart';
 import '../../widgets/common/pill_button.dart';
 import '../../widgets/common/rail_skeleton.dart';
@@ -1207,6 +1208,8 @@ class _DetailsPageState extends State<DetailsPage>
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
+                const UseFreeTorrentioAction(),
                 const SizedBox(width: 8),
                 FocusableCard(
                   onTap: () {

@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/addon/addon.dart';
 import '../../models/movie/movie.dart';
@@ -10,6 +12,7 @@ import '../metadata/metadata_service.dart';
 import '../p2p/p2p_settings_service.dart';
 import '../storage/json_document_store.dart';
 import '../content/content_settings.dart';
+import 'keyless_addons.dart';
 
 /// Manages installed Stremio metadata addons.
 ///
@@ -219,7 +222,8 @@ class AddonManager {
     // First launch → install Cinemeta. It is seeded as a hybrid source: its
     // catalogs mix mainstream and adult titles, so it must keep working with
     // the Adult Content switch off while still being discoverable under `18+`.
-    if (_addons.isEmpty) {
+    final freshInstall = _addons.isEmpty;
+    if (freshInstall) {
       try {
         await addAddon('https://v3-cinemeta.strem.io');
         for (final addon in _addons) {
@@ -232,6 +236,15 @@ class AddonManager {
       } catch (_) {
         // Offline — will retry next time
       }
+    }
+
+    // Keyless defaults: a fresh install waits for them so the first screen
+    // already has them; an existing install adds any that are missing in the
+    // background.
+    if (freshInstall) {
+      await runKeylessMigration();
+    } else {
+      unawaited(runKeylessMigration());
     }
 
     // Ensure ZPlay P2P engine is registered in the list
@@ -321,6 +334,79 @@ class AddonManager {
     await _save();
   }
 
+  /// Test seam for the manifest download.
+  @visibleForTesting
+  static Future<AddonManifest> Function(String baseUrl)?
+  manifestFetcherForTesting;
+
+  Future<AddonManifest> _fetchManifest(String baseUrl) {
+    final override = manifestFetcherForTesting;
+    if (override != null) return override(baseUrl);
+    return MetadataService.fetchManifest(baseUrl);
+  }
+
+  Future<void>? _keylessMigration;
+
+  /// One-time, versioned migration that installs the keyless default addons
+  /// (Torrentio without Debrid, Public Domain Movies, Archive Cinema).
+  ///
+  /// Skips an addon that is already installed (matched by manifest id or host)
+  /// and one the user removed earlier. Offline or failing downloads leave the
+  /// version unrecorded, so the next launch tries again. Other addons are never
+  /// touched.
+  Future<void> runKeylessMigration() =>
+      _keylessMigration ??= _keylessMigrate().whenComplete(
+        () => _keylessMigration = null,
+      );
+
+  Future<void> _keylessMigrate() async {
+    final prefs = await SharedPreferences.getInstance();
+    if ((prefs.getInt(KeylessAddons.versionPrefsKey) ?? 0) >=
+        KeylessAddons.migrationVersion) {
+      return;
+    }
+    final removed = await KeylessAddons.removedKeys();
+    var complete = true;
+    for (final def in KeylessAddons.defaults) {
+      if (removed.contains(def.key)) continue;
+      if (_addons.any(def.matches)) continue;
+      try {
+        await addAddon(def.manifestUrl).timeout(const Duration(seconds: 12));
+      } catch (e) {
+        if (!e.toString().contains('already installed')) complete = false;
+      }
+    }
+    if (complete) {
+      await prefs.setInt(
+        KeylessAddons.versionPrefsKey,
+        KeylessAddons.migrationVersion,
+      );
+    }
+  }
+
+  /// Replaces every Debrid-configured Torrentio with the free, keyless one.
+  ///
+  /// The first one is switched in place (Torrentio answers the same manifest id
+  /// for every variant, so a second entry could not be installed) and enabled;
+  /// any others are disabled. Returns the keyless addon, or null when no
+  /// Debrid-configured Torrentio is installed.
+  Future<InstalledAddon?> useKeylessTorrentio() async {
+    final debrid = _addons.where(KeylessAddons.isDebridTorrentio).toList();
+    if (debrid.isEmpty) return null;
+    final first = debrid.first;
+    final updated = await replaceAddonUrl(
+      first.manifest.id,
+      KeylessAddons.torrentio.manifestUrl,
+    );
+    updated.enabled = true;
+    for (final other in debrid.skip(1)) {
+      other.enabled = false;
+    }
+    MetadataService.clearCache();
+    await _save();
+    return updated;
+  }
+
   /// Install an addon by its base URL or manifest URL.
   Future<InstalledAddon> addAddon(String url) async {
     final baseUrl = _normalizeBaseUrl(url);
@@ -330,7 +416,7 @@ class AddonManager {
       throw Exception('This addon is already installed');
     }
 
-    final manifest = await MetadataService.fetchManifest(baseUrl);
+    final manifest = await _fetchManifest(baseUrl);
 
     // Duplicate check by addon ID
     if (_addons.any((a) => a.manifest.id == manifest.id)) {
@@ -393,7 +479,7 @@ class AddonManager {
     }
 
     final baseUrl = _normalizeBaseUrl(newBaseUrl);
-    final manifest = await MetadataService.fetchManifest(baseUrl);
+    final manifest = await _fetchManifest(baseUrl);
     final old = _addons[index];
     final updated = InstalledAddon(
       baseUrl: baseUrl,
@@ -417,6 +503,9 @@ class AddonManager {
       // For built-in providers, disable instead of deleting
       await toggleAddon(addonId, false);
       return;
+    }
+    for (final addon in _addons.where((a) => a.manifest.id == addonId).toList()) {
+      await KeylessAddons.recordRemoval(addon);
     }
     _addons.removeWhere((a) => a.manifest.id == addonId);
     MetadataService.clearCache();

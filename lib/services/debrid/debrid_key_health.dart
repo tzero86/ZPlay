@@ -89,6 +89,12 @@ abstract final class DebridKeyHealth {
     return _addonStates[_hashUrl(addonBaseUrl)] ?? DebridKeyState.unknown;
   }
 
+  /// Whether [url] carries a real key typed into it (not a placeholder).
+  static bool hasEmbeddedKey(String url) => _extractAddonKey(url) != null;
+
+  /// Whether [url] holds a placeholder such as `realdebrid={realdebrid}`.
+  static bool hasPlaceholderKey(String url) => _hasPlaceholderKey(url);
+
   /// Re-checks the app key and every installed addon's embedded key.
   ///
   /// Throttled to once every six hours unless [force] is true. Persisted state

@@ -63,6 +63,7 @@ import '../../services/discord/discord_rpc_service.dart';
 import '../../widgets/player/player_chrome_fade.dart';
 import '../../widgets/player/player_glass.dart';
 import '../../widgets/player/player_loading_overlay.dart';
+import '../../widgets/player/torrent_first_run_notice.dart';
 import '../../widgets/player/player_remote_keys.dart';
 import '../../widgets/player/player_touch_gesture.dart';
 import '../../widgets/player/player_top_bar.dart';
@@ -1487,6 +1488,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
         }
 
         final useDebrid = await DebridService().isDebridActiveForStreams();
+        // Debrid fetches over HTTP; only the built-in engine shares with peers.
+        if (!useDebrid && mounted) {
+          unawaited(showTorrentFirstRunNotice(context));
+        }
         final seasonNum = _currentEpisode?.season;
         final episodeNum = _currentEpisode?.episode;
         final epTitle = _currentEpisode?.title;
