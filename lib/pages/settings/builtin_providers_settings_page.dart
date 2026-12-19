@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/scraper/builtin_providers_settings_service.dart';
+import '../../services/scraper/provider_health.dart';
 import '../../widgets/common/animated_ambient_background.dart';
 import '../../services/theme/design_tokens.dart';
 import '../../widgets/settings/settings_app_bar.dart';
@@ -20,10 +21,18 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
   void initState() {
     super.initState();
     _service.init();
+    ProviderHealth.load();
+    ProviderHealth.changes.addListener(_onProviderHealthChanged);
+  }
+
+  void _onProviderHealthChanged() {
+    if (!mounted) return;
+    setState(() {});
   }
 
   @override
   void dispose() {
+    ProviderHealth.changes.removeListener(_onProviderHealthChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -671,6 +680,7 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
     required bool isUltraCompact,
   }) {
     final isEnabled = _service.isProviderEnabled(provider.id);
+    final isBenched = ProviderHealth.isBenched(provider.id);
     final rank = index + 1;
     final isTop3 = rank <= 3;
     final tokens = context.tokens;
@@ -783,6 +793,43 @@ class _BuiltinProvidersSettingsPageState extends State<BuiltinProvidersSettingsP
                       color: isEnabled ? tokens.textSecondary : tokens.textDisabled,
                     ),
                   ),
+                  if (isBenched) ...[
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.pause_circle_outline_rounded,
+                          size: 14,
+                          color: tokens.warning,
+                        ),
+                        Text(
+                          'Paused - not finding anything lately',
+                          style: ZplayType.caption.toStyle(color: tokens.warning),
+                        ),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: tokens.accent,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () =>
+                              ProviderHealth.clearBench(provider.id),
+                          child: Text(
+                            'Try again',
+                            style: ZplayType.label.toStyle(color: tokens.accent),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -4,6 +4,7 @@ import '../../models/stream/stream_model.dart';
 import '../debrid/debrid_service.dart';
 import '../p2p/p2p_settings_service.dart';
 import 'builtin_providers_settings_service.dart';
+import 'provider_health.dart';
 
 /// The browser this app's built-in providers present to the sites they scrape.
 ///
@@ -145,6 +146,11 @@ class ScraperManager {
       activeScrapers = usable.toList();
     }
 
+    // Skip built-in providers that are currently benched by repeated failures.
+    activeScrapers.removeWhere(
+      (s) => s.name == 'ZPlayHTTP' && ProviderHealth.isBenched(s.providerId),
+    );
+
     if (activeScrapers.isEmpty) {
       controller.close();
       return controller.stream;
@@ -172,6 +178,10 @@ class ScraperManager {
     };
 
     for (final scraper in activeScrapers) {
+      final isBuiltinHttp = scraper.name == 'ZPlayHTTP';
+      var foundStreams = false;
+      var recorded = false;
+      final stopwatch = isBuiltinHttp ? (Stopwatch()..start()) : null;
       final sub = scraper
           .scrapeStream(
         type: type,
@@ -183,6 +193,7 @@ class ScraperManager {
       )
           .listen(
         (rawSource) {
+          foundStreams = true;
           if (controller.isClosed) return;
 
           final source = (rawSource.providerId == null || rawSource.providerId!.isEmpty)
@@ -221,6 +232,19 @@ class ScraperManager {
         },
         onError: (_) {},
         onDone: () {
+          if (isBuiltinHttp && !recorded) {
+            recorded = true;
+            stopwatch!.stop();
+            // Playability is not probed here yet; the search pipeline will
+            // wire the probe signal later, so found streams are optimistically
+            // recorded as playable.
+            ProviderHealth.recordResult(
+              scraper.providerId,
+              foundStreams: foundStreams,
+              playable: foundStreams,
+              latency: stopwatch.elapsed,
+            );
+          }
           pendingScrapers--;
           checkClose();
         },

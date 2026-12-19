@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/stream/stream_model.dart';
+import 'provider_health.dart';
 
 enum BuiltinProvidersMode {
   defaultMode,
@@ -92,6 +93,7 @@ class BuiltinProvidersSettingsService extends ChangeNotifier {
   Future<void> init() async {
     if (_initialized) return;
     try {
+      await ProviderHealth.load();
       final prefs = await SharedPreferences.getInstance();
       final modeStr = prefs.getString(_prefModeKey);
       if (modeStr == 'custom') {
