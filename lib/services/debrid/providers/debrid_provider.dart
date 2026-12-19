@@ -99,3 +99,57 @@ abstract class DebridProvider with DebridKeyStorage {
     String? episodeTitle,
   });
 }
+/// Whether a debrid account payload (the provider's user/account endpoint, as
+/// passed to [DebridKeyCheck.ok]) says the subscription has lapsed: true when it
+/// clearly has, false when it is premium, null when the payload does not say.
+///
+/// A key can stay valid after the subscription ends - Real-Debrid keeps
+/// answering /user for a free account - and every stream an addon resolves
+/// through it then fails (Torrentio plays an "Access denied" clip). So a working
+/// key is not enough; the plan behind it has to be checked too.
+bool? debridAccountLapsed(
+  String providerName,
+  Map<String, dynamic> info, {
+  DateTime? now,
+}) {
+  final at = now ?? DateTime.now();
+  num? asNum(Object? v) => v is num ? v : num.tryParse('${v ?? ''}');
+  bool? epochLapsed(Object? v) {
+    final n = asNum(v);
+    if (n == null) return v == false ? true : null;
+    if (n <= 0) return true;
+    final ms = n > 100000000000 ? n.toInt() : n.toInt() * 1000;
+    return DateTime.fromMillisecondsSinceEpoch(ms).isBefore(at);
+  }
+
+  switch (providerName) {
+    case 'Real-Debrid':
+      final type = info['type']?.toString().toLowerCase();
+      if (type != null && type != 'premium') return true;
+      final left = asNum(info['premium']);
+      if (left != null) return left <= 0;
+      return type == 'premium' ? false : null;
+    case 'TorBox':
+      final subscribed = info['is_subscribed'];
+      if (subscribed is bool) return !subscribed;
+      final plan = asNum(info['plan']);
+      if (plan != null) return plan <= 0;
+      return null;
+    case 'AllDebrid':
+      final premium = info['isPremium'];
+      if (premium is bool) return !premium;
+      return info.containsKey('premiumUntil')
+          ? epochLapsed(info['premiumUntil'])
+          : null;
+    case 'Premiumize':
+      return info.containsKey('premium_until')
+          ? epochLapsed(info['premium_until'])
+          : null;
+    case 'Debrid-Link':
+      final type = asNum(info['accountType']);
+      if (type != null) return type <= 0;
+      final left = asNum(info['premiumLeft']);
+      return left == null ? null : left <= 0;
+  }
+  return null;
+}

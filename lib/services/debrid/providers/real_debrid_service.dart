@@ -34,7 +34,9 @@ class RealDebridService extends DebridProvider {
         final decoded = json.decode(res.body);
         if (decoded is Map<String, dynamic>) {
           if (decoded['error'] != null) return const DebridKeyCheck.unknown();
-          return DebridKeyCheck.ok(decoded);
+          return debridAccountLapsed('Real-Debrid', decoded) == true
+                ? const DebridKeyCheck.expired()
+                : DebridKeyCheck.ok(decoded);
         }
       }
     } catch (_) {}

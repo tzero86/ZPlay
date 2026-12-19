@@ -35,7 +35,7 @@ enum DebridKeyState {
 abstract final class DebridKeyHealth {
   static const String _appStateKey = 'debrid_key_health_app_state';
   static const String _addonStatesKey = 'debrid_key_health_addon_states';
-  static const String _lastRefreshKey = 'debrid_key_health_last_refresh';
+  static const String _lastRefreshKey = 'debrid_key_health_last_refresh_v2';
 
   static const Duration _refreshInterval = Duration(hours: 6);
   static const Duration _verifyTimeout = Duration(seconds: 8);
@@ -118,7 +118,18 @@ abstract final class DebridKeyHealth {
     _timer = Timer.periodic(_refreshInterval, (_) {
       unawaited(refresh());
     });
-    unawaited(refresh());
+    _firstCheck = refresh();
+    unawaited(_firstCheck);
+  }
+
+  static Future<void>? _firstCheck;
+
+  /// Completes once the startup check has answered, or after [limit]: Play waits
+  /// on it so a search started right after launch already knows an expired key.
+  static Future<void> settled({Duration limit = const Duration(seconds: 3)}) {
+    final first = _firstCheck;
+    if (first == null) return Future.value();
+    return first.timeout(limit, onTimeout: () {});
   }
 
   /// Whether [s] can be played without hitting an expired Debrid key.
@@ -136,8 +147,12 @@ abstract final class DebridKeyHealth {
         (isMagnet && debridReady);
     if (!debridDependent) return true;
 
+    // An addon with its own key answers for that key; any other debrid stream -
+    // including an addon whose URL only holds a placeholder such as
+    // `realdebrid={realdebrid}`, which ZPlay fills with the app key at request
+    // time - answers for the app key.
     final addonUrl = _findAddonUrlForStream(s);
-    if (addonUrl != null) {
+    if (addonUrl != null && _extractAddonKey(addonUrl) != null) {
       if (addonKeyState(addonUrl) == DebridKeyState.expired) return false;
     } else if (_appKey.value == DebridKeyState.expired) {
       return false;

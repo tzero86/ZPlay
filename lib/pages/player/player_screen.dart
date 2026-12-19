@@ -24,6 +24,7 @@ import '../../services/continue_watching/continue_watching_service.dart';
 import '../../services/debrid/debrid_service.dart';
 import '../../services/debrid/debrid_rejection_store.dart';
 import '../../services/debrid/debrid_key_health.dart';
+import '../../services/debrid/debrid_preflight.dart';
 import '../../services/debrid/models/debrid_error.dart';
 import '../../services/addon/addon_manager.dart';
 import '../../services/layout/form_factor.dart';
@@ -1531,6 +1532,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
       }
 
       if (streamUrl == null) throw Exception('Stream URL is null');
+      // A debrid addon whose key or subscription has lapsed answers with its own
+      // "Access denied" clip rather than an error; treat that as the account
+      // failure it is, so the search moves on instead of playing the clip.
+      final debridTagged = RegExp(
+        r'\[(rd|tb|ad|pm|dl)(?=[+\]\s-])',
+        caseSensitive: false,
+      ).hasMatch('${_currentSource.name ?? ''} ${_currentSource.title ?? ''}');
+      if ((_currentSource.isDebrid || debridTagged) &&
+          await DebridPreflight.leadsToNoticeClip(streamUrl)) {
+        throw DebridResolutionException.account(
+          service: 'Debrid',
+          message: 'Your debrid subscription has expired.',
+          detail: 'addon answered with its access-denied clip',
+        );
+      }
 
       final sanitizedUrlStr = streamUrl.contains('::')
           ? streamUrl.replaceAll('::', '%3A%3A')

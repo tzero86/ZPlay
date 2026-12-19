@@ -42,7 +42,11 @@ class TorBoxService extends DebridProvider {
           }
           if (decoded['success'] == true) {
             final data = decoded['data'];
-            if (data is Map<String, dynamic>) return DebridKeyCheck.ok(data);
+            if (data is Map<String, dynamic>) {
+              return debridAccountLapsed('TorBox', data) == true
+                  ? const DebridKeyCheck.expired()
+                  : DebridKeyCheck.ok(data);
+            }
           }
         }
       }

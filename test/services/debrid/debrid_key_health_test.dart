@@ -597,7 +597,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final appState = prefs.getString('debrid_key_health_app_state');
       final addonStates = prefs.getString('debrid_key_health_addon_states');
-      final lastRefresh = prefs.getInt('debrid_key_health_last_refresh');
+      final lastRefresh = prefs.getInt('debrid_key_health_last_refresh_v2');
       expect(appState, 'expired');
       expect(lastRefresh, isNotNull);
       expect(addonStates, isNotNull);

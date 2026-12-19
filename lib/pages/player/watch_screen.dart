@@ -26,6 +26,7 @@ import '../../services/debrid/debrid_service.dart';
 import '../../services/debrid/debrid_rejection_store.dart';
 import '../../services/layout/form_factor.dart';
 import '../../services/playback/last_source.dart';
+import '../../services/debrid/debrid_key_health.dart';
 import '../../services/stream/first_hit_search.dart';
 import '../../services/stream/stream_health_checker.dart';
 import '../../services/stream/stream_service.dart';
@@ -481,8 +482,11 @@ class _WatchScreenState extends State<WatchScreen>
     if (!mounted || _pendingSources.isEmpty) return;
 
     final bool firstBatch = _sources.isEmpty;
-    final batch = List<StreamSource>.of(_pendingSources);
+    // Streams that need a debrid key that has expired or lost its subscription
+    // are never listed: they could only ever play the provider's error clip.
+    final batch = _pendingSources.where(DebridKeyHealth.streamUsable).toList();
     _pendingSources.clear();
+    if (batch.isEmpty) return;
     setState(() {
       _sources.addAll(batch);
     });
@@ -576,6 +580,10 @@ class _WatchScreenState extends State<WatchScreen>
     } catch (_) {
       record = null;
     }
+    if (!mounted || stale()) return;
+    // Right after launch the key check may still be running: wait for it (3 s at
+    // most) so the search below already skips an expired key's streams.
+    await DebridKeyHealth.settled();
     if (!mounted || stale()) return;
 
     final FirstHitSearch search = FirstHitSearch(

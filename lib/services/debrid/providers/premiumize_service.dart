@@ -42,7 +42,9 @@ class PremiumizeService extends DebridProvider {
         final decoded = json.decode(res.body);
         if (decoded is Map<String, dynamic>) {
           if (decoded['status'] == 'success') {
-            return DebridKeyCheck.ok(decoded);
+            return debridAccountLapsed('Premiumize', decoded) == true
+                ? const DebridKeyCheck.expired()
+                : DebridKeyCheck.ok(decoded);
           }
           if (decoded['status'] == 'error') {
             final message = (decoded['message'] ?? '')

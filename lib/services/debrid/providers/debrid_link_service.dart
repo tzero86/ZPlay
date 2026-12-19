@@ -39,7 +39,9 @@ class DebridLinkService extends DebridProvider {
           if (decoded['success'] == true) {
             final value = decoded['value'];
             if (value is Map<String, dynamic>) {
-              return DebridKeyCheck.ok(value);
+              return debridAccountLapsed('Debrid-Link', value) == true
+                ? const DebridKeyCheck.expired()
+                : DebridKeyCheck.ok(value);
             }
           }
         }

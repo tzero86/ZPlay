@@ -38,7 +38,11 @@ class AllDebridService extends DebridProvider {
           if (decoded['status'] == 'success') {
             final data = decoded['data'];
             final user = data is Map ? data['user'] : null;
-            if (user is Map<String, dynamic>) return DebridKeyCheck.ok(user);
+            if (user is Map<String, dynamic>) {
+              return debridAccountLapsed('AllDebrid', user) == true
+                  ? const DebridKeyCheck.expired()
+                  : DebridKeyCheck.ok(user);
+            }
             return const DebridKeyCheck.unknown();
           }
           if (decoded['status'] == 'error') {
