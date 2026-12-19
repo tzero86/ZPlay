@@ -951,7 +951,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                 iconColor: quickPlay
                                     ? tokens.accent
                                     : tokens.textSecondary,
-                                title: 'Quick play',
+                                title:
+                                    'Play instantly (pick the best source automatically)',
                                 subtitle:
                                     'Play starts the best source right away. You can still choose a source.',
                                 value: quickPlay,

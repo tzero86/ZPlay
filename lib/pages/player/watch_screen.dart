@@ -26,7 +26,7 @@ import '../../services/debrid/debrid_service.dart';
 import '../../services/debrid/debrid_rejection_store.dart';
 import '../../services/layout/form_factor.dart';
 import '../../services/playback/last_source.dart';
-import '../../services/stream/best_source_finder.dart';
+import '../../services/stream/first_hit_search.dart';
 import '../../services/stream/stream_health_checker.dart';
 import '../../services/stream/stream_service.dart';
 import '../../services/theme/app_theme_service.dart';
@@ -126,6 +126,12 @@ class _WatchScreenState extends State<WatchScreen>
   Timer? _sourceBatchTimer;
   bool _isLoadingSources = true;
   StreamSubscription<StreamSource>? _streamSub;
+  final StreamController<StreamSource> _searchInput =
+      StreamController<StreamSource>();
+
+  void _closeSearchInput() {
+    if (!_searchInput.isClosed) unawaited(_searchInput.close());
+  }
 
   void _recordSubtitles(List<SubtitleVariant>? subs) {
     if (subs == null || subs.isEmpty) return;
@@ -374,8 +380,12 @@ class _WatchScreenState extends State<WatchScreen>
     _streamSub = null;
     StreamService.stopAllScrapers();
     _sourceBatchTimer?.cancel();
-    _quickPlayStartTimer?.cancel();
     _resumeTimer?.cancel();
+    _resumeTimer = null;
+    final FirstHitSearch? search = _firstHitSearch;
+    _firstHitSearch = null;
+    search?.dispose();
+    _closeSearchInput();
     _quickPlayRun++;
     _chooseSourceNode.dispose();
     _animController.dispose();
@@ -406,6 +416,7 @@ class _WatchScreenState extends State<WatchScreen>
         widget.selectedEpisode!.streams.isNotEmpty) {
       for (final s in widget.selectedEpisode!.streams) {
         _recordSubtitles(s.subtitles);
+        _searchInput.add(s);
       }
       _pendingSources.addAll(widget.selectedEpisode!.streams);
       _flushPendingSources();
@@ -439,6 +450,7 @@ class _WatchScreenState extends State<WatchScreen>
           (source) {
             if (!mounted) return;
             _recordSubtitles(source.subtitles);
+            _searchInput.add(source);
             _pendingSources.add(source);
             if (_sources.isEmpty) {
               _flushPendingSources();
@@ -452,14 +464,15 @@ class _WatchScreenState extends State<WatchScreen>
           onError: (_) {},
           onDone: () {
             _flushPendingSources();
+            _closeSearchInput();
             if (mounted && _isLoadingSources) {
               setState(() => _isLoadingSources = false);
             }
             _tryResume();
             _giveUpResume();
-            _startQuickPlay();
           },
         );
+    if (widget.quickPlay) unawaited(_runQuickPlay());
   }
 
   void _flushPendingSources() {
@@ -479,11 +492,6 @@ class _WatchScreenState extends State<WatchScreen>
     _tryResume();
     if (firstBatch) {
       _focusFirstSourceRow();
-      _armQuickPlay();
-    } else if (_quickPlayGraceSpent) {
-      // The grace ran out with only torrents listed; a new batch may hold the
-      // HTTP source the search was waiting for.
-      _startQuickPlay();
     }
   }
 
@@ -521,11 +529,12 @@ class _WatchScreenState extends State<WatchScreen>
 
   // ── Quick play ────────────────────────────────────────────────────────────
   //
-  // With [WatchScreen.quickPlay] the screen opens behind a quiet overlay and,
-  // once the list is in, walks the ranking the viewer would see with
-  // [BestSourceFinder] and opens the first source that answers. The list is
-  // underneath the whole time: Choose source or Back cancels the search and
-  // uncovers it, and a search that finds nothing simply goes away.
+  // With [WatchScreen.quickPlay] the screen opens behind a loading overlay and
+  // streams every source the episode carries and the addons report straight
+  // into [FirstHitSearch]. The first source that answers opens at once, with
+  // the ranked list one press away the whole time: Choose source or Back
+  // cancels the search and uncovers it, and a search that finds nothing simply
+  // goes away, leaving the list and an inline explanation.
   //
   // One search per screen instance ([_quickPlayDone]), so coming back from the
   // player lands on the list rather than on a search that would relaunch it.
@@ -535,21 +544,12 @@ class _WatchScreenState extends State<WatchScreen>
   /// Whether the overlay is up: from the first frame until the search ends.
   late bool _quickPlaySearching = widget.quickPlay;
   bool _quickPlayDone = false;
+  bool _quickPlayNoHit = false;
   int _quickPlayRun = 0;
-  String? _quickPlayProgress;
-  Timer? _quickPlayStartTimer;
-  bool _quickPlayGraceSpent = false;
+  FirstHitSearch? _firstHitSearch;
   final FocusNode _chooseSourceNode = FocusNode(
     debugLabel: 'WatchQuickPlayChooseSource',
   );
-
-  /// How long a slow addon may hold the search back once sources are listed.
-  ///
-  /// The scrape's own end can be half a minute away behind one dead provider,
-  /// and a viewer who pressed Play is watching the overlay meanwhile. Four
-  /// seconds after the first batch the ranking has the fast providers in it,
-  /// which is where a live source almost always is.
-  static const Duration _quickPlayGrace = Duration(seconds: 4);
 
   /// A source quick play may open by itself: never a link out of the app.
   static bool _isAutoOpenable(StreamSource s) {
@@ -559,78 +559,69 @@ class _WatchScreenState extends State<WatchScreen>
     return !url.startsWith('stremio:');
   }
 
-  void _armQuickPlay() {
-    if (_quickPlayDone || !_quickPlaySearching || _resumePending) return;
-    _quickPlayStartTimer ??= Timer(_quickPlayGrace, () {
-      _quickPlayGraceSpent = true;
-      _startQuickPlay();
-    });
-  }
-
-  /// What [BestSourceFinder] treats as a torrent: never probed, opened only
-  /// when every HTTP candidate refused.
-  static bool _isTorrentCandidate(StreamSource s) =>
-      (s.infoHash?.trim().isNotEmpty ?? false) ||
-      (s.url?.trim().startsWith('magnet:') ?? false);
-
-  void _startQuickPlay() {
-    _quickPlayStartTimer?.cancel();
-    _quickPlayStartTimer = null;
-    if (!mounted || _quickPlayDone || !_quickPlaySearching || _resumePending) {
-      return;
-    }
-
-    // The list the viewer sees, in the order they see it.
-    final ranked = _filteredSources;
-    final candidates = BestSourceFinder.prepare(
-      ranked.where(_isAutoOpenable).toList(),
-    );
-    // The finder opens a torrent unprobed when it has no HTTP candidate, which
-    // is only "torrent last" once the scrape is over: an HTTP source that has
-    // not arrived yet has not failed. Wait for one, or for the end.
-    if (_isLoadingSources && !candidates.any((s) => !_isTorrentCandidate(s))) {
-      return;
-    }
-    _quickPlayDone = true;
-    if (candidates.isEmpty) {
-      _endQuickPlay();
-      return;
-    }
-    unawaited(_runQuickPlay(ranked, candidates));
-  }
-
-  Future<void> _runQuickPlay(
-    List<StreamSource> ranked,
-    List<StreamSource> candidates,
-  ) async {
+  Future<void> _runQuickPlay() async {
+    if (!widget.quickPlay || _quickPlayDone || !mounted) return;
     final int run = ++_quickPlayRun;
     bool stale() => !mounted || run != _quickPlayRun;
 
-    final StreamSource? found = await BestSourceFinder.find(
-      candidates,
+    final Video? ep = widget.selectedEpisode;
+    final String key = LastSource.keyFor(
+      widget.detail.id,
+      season: ep?.season,
+      episode: ep?.episode,
+    );
+    LastSource? record;
+    try {
+      record = await LastSourceStore.lookup(key);
+    } catch (_) {
+      record = null;
+    }
+    if (!mounted || stale()) return;
+
+    final FirstHitSearch search = FirstHitSearch(
       probe: WatchScreen.debugBestSourceProbeForTesting,
       isCancelled: stale,
-      onProgress: (checked, total) {
-        if (stale()) return;
-        setState(() => _quickPlayProgress = 'Testing $checked of $total…');
-      },
     );
-    if (!mounted || run != _quickPlayRun) return;
+    _firstHitSearch = search;
+    SearchHit? hit;
+    try {
+      hit = await search.start(_searchInput.stream, lastSource: record);
+    } finally {
+      if (identical(_firstHitSearch, search)) {
+        _firstHitSearch = null;
+        search.dispose();
+      }
+    }
+    if (!mounted || stale()) return;
 
-    if (found == null) {
-      _endQuickPlay();
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(
-          content: Text('No source answered. Choose one from the list.'),
-        ),
-      );
+    if (hit == null) {
+      setState(() {
+        _quickPlayDone = true;
+        _quickPlayNoHit = true;
+        _quickPlaySearching = false;
+      });
+      if (_sources.isNotEmpty) _focusFirstSourceRow();
       return;
     }
 
+    final StreamSource found = hit.source;
+    _quickPlayDone = true;
+    _flushPendingSources();
+    final List<StreamSource> ranked = _filteredSources;
     final int index = ranked.indexWhere((s) => identical(s, found));
+    final List<StreamSource> alternatives;
+    if (index >= 0) {
+      alternatives = _alternativesAfter(ranked, index);
+    } else {
+      final store = DebridRejectionStore.instance;
+      alternatives = ranked
+          .where((s) => !identical(s, found))
+          .where((s) => !store.isRejected(s.infoHash))
+          .toList();
+    }
     setState(() {
       _quickPlaySearching = false;
-      _quickPlayProgress = null;
+      _quickPlayNoHit = false;
     });
     // One frame for the list to take focus again, so the route remembers a
     // row and Back from the player lands the remote on it.
@@ -640,7 +631,7 @@ class _WatchScreenState extends State<WatchScreen>
           _firstSourceFocusNode.context != null) {
         _firstSourceFocusNode.requestFocus();
       }
-      _playSourceAt(ranked, index);
+      _openSource(found, alternatives: alternatives);
     });
   }
 
@@ -652,7 +643,7 @@ class _WatchScreenState extends State<WatchScreen>
   // within [_resumeWait] or the scrape ends, the screen behaves as if the flag
   // were not set.
 
-  late bool _resumePending = widget.resumeLastSource;
+  late bool _resumePending = widget.resumeLastSource && !widget.quickPlay;
   LastSource? _lastSource;
   Timer? _resumeTimer;
   static const Duration _resumeWait = Duration(seconds: 8);
@@ -695,11 +686,8 @@ class _WatchScreenState extends State<WatchScreen>
     _resumeTimer?.cancel();
     _quickPlayDone = true;
     _quickPlayRun++;
-    _quickPlayStartTimer?.cancel();
-    _quickPlayStartTimer = null;
     setState(() {
       _quickPlaySearching = false;
-      _quickPlayProgress = null;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -719,21 +707,20 @@ class _WatchScreenState extends State<WatchScreen>
     if (!_resumePending) return;
     _resumePending = false;
     _resumeTimer?.cancel();
-    if (widget.quickPlay) {
-      if (_sources.isNotEmpty) _armQuickPlay();
-    } else if (_quickPlaySearching) {
-      _endQuickPlay();
-    }
+    _resumeTimer = null;
+    if (_quickPlaySearching) _endQuickPlay();
   }
 
   /// Choose source, or Back: stop looking and show the list.
   void _cancelQuickPlay() {
     _resumePending = false;
     _resumeTimer?.cancel();
+    _resumeTimer = null;
     _quickPlayRun++;
     _quickPlayDone = true;
-    _quickPlayStartTimer?.cancel();
-    _quickPlayStartTimer = null;
+    final FirstHitSearch? search = _firstHitSearch;
+    _firstHitSearch = null;
+    search?.dispose();
     _endQuickPlay();
   }
 
@@ -741,7 +728,6 @@ class _WatchScreenState extends State<WatchScreen>
     if (!mounted) return;
     setState(() {
       _quickPlaySearching = false;
-      _quickPlayProgress = null;
     });
     if (_sources.isNotEmpty) _focusFirstSourceRow();
   }
@@ -764,6 +750,9 @@ class _WatchScreenState extends State<WatchScreen>
     StreamSource source, {
     required List<StreamSource> alternatives,
   }) {
+    if (_quickPlayNoHit) {
+      setState(() => _quickPlayNoHit = false);
+    }
     HapticFeedback.lightImpact();
 
     final String? externalUrl = source.externalUrl;
@@ -1124,64 +1113,82 @@ class _WatchScreenState extends State<WatchScreen>
     );
   }
 
-  /// The quick play overlay: what is being looked for, how far it got, and
-  /// the way out to the list.
+  /// The quick play overlay: the page's artwork behind a scrim, what is
+  /// loading, and the ways out back to the source list.
   Widget _buildQuickPlayOverlay() {
     final tokens = context.tokens;
     final ep = widget.selectedEpisode;
     final title = (_isCollection && ep != null && ep.title.isNotEmpty)
         ? ep.title
         : widget.detail.name;
-    return ColoredBox(
+    final bgUrl = widget.detail.background ?? widget.detail.poster;
+    final screenSize = MediaQuery.sizeOf(context);
+    return Stack(
       key: const ValueKey('quickPlayOverlay'),
-      color: tokens.bg.withValues(alpha: 0.88),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(ZplaySpacing.s24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: ZplayType.title.toStyle(color: tokens.textPrimary),
+      fit: StackFit.expand,
+      children: [
+        if (bgUrl != null) _buildBackdrop(bgUrl, screenSize, _isDesktop()),
+        ColoredBox(
+          color: tokens.bg.withValues(alpha: bgUrl != null ? 0.62 : 0.88),
+        ),
+        SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(ZplaySpacing.s24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ZplayType.title.toStyle(color: tokens.textPrimary),
+                  ),
+                  const SizedBox(height: ZplaySpacing.s16),
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: tokens.accent,
+                    ),
+                  ),
+                  const SizedBox(height: ZplaySpacing.s16),
+                  Text(
+                    _lastSource != null
+                        ? 'Resuming where you left off…'
+                        : 'Finding the best source…',
+                    style: ZplayType.body.toStyle(color: tokens.textSecondary),
+                  ),
+                  const SizedBox(height: ZplaySpacing.s24),
+                  Wrap(
+                    spacing: ZplaySpacing.s12,
+                    runSpacing: ZplaySpacing.s8,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      PillButton(
+                        label: 'Choose source',
+                        variant: PillVariant.secondary,
+                        icon: Icons.list_rounded,
+                        focusNode: _chooseSourceNode,
+                        autofocus: FormFactorService.hasRemoteInput,
+                        onPressed: _cancelQuickPlay,
+                      ),
+                      PillButton(
+                        label: 'Cancel',
+                        variant: PillVariant.secondary,
+                        icon: Icons.arrow_back_rounded,
+                        onPressed: _cancelQuickPlay,
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const SizedBox(height: ZplaySpacing.s16),
-              SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: tokens.accent,
-                ),
-              ),
-              const SizedBox(height: ZplaySpacing.s16),
-              Text(
-                _lastSource != null
-                    ? 'Resuming where you left off…'
-                    : 'Finding the best source…',
-                style: ZplayType.body.toStyle(color: tokens.textSecondary),
-              ),
-              const SizedBox(height: ZplaySpacing.s8),
-              Text(
-                _quickPlayProgress ?? ' ',
-                style: ZplayType.bodySmall.toStyle(color: tokens.textMuted),
-              ),
-              const SizedBox(height: ZplaySpacing.s24),
-              PillButton(
-                label: 'Choose source',
-                variant: PillVariant.secondary,
-                icon: Icons.list_rounded,
-                focusNode: _chooseSourceNode,
-                autofocus: FormFactorService.hasRemoteInput,
-                onPressed: _cancelQuickPlay,
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 
@@ -1347,6 +1354,17 @@ class _WatchScreenState extends State<WatchScreen>
                         ),
                       ],
                     ),
+                    if (_quickPlayNoHit) ...[
+                      const SizedBox(height: ZplaySpacing.s8),
+                      Text(
+                        "Couldn't find a working source automatically",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ZplayType.bodySmall.toStyle(
+                          color: context.tokens.textSecondary,
+                        ),
+                      ),
+                    ],
                     if (_sources.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Wrap(
@@ -1952,6 +1970,17 @@ class _WatchScreenState extends State<WatchScreen>
             ),
           ],
         ),
+        if (_quickPlayNoHit) ...[
+          const SizedBox(height: ZplaySpacing.s8),
+          Text(
+            "Couldn't find a working source automatically",
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ZplayType.bodySmall.toStyle(
+              color: context.tokens.textSecondary,
+            ),
+          ),
+        ],
         const SizedBox(height: 10),
 
         // Stream Type Filter Bar (All / Debrid / Torrents / Direct HTTP)

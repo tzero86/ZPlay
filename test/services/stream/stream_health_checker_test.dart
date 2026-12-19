@@ -43,6 +43,11 @@ const String _masterPlaylist = '#EXTM3U\n'
 
 const String _playlistUrl = 'http://h/hls/master.m3u8';
 
+const String _dashManifest = '<?xml version="1.0" encoding="UTF-8"?>'
+    '<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static">'
+    '<Period><AdaptationSet mimeType="video/mp4"><Representation id="1" bandwidth="1000"/></AdaptationSet></Period>'
+    '</MPD>';
+
 void main() {
   group('HLS detection', () {
     test('a .m3u8 path is HLS, query string and case included', () {
@@ -65,6 +70,27 @@ void main() {
       ]) {
         expect(StreamHealthChecker.isHlsContentType(ct), isTrue, reason: ct);
       }
+    });
+  });
+
+  group('DASH detection', () {
+    test('a .mpd path is DASH, query string and case included', () {
+      expect(StreamHealthChecker.isDashUrl('http://h/dash/manifest.mpd'), isTrue);
+      expect(StreamHealthChecker.isDashUrl('http://h/dash/index.MPD?token=abc'), isTrue);
+    });
+
+    test('other paths are not DASH', () {
+      expect(StreamHealthChecker.isDashUrl('http://h/video/movie.mp4'), isFalse);
+      expect(StreamHealthChecker.isDashUrl('http://h/hls/master.m3u8'), isFalse);
+      expect(StreamHealthChecker.isDashUrl('http://h/dash/manifest'), isFalse);
+      expect(StreamHealthChecker.isDashUrl('not a url %%'), isFalse);
+    });
+
+    test('the DASH manifest content type is recognised', () {
+      expect(StreamHealthChecker.isDashContentType('application/dash+xml'), isTrue);
+      expect(StreamHealthChecker.isDashContentType('application/dash+xml; charset=utf-8'), isTrue);
+      expect(StreamHealthChecker.isDashContentType('video/mp4'), isFalse);
+      expect(StreamHealthChecker.isDashContentType('application/xml'), isFalse);
     });
   });
 
@@ -353,6 +379,31 @@ void main() {
             ..headers.set(HttpHeaders.contentRangeHeader, 'bytes 0-9399/9400')
             ..headers.contentLength = mp4.length
             ..add(mp4);
+        } else if (path == '/manifest.mpd') {
+          response
+            ..statusCode = HttpStatus.ok
+            ..headers.set(HttpHeaders.contentTypeHeader, 'application/dash+xml')
+            ..write(_dashManifest);
+        } else if (path == '/dash-content-type') {
+          response
+            ..statusCode = HttpStatus.ok
+            ..headers.set(HttpHeaders.contentTypeHeader, 'application/dash+xml')
+            ..write(_dashManifest);
+        } else if (path == '/error.mpd') {
+          response
+            ..statusCode = HttpStatus.ok
+            ..headers.set(HttpHeaders.contentTypeHeader, 'text/html')
+            ..write('<html><body>Stream expired</body></html>');
+        } else if (path == '/empty.mpd') {
+          response
+            ..statusCode = HttpStatus.ok
+            ..headers.set(HttpHeaders.contentTypeHeader, 'application/dash+xml')
+            ..write('');
+        } else if (path == '/missing.mpd') {
+          response
+            ..statusCode = HttpStatus.notFound
+            ..headers.set(HttpHeaders.contentTypeHeader, 'application/dash+xml')
+            ..write('<MPD></MPD>');
         } else {
           response
             ..statusCode = HttpStatus.notFound
@@ -404,6 +455,29 @@ void main() {
     test('a plain mp4 url is probed directly, with no walk', () async {
       expect(await StreamHealthChecker.isAlive(source('/movie.mp4')), isTrue);
       expect(requested, ['/movie.mp4']);
+    });
+
+    test('a valid DASH manifest is alive', () async {
+      expect(await StreamHealthChecker.isAlive(source('/manifest.mpd')), isTrue);
+      expect(requested, ['/manifest.mpd']);
+    });
+
+    test('a DASH manifest is recognised by content type without a .mpd path', () async {
+      expect(await StreamHealthChecker.isAlive(source('/dash-content-type')), isTrue);
+      expect(requested, ['/dash-content-type']);
+    });
+
+    test('an html error page at a .mpd url reports dead', () async {
+      expect(await StreamHealthChecker.isAlive(source('/error.mpd')), isFalse);
+      expect(requested, ['/error.mpd']);
+    });
+
+    test('an empty .mpd body reports dead', () async {
+      expect(await StreamHealthChecker.isAlive(source('/empty.mpd')), isFalse);
+    });
+
+    test('a missing .mpd reports dead even when its body looks like an MPD', () async {
+      expect(await StreamHealthChecker.isAlive(source('/missing.mpd')), isFalse);
     });
   });
 }

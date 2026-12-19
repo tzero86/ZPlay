@@ -88,27 +88,34 @@ void main() {
     WidgetTester tester, {
     required List<StreamSource> sources,
     bool quickPlay = true,
+    String type = 'movie',
+    String name = 'A Film',
+    int? season,
+    int? episode,
   }) async {
+    final bool series = type == 'series';
     await pumpTelevision(tester, const Center(child: Text('home page')));
-    final NavigatorState nav = Navigator.of(
+    final NavigatorState navigator = Navigator.of(
       tester.element(find.text('home page')),
     );
     unawaited(
-      nav.push(
+      navigator.push(
         MaterialPageRoute<void>(
           builder: (_) => WatchScreen(
             detail: MovieDetail(
               id: 'tt0000002',
-              type: 'movie',
-              name: 'A Film',
+              type: type,
+              name: name,
               year: '2026',
             ),
             selectedEpisode: Video(
-              id: 'tt0000002',
-              title: 'A Film',
+              id: series ? 'tt0000002:1:1' : 'tt0000002',
+              title: name,
+              season: season,
+              episode: episode,
               streams: sources,
             ),
-            type: 'movie',
+            type: type,
             quickPlay: quickPlay,
           ),
         ),
@@ -155,7 +162,35 @@ void main() {
     expect(opened, isNull, reason: 'nothing answered, so nothing opens');
     expect(find.text(_finding), findsNothing, reason: 'no spinner forever');
     expect(find.text('Source a'), findsOneWidget, reason: 'the list is there');
+    expect(
+      find.text("Couldn't find a working source automatically"),
+      findsOneWidget,
+      reason: 'the viewer is told nothing passed, without a snackbar',
+    );
     expect(probed, isNotEmpty, reason: 'precondition: a search ran');
+  });
+
+  testWidgets('series quick play opens the first live episode source', (
+    tester,
+  ) async {
+    final List<StreamSource> sources = _three();
+    probeWith((_) => true);
+    await pumpQuickPlay(
+      tester,
+      sources: sources,
+      type: 'series',
+      name: 'A Show',
+      season: 1,
+      episode: 1,
+    );
+    await settle(tester);
+
+    expect(opened, same(sources[0]), reason: 'the first live episode source');
+    expect(find.text('player:${sources[0].title}'), findsOneWidget);
+    expect(
+      find.text("Couldn't find a working source automatically"),
+      findsNothing,
+    );
   });
 
   testWidgets('Choose source cancels the search and a late probe result '

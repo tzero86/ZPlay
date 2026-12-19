@@ -68,9 +68,11 @@ class StreamHealthChecker {
 
     final client = http.Client();
     try {
-      // An url that announces HLS is known before the request, so its manifest
-      // is fetched on the walk timeout instead of the direct one.
-      final timeout = isHlsUrl(url) ? _stepTimeout(deadline) : _timeout;
+      // An url that announces HLS or DASH is known before the request, so its
+      // manifest is fetched on the walk timeout instead of the direct one.
+      final isHlsFlag = isHlsUrl(url);
+      final isDashFlag = isDashUrl(url);
+      final timeout = (isHlsFlag || isDashFlag) ? _stepTimeout(deadline) : _timeout;
       if (timeout <= Duration.zero) return false;
 
       final req = _newRequest(url, headers, 'bytes=0-${_maxBytes - 1}');
@@ -98,25 +100,35 @@ class StreamHealthChecker {
       final ct = (resp.headers['content-type'] ?? '').toLowerCase();
       final cl = int.tryParse(resp.headers['content-length'] ?? '') ?? -1;
 
-      final isHls = isHlsUrl(url) || isHlsContentType(ct);
+      final isHls = isHlsFlag || isHlsContentType(ct);
+      final isDash = isDashFlag || (!isHls && isDashContentType(ct));
 
-      // Check for dead error pages (HTML/JSON/XML)
-      if (!isHls && _isDeadContentType(ct)) {
+      // Check for dead error pages (HTML/JSON/XML). A DASH manifest is XML
+      // itself, so it is read and judged on its content instead.
+      if (!isHls && !isDash && _isDeadContentType(ct)) {
         return false;
       }
 
-      // Read initial payload bytes. A playlist is read through the whole probe
-      // window: a master lists every variant and its best entry can sit past the
-      // first chunk, and stopping early would hide the variant to walk into.
-      final readCap = isHls ? _maxBytes : _minBytes;
+      // Read initial payload bytes. A manifest is read through the whole probe
+      // window: a master playlist lists every variant and its best entry can sit
+      // past the first chunk, and stopping early would hide the variant to walk
+      // into. A DASH MPD is likewise checked for its root element, not a stub.
+      final readCap = (isHls || isDash) ? _maxBytes : _minBytes;
       final buf = <int>[];
       try {
         await for (final chunk in resp.stream.timeout(timeout)) {
           buf.addAll(chunk);
           if (buf.length >= readCap) break;
-          if (isHls && !DateTime.now().isBefore(deadline)) break;
+          if ((isHls || isDash) && !DateTime.now().isBefore(deadline)) break;
         }
       } catch (_) {}
+
+      // DASH validation: the manifest has to carry an MPD root, not an error
+      // page served under a .mpd URL.
+      if (isDash) {
+        final manifest = utf8.decode(buf, allowMalformed: true);
+        return _isDashManifest(manifest);
+      }
 
       // HLS validation: the playlist has to parse before it can be walked.
       if (isHls) {
@@ -287,6 +299,27 @@ class StreamHealthChecker {
   static bool isHlsUrl(String url) {
     final path = Uri.tryParse(url)?.path.toLowerCase();
     return path != null && path.endsWith('.m3u8');
+  }
+
+  /// Whether [url] names a DASH manifest by its path, query string ignored.
+  @visibleForTesting
+  static bool isDashUrl(String url) {
+    final path = Uri.tryParse(url)?.path.toLowerCase();
+    return path != null && path.endsWith('.mpd');
+  }
+
+  /// Whether a response content type is the DASH manifest type.
+  @visibleForTesting
+  static bool isDashContentType(String contentType) {
+    return contentType.toLowerCase().contains('application/dash+xml');
+  }
+
+  /// Whether a fetched body is a DASH manifest rather than an HTML/XML error
+  /// page or a tiny stub served under a `.mpd` url.
+  static bool _isDashManifest(String manifest) {
+    final trimmed = manifest.trim();
+    if (trimmed.length < 10) return false;
+    return trimmed.contains('<MPD');
   }
 
   /// Whether a response content type is one of the HLS playlist types.

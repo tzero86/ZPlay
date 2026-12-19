@@ -5,31 +5,35 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// source picker.
 abstract final class QuickPlaySettings {
   static const _key = 'quickPlayEnabled';
+  static const _versionKey = 'quickPlaySettingsVersion';
 
-  /// Written by Home the first time it is shown, so at startup its absence
-  /// means this install has never reached Home: a fresh install.
-  static const _firstRunSignalKey = 'home_intro_seen';
+  /// Version of the default-behaviour migration. Version 2 turns quick play on
+  /// for every install that never stored an explicit choice.
+  static const int version = 2;
 
   static final ValueNotifier<bool> enabled = ValueNotifier<bool>(false);
 
-  /// Reads the stored choice. With none stored, a fresh install starts on and
-  /// an existing install starts off, so an upgrade never changes behaviour;
-  /// the default is written back so it stays stable once Home sets the signal.
+  /// Reads the stored choice. With none stored, quick play is on — fresh
+  /// installs and existing installs that never touched it alike — and the
+  /// default is written back so it stays stable. An explicit stored choice,
+  /// including false, is always respected.
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     final stored = prefs.getBool(_key);
-    if (stored != null) {
-      enabled.value = stored;
-      return;
+    final resolved = stored ?? true;
+    enabled.value = resolved;
+    if (stored == null) {
+      await prefs.setBool(_key, resolved);
     }
-    final fresh = !(prefs.getBool(_firstRunSignalKey) ?? false);
-    enabled.value = fresh;
-    await prefs.setBool(_key, fresh);
+    if (prefs.getInt(_versionKey) != version) {
+      await prefs.setInt(_versionKey, version);
+    }
   }
 
   static Future<void> setEnabled(bool v) async {
     enabled.value = v;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_key, v);
+    await prefs.setInt(_versionKey, version);
   }
 }

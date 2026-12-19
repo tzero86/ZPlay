@@ -306,8 +306,7 @@ class _DetailsPageState extends State<DetailsPage>
           type: _resolvedType ?? _detail!.type,
           selectedEpisode: ep,
           isCollection: _isCollection,
-          quickPlay:
-              QuickPlaySettings.enabled.value && !_isSeries && !_isCollection,
+          quickPlay: QuickPlaySettings.enabled.value && !_isCollection,
           resumeLastSource: _hasSavedProgress(ep),
         ),
       ),

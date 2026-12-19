@@ -1,6 +1,7 @@
-/// Details Play hands quick play to the player only for a single movie: a
-/// series needs an episode picked and a collection a film picked, so for those
-/// the source screen stays what Play opens.
+/// Details Play hands quick play to the player for movies and series episodes:
+/// Play starts the chosen episode straight away when quick play is on. A
+/// collection still picks a film first, so the source screen stays what Play
+/// opens for collections.
 library;
 
 import 'package:flutter/material.dart';
@@ -90,14 +91,9 @@ void main() {
     expect(tester.widget<WatchScreen>(find.byType(WatchScreen)).quickPlay, isTrue);
   });
 
-  testWidgets('details Play does not pass quickPlay for a series', (
-    tester,
-  ) async {
+  testWidgets('details Play passes quickPlay for a series', (tester) async {
     await _playFrom(tester, 'series');
-    expect(
-      tester.widget<WatchScreen>(find.byType(WatchScreen)).quickPlay,
-      isFalse,
-    );
+    expect(tester.widget<WatchScreen>(find.byType(WatchScreen)).quickPlay, isTrue);
   });
 
   testWidgets('details Play with quick play off passes nothing', (
