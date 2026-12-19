@@ -14,6 +14,8 @@ import '../../services/my_list/my_list_service.dart';
 import '../../services/continue_watching/continue_watching_service.dart';
 import '../../services/playback/quick_play_settings.dart';
 import '../../services/cloudstream/cloudstream_manager.dart';
+import '../../services/debrid/debrid_key_health.dart';
+import '../../services/debrid/debrid_service.dart';
 import '../../utils/navigation/route_transitions.dart';
 import '../../widgets/common/ambient_light.dart';
 import '../../widgets/common/focusable_card.dart';
@@ -24,6 +26,7 @@ import '../../widgets/common/section_header.dart';
 import '../../widgets/movie/movie_card.dart';
 import '../discover/discover_page.dart';
 import '../player/watch_screen.dart';
+import '../settings/debrid_settings_page.dart';
 import '../../services/storage/app_image_cache.dart';
 import '../../services/theme/design_tokens.dart';
 
@@ -146,8 +149,11 @@ class DetailsPage extends StatefulWidget {
 
 class _DetailsPageState extends State<DetailsPage>
     with SingleTickerProviderStateMixin {
+  static const double _kExpiredKeyBannerHeight = 40;
+
   MovieDetail? _detail;
   bool _isLoading = true;
+  String? _debridServiceName;
 
   int? _selectedSeason;
   int? _previousSeason;
@@ -250,7 +256,18 @@ class _DetailsPageState extends State<DetailsPage>
     _relatedScrollController.addListener(_updateRelatedScrollButtons);
     _similarScrollController.addListener(_updateSimilarScrollButtons);
 
+    _loadDebridServiceName();
     _fetchDetails();
+  }
+
+  Future<void> _loadDebridServiceName() async {
+    try {
+      final service = await DebridService().getSelectedService();
+      if (!mounted) return;
+      if (service != 'None' && service.isNotEmpty) {
+        setState(() => _debridServiceName = service);
+      }
+    } catch (_) {}
   }
 
   @override
@@ -821,11 +838,16 @@ class _DetailsPageState extends State<DetailsPage>
                         children: [
                           SizedBox(height: topSpace),
                           isDesktop
-                              ? _buildDesktopLayout(
-                                  meta,
-                                  bgUrl,
-                                  posterUrl,
-                                  availableHeight: availableHeight,
+                              ? ValueListenableBuilder<DebridKeyState>(
+                                  valueListenable: DebridKeyHealth.appKey,
+                                  builder: (context, keyState, _) =>
+                                      _buildDesktopLayout(
+                                        meta,
+                                        bgUrl,
+                                        posterUrl,
+                                        availableHeight: availableHeight,
+                                        keyState: keyState,
+                                      ),
                                 )
                               : _buildMobileLayout(meta, bgUrl, posterUrl),
                           const SizedBox(height: ZplaySpacing.s32),
@@ -1008,6 +1030,7 @@ class _DetailsPageState extends State<DetailsPage>
     String? bgUrl,
     String? posterUrl, {
     required double availableHeight,
+    required DebridKeyState keyState,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1018,11 +1041,17 @@ class _DetailsPageState extends State<DetailsPage>
         final double buttonHeight = PillButton.heightFor(context);
         const double columnGap = ZplaySpacing.s12;
         const double artGap = ZplaySpacing.s16;
+        final bool expired = keyState == DebridKeyState.expired;
+        final double bannerReserve = expired
+            ? _kExpiredKeyBannerHeight + columnGap
+            : 0.0;
         final double maxArtHeight =
-            (availableHeight - buttonHeight * 2 - columnGap - artGap).clamp(
-              0.0,
-              double.infinity,
-            );
+            (availableHeight -
+                    buttonHeight * 2 -
+                    columnGap -
+                    artGap -
+                    bannerReserve)
+                .clamp(0.0, double.infinity);
         final double heightCappedWidth = maxArtHeight * 16 / 9;
         final double artWidth = (constraints.maxWidth * 0.54).clamp(
           200.0,
@@ -1061,6 +1090,10 @@ class _DetailsPageState extends State<DetailsPage>
                     ),
                   ),
                   const SizedBox(height: artGap),
+                  if (expired) ...[
+                    _buildExpiredKeyBanner(),
+                    const SizedBox(height: columnGap),
+                  ],
                   _buildPlayButton(fullWidth: true),
                   const SizedBox(height: columnGap),
                   _buildLibraryButton(fullWidth: true),
@@ -1117,6 +1150,7 @@ class _DetailsPageState extends State<DetailsPage>
             _buildLibraryButton(fullWidth: false),
           ],
         ),
+        _buildExpiredKeyBanner(topMargin: ZplaySpacing.s16),
         if (meta.description != null && meta.description!.isNotEmpty) ...[
           const SizedBox(height: ZplaySpacing.s24),
           _buildSynopsis(meta.description!),
@@ -1126,6 +1160,85 @@ class _DetailsPageState extends State<DetailsPage>
           _buildGenreChips(meta.genres),
         ],
       ],
+    );
+  }
+
+  /// One-line notice shown beside the Play area when the app's debrid key has
+  /// expired. Collapses to nothing for every other state so the Play area and
+  /// the remote's focus order are untouched when there is nothing to report.
+  Widget _buildExpiredKeyBanner({double topMargin = 0}) {
+    return ValueListenableBuilder<DebridKeyState>(
+      valueListenable: DebridKeyHealth.appKey,
+      builder: (context, state, _) {
+        if (state != DebridKeyState.expired) return const SizedBox.shrink();
+        final tokens = context.tokens;
+        final service = _debridServiceName;
+        final who = (service == null || service.isEmpty)
+            ? 'debrid'
+            : service;
+        return Padding(
+          padding: EdgeInsets.only(top: topMargin),
+          child: Container(
+            height: _kExpiredKeyBannerHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: tokens.danger.withValues(alpha: ZplayOpacity.borderStrong),
+              borderRadius: BorderRadius.circular(ZplayLookRadius.control),
+              border: Border.all(
+                color: tokens.danger.withValues(
+                  alpha: ZplayOpacity.borderStrong,
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.error_outline_rounded,
+                  color: tokens.danger,
+                  size: 18,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Your $who key has expired - debrid sources are hidden. Renew it in Settings.',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ZplayType.bodySmall.toStyle(
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FocusableCard(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      CinematicSlideRoute(page: const DebridSettingsPage()),
+                    );
+                  },
+                  focusRadius: ZplayLookRadius.control,
+                  builder: (context, state) => Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.danger,
+                      borderRadius: BorderRadius.circular(
+                        ZplayLookRadius.control,
+                      ),
+                    ),
+                    child: Text(
+                      'Settings',
+                      style: ZplayType.caption.toStyle(color: tokens.onAccent),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

@@ -17,22 +17,35 @@ class DebridLinkService extends DebridProvider {
   String get secretKey => SecretKeys.debridLinkApiKey;
 
   @override
-  Future<Map<String, dynamic>?> verifyKey(String key) async {
+  Future<DebridKeyCheck> checkKey(String key) async {
     final trimmed = key.trim();
-    if (trimmed.isEmpty) return null;
+    if (trimmed.isEmpty) return const DebridKeyCheck.unknown();
     try {
-      final res = await http.get(
-        Uri.parse('https://debrid-link.com/api/v2/account/infos'),
-        headers: {'Authorization': 'Bearer $trimmed'},
-      );
-      if (res.statusCode == 200) {
-        final data = json.decode(res.body);
-        if (data['success'] == true) {
-          return data['value'] as Map<String, dynamic>?;
+      final res = await http
+          .get(
+            Uri.parse('https://debrid-link.com/api/v2/account/infos'),
+            headers: {'Authorization': 'Bearer $trimmed'},
+          )
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        return const DebridKeyCheck.expired();
+      }
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final decoded = json.decode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          if (decoded['success'] == false) {
+            return const DebridKeyCheck.expired();
+          }
+          if (decoded['success'] == true) {
+            final value = decoded['value'];
+            if (value is Map<String, dynamic>) {
+              return DebridKeyCheck.ok(value);
+            }
+          }
         }
       }
     } catch (_) {}
-    return null;
+    return const DebridKeyCheck.unknown();
   }
 
   Map<String, dynamic> _dlDecode(http.Response res) {

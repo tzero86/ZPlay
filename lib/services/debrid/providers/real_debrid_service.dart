@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../storage/secret_keys.dart';
@@ -18,21 +17,28 @@ class RealDebridService extends DebridProvider {
   String get secretKey => SecretKeys.realDebridToken;
 
   @override
-  Future<Map<String, dynamic>?> verifyKey(String key) async {
+  Future<DebridKeyCheck> checkKey(String key) async {
     final trimmed = key.trim();
-    if (trimmed.isEmpty) return null;
+    if (trimmed.isEmpty) return const DebridKeyCheck.unknown();
     try {
-      final res = await http.get(
-        Uri.parse('https://api.real-debrid.com/rest/1.0/user'),
-        headers: {'Authorization': 'Bearer $trimmed'},
-      );
-      if (res.statusCode == 200) {
-        return json.decode(res.body) as Map<String, dynamic>;
+      final res = await http
+          .get(
+            Uri.parse('https://api.real-debrid.com/rest/1.0/user'),
+            headers: {'Authorization': 'Bearer $trimmed'},
+          )
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        return const DebridKeyCheck.expired();
       }
-    } catch (e) {
-      debugPrint('[RealDebrid] verifyKey error: $e');
-    }
-    return null;
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final decoded = json.decode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          if (decoded['error'] != null) return const DebridKeyCheck.unknown();
+          return DebridKeyCheck.ok(decoded);
+        }
+      }
+    } catch (_) {}
+    return const DebridKeyCheck.unknown();
   }
 
   @override

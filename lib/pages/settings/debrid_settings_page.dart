@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/debrid/debrid_key_health.dart';
 import '../../services/debrid/debrid_service.dart';
 import '../../services/theme/design_tokens.dart';
 import '../../widgets/settings/settings_scaffold.dart';
@@ -102,6 +105,7 @@ class _DebridSettingsPageState extends State<DebridSettingsPage> {
       await _debrid.saveUseDebridForStreams(true);
       await _debrid.saveSelectedService(provider);
       await DebridService.refreshDebridReady();
+      unawaited(DebridKeyHealth.refresh(force: true));
 
       final verifiedUser = service.accountLabel(await service.verifyKey(key));
 
@@ -126,6 +130,7 @@ class _DebridSettingsPageState extends State<DebridSettingsPage> {
         await _debrid.saveSelectedService('None');
       }
       await DebridService.refreshDebridReady();
+      unawaited(DebridKeyHealth.refresh(force: true));
 
       if (!mounted) return;
       setState(() {
@@ -190,6 +195,61 @@ class _DebridSettingsPageState extends State<DebridSettingsPage> {
               'Stream torrents and magnet links instantly through high-speed cloud debrid providers without local peer-to-peer downloading.',
               style: ZplayType.body.toStyle(color: tokens.textSecondary),
             ),
+          ),
+
+          // Expired key notice
+          ValueListenableBuilder<DebridKeyState>(
+            valueListenable: DebridKeyHealth.appKey,
+            builder: (context, state, _) {
+              if (state != DebridKeyState.expired) {
+                return const SizedBox.shrink();
+              }
+              final name = _selectedService != 'None'
+                  ? _selectedService
+                  : 'Debrid';
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.danger.withValues(
+                      alpha: ZplayOpacity.borderStrong,
+                    ),
+                    borderRadius: BorderRadius.circular(
+                      ZplayLookRadius.control,
+                    ),
+                    border: Border.all(
+                      color: tokens.danger.withValues(
+                        alpha: ZplayOpacity.borderStrong,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline_rounded,
+                        color: tokens.danger,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Your $name key has expired. Enter a new key below to restore debrid sources.',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ZplayType.bodySmall.toStyle(
+                            color: tokens.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
 
           // Master Debrid Toggle Card

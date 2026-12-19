@@ -24,21 +24,41 @@ class PremiumizeService extends DebridProvider {
       payload == null ? null : 'Connected';
 
   @override
-  Future<Map<String, dynamic>?> verifyKey(String key) async {
+  Future<DebridKeyCheck> checkKey(String key) async {
     final trimmed = key.trim();
-    if (trimmed.isEmpty) return null;
+    if (trimmed.isEmpty) return const DebridKeyCheck.unknown();
     try {
-      final res = await http.get(
-        Uri.parse('https://www.premiumize.me/api/account/info?apikey=$trimmed'),
-      );
-      if (res.statusCode == 200) {
-        final data = json.decode(res.body);
-        if (data['status'] == 'success') {
-          return data as Map<String, dynamic>?;
+      final res = await http
+          .get(
+            Uri.parse(
+              'https://www.premiumize.me/api/account/info?apikey=$trimmed',
+            ),
+          )
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        return const DebridKeyCheck.expired();
+      }
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final decoded = json.decode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          if (decoded['status'] == 'success') {
+            return DebridKeyCheck.ok(decoded);
+          }
+          if (decoded['status'] == 'error') {
+            final message = (decoded['message'] ?? '')
+                .toString()
+                .toLowerCase();
+            if (message.contains('key') ||
+                message.contains('auth') ||
+                message.contains('login') ||
+                message.contains('token')) {
+              return const DebridKeyCheck.expired();
+            }
+          }
         }
       }
     } catch (_) {}
-    return null;
+    return const DebridKeyCheck.unknown();
   }
 
   Future<void> _walkPremiumizeFolder(

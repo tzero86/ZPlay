@@ -18,23 +18,53 @@ class AllDebridService extends DebridProvider {
   String get secretKey => SecretKeys.allDebridApiKey;
 
   @override
-  Future<Map<String, dynamic>?> verifyKey(String key) async {
+  Future<DebridKeyCheck> checkKey(String key) async {
     final trimmed = key.trim();
-    if (trimmed.isEmpty) return null;
+    if (trimmed.isEmpty) return const DebridKeyCheck.unknown();
     try {
-      final res = await http.get(
-        Uri.parse(
-          'https://api.alldebrid.com/v4/user?agent=${EnvService.alldebridAgent}&apikey=$trimmed',
-        ),
-      );
-      if (res.statusCode == 200) {
-        final data = json.decode(res.body);
-        if (data['status'] == 'success') {
-          return data['data']?['user'] as Map<String, dynamic>?;
+      final res = await http
+          .get(
+            Uri.parse(
+              'https://api.alldebrid.com/v4/user?agent=${EnvService.alldebridAgent}&apikey=$trimmed',
+            ),
+          )
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        return const DebridKeyCheck.expired();
+      }
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final decoded = json.decode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          if (decoded['status'] == 'success') {
+            final data = decoded['data'];
+            final user = data is Map ? data['user'] : null;
+            if (user is Map<String, dynamic>) return DebridKeyCheck.ok(user);
+            return const DebridKeyCheck.unknown();
+          }
+          if (decoded['status'] == 'error') {
+            final error = decoded['error'];
+            if (error is Map) {
+              final rawCode = error['code'];
+              final code = rawCode is int
+                  ? rawCode
+                  : int.tryParse(rawCode?.toString() ?? '');
+              final message = (error['message'] ?? '')
+                  .toString()
+                  .toLowerCase();
+              if (code == 7 ||
+                  code == 8 ||
+                  code == 9 ||
+                  message.contains('apikey') ||
+                  message.contains('api key') ||
+                  message.contains('auth')) {
+                return const DebridKeyCheck.expired();
+              }
+            }
+          }
         }
       }
     } catch (_) {}
-    return null;
+    return const DebridKeyCheck.unknown();
   }
 
   void _flattenAdFiles(
