@@ -32,12 +32,12 @@ class VidNestExtractor {
   // new.vidnest.fun died (Cloudflare 523); the embed page now calls the
   // pro mox host (see vidnest.fun's JS chunks for the current base).
   static const _apiBaseUrl = 'https://promox.vidnest.fun';
-  static const _apiSecret =
-      'K3p8vQ2mX9rL5wZ0fN7bG1sH4tJ6dC9_y8S3wM1nQ5pL2';
+  static const _apiSecret = 'K3p8vQ2mX9rL5wZ0fN7bG1sH4tJ6dC9_y8S3wM1nQ5pL2';
   static const _ua =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-  static const _alphabet = 'RB0fpH8ZEyVLkv7c2i6MAJ5u3IKFDxlS1NTsnGaqmXYdUrtzjwObCgQP94hoeW+/=';
+  static const _alphabet =
+      'RB0fpH8ZEyVLkv7c2i6MAJ5u3IKFDxlS1NTsnGaqmXYdUrtzjwObCgQP94hoeW+/=';
   static final Uint8List _revMap = () {
     final map = Uint8List(256);
     for (var i = 0; i < _alphabet.length; i++) {
@@ -74,7 +74,8 @@ class VidNestExtractor {
   Map<String, dynamic>? _decryptV2(String d, String n) {
     try {
       final key = Uint8List.fromList(
-          cr.sha256.convert(utf8.encode('$n|$_apiSecret')).bytes);
+        cr.sha256.convert(utf8.encode('$n|$_apiSecret')).bytes,
+      );
       final padded = d + '=' * ((4 - d.length % 4) % 4);
       final raw = base64Url.decode(padded);
       if (raw.length <= 28) return null;
@@ -107,21 +108,24 @@ class VidNestExtractor {
       // The API demands a random `_n` nonce (base64url of 16 bytes, no
       // signing) or it answers 403 "missing or invalid nonce".
       final secure = Random.secure();
-      final nonceBytes =
-          Uint8List.fromList(List.generate(16, (_) => secure.nextInt(256)));
+      final nonceBytes = Uint8List.fromList(
+        List.generate(16, (_) => secure.nextInt(256)),
+      );
       final nonce = base64Url.encode(nonceBytes).replaceAll('=', '');
       final endpoint =
           '$_apiBaseUrl/hianime/anime/$anilistId/$episodeNumber/$catParam/hd-2?_n=$nonce';
 
-      final res = await client.get(
-        Uri.parse(endpoint),
-        headers: {
-          'User-Agent': _ua,
-          'Accept': 'application/json, text/javascript, */*; q=0.01',
-          'Referer': '$_baseUrl/',
-          'Origin': _baseUrl,
-        },
-      ).timeout(const Duration(seconds: 15));
+      final res = await client
+          .get(
+            Uri.parse(endpoint),
+            headers: {
+              'User-Agent': _ua,
+              'Accept': 'application/json, text/javascript, */*; q=0.01',
+              'Referer': '$_baseUrl/',
+              'Origin': _baseUrl,
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
@@ -135,28 +139,34 @@ class VidNestExtractor {
             data = json['data'];
           }
 
-          if (data is Map && data['sources'] is List && (data['sources'] as List).isNotEmpty) {
+          if (data is Map &&
+              data['sources'] is List &&
+              (data['sources'] as List).isNotEmpty) {
             final file = data['sources'][0]['file']?.toString();
             if (file != null && file.isNotEmpty) {
               const proxyHeaders = {
-                'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:137.0) Gecko/20100101 Firefox/137.0',
+                'user-agent':
+                    'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:137.0) Gecko/20100101 Firefox/137.0',
                 'accept': '*/*',
                 'origin': 'https://megaplay.buzz',
                 'referer': 'https://megaplay.buzz/',
               };
 
-              final proxiedUrl = 'https://megacloud.animanga.fun/proxy?url=${Uri.encodeComponent(file)}&headers=${Uri.encodeComponent(jsonEncode(proxyHeaders))}';
+              final proxiedUrl =
+                  'https://megacloud.animanga.fun/proxy?url=${Uri.encodeComponent(file)}&headers=${Uri.encodeComponent(jsonEncode(proxyHeaders))}';
 
-              results.add(VidNestAnimeResult(
-                url: proxiedUrl,
-                server: 'VidNest (HiAnime)',
-                quality: '1080p',
-                headers: {
-                  'User-Agent': _ua,
-                  'Referer': '$_baseUrl/',
-                  'Origin': _baseUrl,
-                },
-              ));
+              results.add(
+                VidNestAnimeResult(
+                  url: proxiedUrl,
+                  server: 'VidNest (HiAnime)',
+                  quality: '1080p',
+                  headers: {
+                    'User-Agent': _ua,
+                    'Referer': '$_baseUrl/',
+                    'Origin': _baseUrl,
+                  },
+                ),
+              );
             }
           }
         }

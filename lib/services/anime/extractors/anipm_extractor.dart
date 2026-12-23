@@ -36,14 +36,16 @@ class AniPMExtractor {
     Uri uri, {
     String? referer,
   }) async {
-    final res = await client.get(
-      uri,
-      headers: {
-        'User-Agent': _ua,
-        'Referer': referer ?? '$_baseUrl/',
-        'Accept': 'application/json',
-      },
-    ).timeout(const Duration(seconds: 15));
+    final res = await client
+        .get(
+          uri,
+          headers: {
+            'User-Agent': _ua,
+            'Referer': referer ?? '$_baseUrl/',
+            'Accept': 'application/json',
+          },
+        )
+        .timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) {
       if (kDebugMode) debugPrint('[AniPM] ${res.statusCode} $uri');
       return null;
@@ -66,12 +68,15 @@ class AniPMExtractor {
 
       final bootstrap = await _getJson(
         client,
-        Uri.parse('$_baseUrl/api/anime/playback-bootstrap/anilist/$anilistId')
-            .replace(queryParameters: {
-          'ep': '$episodeNumber',
-          'lang': lang,
-          'backup': '1',
-        }),
+        Uri.parse(
+          '$_baseUrl/api/anime/playback-bootstrap/anilist/$anilistId',
+        ).replace(
+          queryParameters: {
+            'ep': '$episodeNumber',
+            'lang': lang,
+            'backup': '1',
+          },
+        ),
       );
       final selection = bootstrap?['settlarSelection']?.toString();
       if (selection == null || selection.isEmpty) return results;
@@ -94,24 +99,26 @@ class AniPMExtractor {
 
       final embedSession = await _getJson(
         client,
-        Uri.parse('$_embedBase/api/embed/session').replace(
-          queryParameters: {'t': token},
-        ),
+        Uri.parse(
+          '$_embedBase/api/embed/session',
+        ).replace(queryParameters: {'t': token}),
         referer: '$_baseUrl/',
       );
       final source = embedSession?['source']?.toString();
       if (source == null || source.isEmpty) return results;
 
-      results.add(AniPMAnimeResult(
-        url: source,
-        server: 'AniPM (settlar)',
-        quality: '1080p',
-        headers: {
-          'User-Agent': _ua,
-          'Referer': '$_embedBase/',
-          'Origin': _embedBase,
-        },
-      ));
+      results.add(
+        AniPMAnimeResult(
+          url: source,
+          server: 'AniPM (settlar)',
+          quality: '1080p',
+          headers: {
+            'User-Agent': _ua,
+            'Referer': '$_embedBase/',
+            'Origin': _embedBase,
+          },
+        ),
+      );
     } catch (e) {
       if (kDebugMode) debugPrint('[AniPMExtractor] error: $e');
     } finally {

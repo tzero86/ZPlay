@@ -104,9 +104,12 @@ class TryEmbedExtractor {
       // live flow is a proof-of-work bootstrap: solve POW_PRE from the
       // page, POST it with the ticket, get the encrypted stream payload.
       final ticket =
-          RegExp(r'''BOOTSTRAP_TICKET\s*=\s*"([^"]+)"''').firstMatch(body)?.group(1) ??
-              '';
-      final powBits = int.tryParse(
+          RegExp(
+            r'''BOOTSTRAP_TICKET\s*=\s*"([^"]+)"''',
+          ).firstMatch(body)?.group(1) ??
+          '';
+      final powBits =
+          int.tryParse(
             RegExp(r'POW_BITS\s*=\s*(\d+)').firstMatch(body)?.group(1) ?? '',
           ) ??
           10;
@@ -124,8 +127,9 @@ class TryEmbedExtractor {
       }
 
       // Browser parity matters here: no Content-Type, empty body.
-      final bootReq =
-          await _httpClient.postUrl(Uri.parse('$baseUrl/api/bootstrap'));
+      final bootReq = await _httpClient.postUrl(
+        Uri.parse('$baseUrl/api/bootstrap'),
+      );
       bootReq.headers.set('User-Agent', _userAgent);
       bootReq.headers.set('Accept', '*/*');
       bootReq.headers.set('Referer', embedUrl);
@@ -143,8 +147,9 @@ class TryEmbedExtractor {
         bootReq.headers.set('Cookie', buildCookieHeader());
       }
 
-      final bootRes =
-          await bootReq.close().timeout(const Duration(seconds: 15));
+      final bootRes = await bootReq.close().timeout(
+        const Duration(seconds: 15),
+      );
       if (bootRes.statusCode != 200) {
         if (kDebugMode) {
           debugPrint(
@@ -391,7 +396,9 @@ class TryEmbedExtractor {
       case '<<':
         return (a << (b & 31)) & mask;
       case '>>':
-        final sa = (a & mask) >= 0x80000000 ? (a & mask) - 0x100000000 : a & mask;
+        final sa = (a & mask) >= 0x80000000
+            ? (a & mask) - 0x100000000
+            : a & mask;
         return (sa >> (b & 31)) & mask;
       case '>>>':
         return (a & mask) >> (b & 31);
@@ -457,7 +464,8 @@ class TryEmbedExtractor {
       final start = pos;
       while (pos < s.length) {
         final ch = s[pos];
-        final isAlpha = (ch.compareTo('a') >= 0 && ch.compareTo('z') <= 0) ||
+        final isAlpha =
+            (ch.compareTo('a') >= 0 && ch.compareTo('z') <= 0) ||
             (ch.compareTo('A') >= 0 && ch.compareTo('Z') <= 0) ||
             ch == '_';
         if (!isAlpha) break;
@@ -556,17 +564,16 @@ class TryEmbedExtractor {
         }
       }
 
-      final key =
-          Uint8List.fromList(cr.sha256.convert(utf8.encode(ticket)).bytes);
+      final key = Uint8List.fromList(
+        cr.sha256.convert(utf8.encode(ticket)).bytes,
+      );
       final iv = decodeB64(ivB64);
       final ct = decodeB64(dataB64);
-      final params = pc.PaddedBlockCipherParameters<
-        pc.ParametersWithIV<pc.KeyParameter>,
-        Null
-      >(
-        pc.ParametersWithIV(pc.KeyParameter(key), iv.sublist(0, 16)),
-        null,
-      );
+      final params =
+          pc.PaddedBlockCipherParameters<
+            pc.ParametersWithIV<pc.KeyParameter>,
+            Null
+          >(pc.ParametersWithIV(pc.KeyParameter(key), iv.sublist(0, 16)), null);
       final cipher = pc.PaddedBlockCipher('AES/CBC/PKCS7')..init(false, params);
       final plain = utf8.decode(cipher.process(ct));
       final decoded = jsonDecode(plain);

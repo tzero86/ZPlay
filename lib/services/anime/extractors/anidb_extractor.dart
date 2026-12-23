@@ -8,10 +8,7 @@ class AniDbEpisode {
   final int number;
   final String id;
 
-  AniDbEpisode({
-    required this.number,
-    required this.id,
-  });
+  AniDbEpisode({required this.number, required this.id});
 }
 
 class AniDbResult {
@@ -100,8 +97,7 @@ class AniDbExtractor {
   }
 
   String _device() {
-    return _deviceModel ??=
-        _deviceModels[_rng.nextInt(_deviceModels.length)];
+    return _deviceModel ??= _deviceModels[_rng.nextInt(_deviceModels.length)];
   }
 
   Future<Map<String, String>> _signedHeaders({
@@ -109,14 +105,21 @@ class AniDbExtractor {
     required String path,
     required List<int> bodyBytes,
   }) async {
-    final timestamp =
-        (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
+    final timestamp = (DateTime.now().millisecondsSinceEpoch ~/ 1000)
+        .toString();
     final nonce = _nonce();
     final bodyHash = _hexEncode(crypto.sha256.convert(bodyBytes).bytes);
-    final canonical =
-        [method, path, bodyHash, timestamp, nonce, _appVersion].join('\n');
-    final sig =
-        _hexEncode(_hmacSha256(_signingKeyBytes(), utf8.encode(canonical)));
+    final canonical = [
+      method,
+      path,
+      bodyHash,
+      timestamp,
+      nonce,
+      _appVersion,
+    ].join('\n');
+    final sig = _hexEncode(
+      _hmacSha256(_signingKeyBytes(), utf8.encode(canonical)),
+    );
     return {
       'Accept': 'application/json',
       'Content-Type': 'application/x-www-form-urlencoded',
@@ -137,8 +140,10 @@ class AniDbExtractor {
     Map<String, String> fields,
   ) async {
     final body = fields.entries
-        .map((e) =>
-            '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}')
+        .map(
+          (e) =>
+              '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}',
+        )
         .join('&');
     final bodyBytes = utf8.encode(body);
     final headers = await _signedHeaders(
@@ -158,9 +163,7 @@ class AniDbExtractor {
       .trim();
 
   /// Searches AniLab catalog and returns a post id.
-  Future<int?> mapAnime({
-    required List<String> titleCandidates,
-  }) async {
+  Future<int?> mapAnime({required List<String> titleCandidates}) async {
     final uniqueTitles = <String>[];
     final seen = <String>{};
 
@@ -180,16 +183,15 @@ class AniDbExtractor {
 
     for (final title in uniqueTitles) {
       try {
-        final uri = Uri.parse('$_catalogBase/api/search').replace(
-          queryParameters: {'query': title, 'page': '1'},
-        );
-        final res = await _client.get(
-          uri,
-          headers: {
-            'User-Agent': _userAgent,
-            'Accept': 'application/json',
-          },
-        ).timeout(const Duration(seconds: 12));
+        final uri = Uri.parse(
+          '$_catalogBase/api/search',
+        ).replace(queryParameters: {'query': title, 'page': '1'});
+        final res = await _client
+            .get(
+              uri,
+              headers: {'User-Agent': _userAgent, 'Accept': 'application/json'},
+            )
+            .timeout(const Duration(seconds: 12));
         if (res.statusCode != 200) continue;
         final data = jsonDecode(res.body);
         final posts = (data is Map && data['posts'] is List)
@@ -256,7 +258,9 @@ class AniDbExtractor {
             : int.tryParse(numVal?.toString() ?? '') ?? 0;
         final id = ep['id']?.toString() ?? '';
         if (id.isEmpty) continue;
-        list.add(AniDbEpisode(number: num == 0 ? list.length + 1 : num, id: id));
+        list.add(
+          AniDbEpisode(number: num == 0 ? list.length + 1 : num, id: id),
+        );
       }
       if (list.isEmpty) return null;
       list.sort((a, b) => a.number.compareTo(b.number));
@@ -297,8 +301,10 @@ class AniDbExtractor {
         return null;
       }
 
-      final serversRes =
-          await _postSigned('/servers', {'id': '$postId', 'episode': ep.id});
+      final serversRes = await _postSigned('/servers', {
+        'id': '$postId',
+        'episode': ep.id,
+      });
       if (serversRes.statusCode != 200) return null;
       final serversData = jsonDecode(serversRes.body);
       final servers = (serversData is Map && serversData['list'] is List)
@@ -341,10 +347,7 @@ class AniDbExtractor {
         url: link,
         quality: 'auto',
         category: wantDub ? 'dub' : 'sub',
-        headers: {
-          'User-Agent': _userAgent,
-          'Accept': '*/*',
-        },
+        headers: {'User-Agent': _userAgent, 'Accept': '*/*'},
       );
     } catch (e) {
       if (kDebugMode) debugPrint('[AniDb] Scrape error: $e');
@@ -367,5 +370,3 @@ class AniDbExtractor {
     );
   }
 }
-
-

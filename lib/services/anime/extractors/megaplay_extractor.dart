@@ -98,7 +98,8 @@ class MegaPlayExtractor {
       if (playerResponse.statusCode != 200) {
         if (kDebugMode) {
           debugPrint(
-              '[MegaPlay] Failed player HTML: ${playerResponse.statusCode}');
+            '[MegaPlay] Failed player HTML: ${playerResponse.statusCode}',
+          );
         }
         return null;
       }
@@ -106,7 +107,8 @@ class MegaPlayExtractor {
       var html = playerResponse.body;
       var doc = html_parser.parse(html);
 
-      var dataId = doc.getElementById('megaplay-player')?.attributes['data-id'] ??
+      var dataId =
+          doc.getElementById('megaplay-player')?.attributes['data-id'] ??
           doc.querySelector('[data-id]')?.attributes['data-id'];
       var currentDomain = baseUrl;
       var currentReferer = playerUrl;
@@ -118,8 +120,8 @@ class MegaPlayExtractor {
             iframeSrc.startsWith('//')
                 ? 'https:$iframeSrc'
                 : (iframeSrc.startsWith('http')
-                    ? iframeSrc
-                    : '$baseUrl$iframeSrc'),
+                      ? iframeSrc
+                      : '$baseUrl$iframeSrc'),
           );
           currentDomain = '${iframeUri.scheme}://${iframeUri.host}';
           currentReferer = iframeUri.toString();
@@ -136,7 +138,10 @@ class MegaPlayExtractor {
             'upgrade-insecure-requests': '1',
           };
 
-          final iframeRes = await _client.get(iframeUri, headers: iframeHeaders);
+          final iframeRes = await _client.get(
+            iframeUri,
+            headers: iframeHeaders,
+          );
           if (iframeRes.statusCode == 200) {
             html = iframeRes.body;
             doc = html_parser.parse(html);
@@ -175,7 +180,8 @@ class MegaPlayExtractor {
       if (sourcesRes.statusCode != 200) {
         if (kDebugMode) {
           debugPrint(
-              '[MegaPlay] Failed sources response: ${sourcesRes.statusCode}');
+            '[MegaPlay] Failed sources response: ${sourcesRes.statusCode}',
+          );
         }
         return null;
       }
@@ -258,16 +264,17 @@ class MegaPlayExtractor {
     try {
       final padded = enc + '=' * ((4 - enc.length % 4) % 4);
       final ct = base64Url.decode(padded);
-      final params = pc.PaddedBlockCipherParameters<
-        pc.ParametersWithIV<pc.KeyParameter>,
-        Null
-      >(
-        pc.ParametersWithIV(
-          pc.KeyParameter(_padBytes(_encKey, 32)),
-          _padBytes(_encIv, 16),
-        ),
-        null,
-      );
+      final params =
+          pc.PaddedBlockCipherParameters<
+            pc.ParametersWithIV<pc.KeyParameter>,
+            Null
+          >(
+            pc.ParametersWithIV(
+              pc.KeyParameter(_padBytes(_encKey, 32)),
+              _padBytes(_encIv, 16),
+            ),
+            null,
+          );
       final cipher = pc.PaddedBlockCipher('AES/CBC/PKCS7')..init(false, params);
       final plain = utf8.decode(cipher.process(ct));
       final data = jsonDecode(plain);

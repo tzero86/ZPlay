@@ -36,9 +36,7 @@ class DuloClient {
   static final DuloClient instance = DuloClient._internal();
   DuloClient._internal();
 
-  static const List<String> _domains = [
-    'https://dulo.gd',
-  ];
+  static const List<String> _domains = ['https://dulo.gd'];
 
   static const String _ua = kZplayUserAgent;
   static const String _apiKey = 'WDNUNBUB3HR983Y9ISBADK4O82';
@@ -50,21 +48,21 @@ class DuloClient {
   String get activeDomain => _activeDomain;
 
   Map<String, String> get playbackHeaders => {
-        'User-Agent': _ua,
-        'Referer': 'https://d.dulo.gd/',
-        'Origin': 'https://d.dulo.gd',
-      };
+    'User-Agent': _ua,
+    'Referer': 'https://d.dulo.gd/',
+    'Origin': 'https://d.dulo.gd',
+  };
 
   Map<String, String> _apiHeaders(String domain, {String? cookie}) => {
-        'User-Agent': _ua,
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        'Referer': '$domain/dulo/',
-        'Origin': domain,
-        'X-API-Key': _apiKey,
-        'Authorization': 'Bearer $_apiKey',
-        if (cookie != null && cookie.isNotEmpty) 'Cookie': cookie,
-      };
+    'User-Agent': _ua,
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+    'Referer': '$domain/dulo/',
+    'Origin': domain,
+    'X-API-Key': _apiKey,
+    'Authorization': 'Bearer $_apiKey',
+    if (cookie != null && cookie.isNotEmpty) 'Cookie': cookie,
+  };
 
   /// Obtains or reuses an active `__Host-amri_session` cookie from Dulo.
   Future<String?> _getSessionCookie(String domain) async {
@@ -83,10 +81,12 @@ class DuloClient {
       if (res.statusCode == 200) {
         final setCookie = res.headers['set-cookie'];
         if (setCookie != null && setCookie.isNotEmpty) {
-          final match =
-              RegExp(r'(__Host-amri_session=[^;]+)').firstMatch(setCookie);
-          final cookieVal =
-              match != null ? match.group(1) : setCookie.split(';').first;
+          final match = RegExp(
+            r'(__Host-amri_session=[^;]+)',
+          ).firstMatch(setCookie);
+          final cookieVal = match != null
+              ? match.group(1)
+              : setCookie.split(';').first;
           _cachedSessionCookie = cookieVal;
           _sessionExpiry = DateTime.now().add(const Duration(hours: 6));
           return _cachedSessionCookie;
@@ -152,9 +152,9 @@ class DuloClient {
           if (payload['episode'] != null) {
             qp['episode'] = '${payload['episode']}';
           }
-          uri = Uri.parse('$domain/dulo/api/sources').replace(
-            queryParameters: qp,
-          );
+          uri = Uri.parse(
+            '$domain/dulo/api/sources',
+          ).replace(queryParameters: qp);
         }
 
         final res = await client
@@ -199,8 +199,7 @@ class DuloClient {
           _cachedSessionCookie = null;
           _sessionExpiry = null;
           if (kDebugMode) {
-            debugPrint(
-                '[DuloClient] ${res.statusCode} $uri body=${res.body}');
+            debugPrint('[DuloClient] ${res.statusCode} $uri body=${res.body}');
           }
         }
       } catch (e) {
@@ -217,10 +216,7 @@ class DuloClient {
 
   /// Helper for Movies.
   Stream<DuloStream> getMovieStreams(int tmdbId) {
-    return fetchSourcesStream({
-      'type': 'movie',
-      'tmdbId': tmdbId,
-    });
+    return fetchSourcesStream({'type': 'movie', 'tmdbId': tmdbId});
   }
 
   /// Helper for TV series.

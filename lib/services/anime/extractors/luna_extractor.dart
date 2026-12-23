@@ -60,17 +60,19 @@ class LunaExtractor {
         },
       );
 
-      final res = await client.get(
-        uri,
-        headers: {
-          'User-Agent': _ua,
-          // The API is keyless for requests claiming a luna-stream.me
-          // origin (ALLOWED_KEYLESS_DOMAINS); without it: 401.
-          'Origin': 'https://luna-stream.me',
-          'Referer': 'https://luna-stream.me/',
-          'Accept': 'application/json',
-        },
-      ).timeout(const Duration(seconds: 15));
+      final res = await client
+          .get(
+            uri,
+            headers: {
+              'User-Agent': _ua,
+              // The API is keyless for requests claiming a luna-stream.me
+              // origin (ALLOWED_KEYLESS_DOMAINS); without it: 401.
+              'Origin': 'https://luna-stream.me',
+              'Referer': 'https://luna-stream.me/',
+              'Accept': 'application/json',
+            },
+          )
+          .timeout(const Duration(seconds: 15));
 
       if (res.statusCode == 200) {
         final parsed = jsonDecode(res.body);
@@ -85,22 +87,25 @@ class LunaExtractor {
 
             final url = _cleanUrl(rawUrl);
             final format = (s['type']?.toString() ?? '').toLowerCase();
-            final isHls = format == 'hls' ||
+            final isHls =
+                format == 'hls' ||
                 format == 'm3u8' ||
                 url.contains('.m3u8') ||
                 url.contains('.txt') ||
                 url.contains('/proxy?url=');
 
-            results.add(LunaAnimeResult(
-              url: url,
-              server: 'Luna (Helios)',
-              quality: s['quality']?.toString() ?? 'auto',
-              type: isHls ? 'hls' : 'mp4',
-              headers: {
-                'User-Agent': _ua,
-                'Referer': 'https://luna-stream.me/',
-              },
-            ));
+            results.add(
+              LunaAnimeResult(
+                url: url,
+                server: 'Luna (Helios)',
+                quality: s['quality']?.toString() ?? 'auto',
+                type: isHls ? 'hls' : 'mp4',
+                headers: {
+                  'User-Agent': _ua,
+                  'Referer': 'https://luna-stream.me/',
+                },
+              ),
+            );
           }
         }
       }
