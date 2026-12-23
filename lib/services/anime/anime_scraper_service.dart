@@ -10,11 +10,8 @@ import 'extractors/megaplay_extractor.dart';
 import 'extractors/recloud_extractor.dart';
 import 'extractors/tryembed_extractor.dart';
 import 'extractors/watchhentai_extractor.dart';
-import 'extractors/hentaini_extractor.dart';
 import 'extractors/dulo_extractor.dart';
 import 'extractors/luna_extractor.dart';
-import 'extractors/anineko_extractor.dart';
-import 'extractors/one_two_three_anime_extractor.dart';
 import 'extractors/anihq_extractor.dart';
 import 'extractors/anipm_extractor.dart';
 import 'extractors/vidnest_extractor.dart';
@@ -30,13 +27,10 @@ class AnimeScraperService {
   final AniDbExtractor _aniDb = AniDbExtractor.instance;
   final DuloExtractor _dulo = DuloExtractor.instance;
   final LunaExtractor _luna = LunaExtractor.instance;
-  final AniNekoExtractor _aniNeko = AniNekoExtractor.instance;
-  final OneTwoThreeAnimeExtractor _oneTwoThreeAnime = OneTwoThreeAnimeExtractor.instance;
   final AniHQExtractor _aniHQ = AniHQExtractor.instance;
   final AniPMExtractor _aniPM = AniPMExtractor.instance;
   final VidNestExtractor _vidNest = VidNestExtractor.instance;
   final WatchHentaiExtractor _watchHentai = WatchHentaiExtractor();
-  final HentainiExtractor _hentaini = HentainiExtractor();
 
   static String cleanAnimeTitle(String raw) {
     var s = raw;
@@ -322,86 +316,6 @@ class AnimeScraperService {
         );
       }
 
-      // 7. AniNeko Provider (Sub & Dub)
-      if (titleCandidates.isNotEmpty) {
-        for (final cat in cats) {
-          tasks.add(
-            _aniNeko
-                .extract(
-              titleCandidates: titleCandidates,
-              episodeNumber: episodeNumber,
-              category: cat,
-            )
-                .then((results) {
-              for (final res in results) {
-                if (res.url.isNotEmpty &&
-                    seenUrls.add(res.url) &&
-                    !controller.isClosed) {
-                  final catUpper = cat.toUpperCase();
-                  controller.add(
-                    StreamSource(
-                      name: '⚡ AniNeko • $catUpper',
-                      title:
-                          '${anime.displayTitle} • Ep $episodeNumber [AniNeko • $catUpper]',
-                      description: 'AniNeko • Master HLS • $catUpper',
-                      url: res.url,
-                      addonName: 'AniNeko',
-                      headers: res.headers,
-                      behaviorHints: {
-                        'notWebReady': false,
-                        'proxyHeaders': {
-                          'request': res.headers,
-                        },
-                      },
-                    ),
-                  );
-                }
-              }
-            }).catchError((e) {
-              if (kDebugMode) debugPrint('[AnimeScraper] AniNeko ($cat) error: $e');
-            }),
-          );
-        }
-      }
-
-      // 8. 123Anime Provider
-      if (titleCandidates.isNotEmpty) {
-        tasks.add(
-          _oneTwoThreeAnime
-              .extract(
-            titleCandidates: titleCandidates,
-            episodeNumber: episodeNumber,
-          )
-              .then((results) {
-            for (final res in results) {
-              if (res.url.isNotEmpty &&
-                  seenUrls.add(res.url) &&
-                  !controller.isClosed) {
-                controller.add(
-                  StreamSource(
-                    name: '⚡ 123Anime • EchoVideo',
-                    title:
-                        '${anime.displayTitle} • Ep $episodeNumber [123Anime]',
-                    description: '123Anime • EchoVideo Master HLS',
-                    url: res.url,
-                    addonName: '123Anime',
-                    headers: res.headers,
-                    behaviorHints: {
-                      'notWebReady': false,
-                      'proxyHeaders': {
-                        'request': res.headers,
-                      },
-                    },
-                  ),
-                );
-              }
-            }
-          }).catchError((e) {
-            if (kDebugMode) debugPrint('[AnimeScraper] 123Anime error: $e');
-          }),
-        );
-      }
-
       // 9. AniHQ Provider (Sub & Dub)
       if (titleCandidates.isNotEmpty) {
         for (final cat in cats) {
@@ -556,34 +470,7 @@ class AnimeScraperService {
               );
             }
           }).catchError((_) {}),
-        );
-
-        tasks.add(
-          _hentaini.extract(
-            titleCandidates: titleCandidates,
-            episodeNumber: episodeNumber,
-          ).then((res) {
-            if (res != null &&
-                res.url.isNotEmpty &&
-                seenUrls.add(res.url) &&
-                !controller.isClosed) {
-              controller.add(
-                StreamSource(
-                  name: '⚡ Hentaini',
-                  title: '${anime.displayTitle} • Ep $episodeNumber [Hentaini]',
-                  description: 'Hentaini • Direct MP4',
-                  url: res.url,
-                  addonName: 'Hentaini',
-                  headers: {
-                    'Referer': res.referer,
-                    'Origin': res.origin,
-                  },
-                ),
-              );
-            }
-          }).catchError((_) {}),
-        );
-      }
+        );      }
 
       // 13. CloudStream Extensions (HiAnime, AnimePahe, etc.)
       if (CloudStreamManager.isSupported && CloudStreamManager.instance.activeExtensions.isNotEmpty) {
@@ -897,84 +784,6 @@ class AnimeScraperService {
         }
       }
 
-      // 7. AniNeko Provider (Sub & Dub)
-      if (titleCandidates.isNotEmpty) {
-        for (final cat in cats) {
-          tasks.add(
-            _aniNeko
-                .extract(
-              titleCandidates: titleCandidates,
-              episodeNumber: episodeNumber,
-              category: cat,
-            )
-                .then((results) {
-              for (final res in results) {
-                if (res.url.isNotEmpty &&
-                    seenUrls.add(res.url) &&
-                    !controller.isClosed) {
-                  final catUpper = cat.toUpperCase();
-                  controller.add(
-                    StreamSource(
-                      name: '⚡ AniNeko • $catUpper',
-                      title: '$cleanTitle • Ep $episodeNumber [AniNeko • $catUpper]',
-                      description: 'AniNeko • Master HLS • $catUpper',
-                      url: res.url,
-                      addonName: 'AniNeko',
-                      headers: res.headers,
-                      behaviorHints: {
-                        'notWebReady': false,
-                        'proxyHeaders': {
-                          'request': res.headers,
-                        },
-                      },
-                    ),
-                  );
-                }
-              }
-            }).catchError((e) {
-              if (kDebugMode) debugPrint('[AnimeScraper] In-player AniNeko ($cat) error: $e');
-            }),
-          );
-        }
-      }
-
-      // 8. 123Anime Provider
-      if (titleCandidates.isNotEmpty) {
-        tasks.add(
-          _oneTwoThreeAnime
-              .extract(
-            titleCandidates: titleCandidates,
-            episodeNumber: episodeNumber,
-          )
-              .then((results) {
-            for (final res in results) {
-              if (res.url.isNotEmpty &&
-                  seenUrls.add(res.url) &&
-                  !controller.isClosed) {
-                controller.add(
-                  StreamSource(
-                    name: '⚡ 123Anime • EchoVideo',
-                    title: '$cleanTitle • Ep $episodeNumber [123Anime]',
-                    description: '123Anime • EchoVideo Master HLS',
-                    url: res.url,
-                    addonName: '123Anime',
-                    headers: res.headers,
-                    behaviorHints: {
-                      'notWebReady': false,
-                      'proxyHeaders': {
-                        'request': res.headers,
-                      },
-                    },
-                  ),
-                );
-              }
-            }
-          }).catchError((e) {
-            if (kDebugMode) debugPrint('[AnimeScraper] In-player 123Anime error: $e');
-          }),
-        );
-      }
-
       // 9. AniHQ Provider (Sub & Dub)
       if (titleCandidates.isNotEmpty) {
         for (final cat in cats) {
@@ -1125,34 +934,7 @@ class AnimeScraperService {
               );
             }
           }).catchError((_) {}),
-        );
-
-        tasks.add(
-          _hentaini.extract(
-            titleCandidates: titleCandidates,
-            episodeNumber: episodeNumber,
-          ).then((res) {
-            if (res != null &&
-                res.url.isNotEmpty &&
-                seenUrls.add(res.url) &&
-                !controller.isClosed) {
-              controller.add(
-                StreamSource(
-                  name: '⚡ Hentaini',
-                  title: '$cleanTitle • Ep $episodeNumber [Hentaini]',
-                  description: 'Hentaini • Direct MP4',
-                  url: res.url,
-                  addonName: 'Hentaini',
-                  headers: {
-                    'Referer': res.referer,
-                    'Origin': res.origin,
-                  },
-                ),
-              );
-            }
-          }).catchError((_) {}),
-        );
-      }
+        );      }
 
       // 13. CloudStream Extensions (HiAnime, AnimePahe, etc.)
       if (CloudStreamManager.isSupported && CloudStreamManager.instance.activeExtensions.isNotEmpty) {
@@ -1280,3 +1062,4 @@ class AnimeScraperService {
     );
   }
 }
+

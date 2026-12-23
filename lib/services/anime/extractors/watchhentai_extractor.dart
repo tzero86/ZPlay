@@ -5,9 +5,9 @@ import 'package:flutter/foundation.dart';
 /// Extractor for watchhentai.net.
 ///
 /// Pipeline:
-///   1. GET /?s=<title>          → parse <div class="result-item"> entries
-///                                  scoped to the csearch...sidebar region
-///                                  (avoids related-posts sidebar noise).
+///   1. GET /?s=<title>          → parse <article class="item"> cards scoped
+///                                  to the csearch...sidebar region (avoids
+///                                  related-posts sidebar noise).
 ///   2. Score each (title, url) result vs every candidate title using
 ///      a stopword-filtered Jaccard similarity. Best score wins;
 ///      threshold 0.50 to reject WordPress's body-content false matches.
@@ -148,14 +148,40 @@ class WatchHentaiExtractor {
     final end = html.indexOf('class="sidebar', start);
     if (end < 0 || end <= start) return const [];
     final region = html.substring(start, end);
-    final rx = RegExp(
-      r'<div class="result-item"><article>.*?<div class="title">\s*<a href="([^"]+)">([^<]+)</a>',
+    // Current theme renders one <article class="item ..."> card per result
+    // (the old result-item markup is gone). The poster anchor wraps an
+    // image; the title anchor carries the series name as text.
+    final articleRx = RegExp(
+      r'<article[^>]*class="[^"]*\bitem\b[^"]*"[^>]*>(.*?)</article>',
       caseSensitive: false,
       dotAll: true,
     );
+    final anchorRx = RegExp(
+      r'<a[^>]*href="([^"]+/series/[^"]+)"[^>]*>(.*?)</a>',
+      caseSensitive: false,
+      dotAll: true,
+    );
+    final altRx = RegExp(r'alt="([^"]+)"', caseSensitive: false);
     final hits = <_SearchHit>[];
-    for (final m in rx.allMatches(region)) {
-      hits.add(_SearchHit(m.group(1)!, _decodeEntities(m.group(2)!.trim())));
+    for (final article in articleRx.allMatches(region)) {
+      final block = article.group(1)!;
+      String? url;
+      var title = '';
+      for (final m in anchorRx.allMatches(block)) {
+        url ??= m.group(1)!;
+        if (title.isEmpty) {
+          final text = m
+              .group(2)!
+              .replaceAll(RegExp(r'<[^>]+>'), '')
+              .trim();
+          if (text.length >= 3) title = text;
+        }
+      }
+      if (url == null) continue;
+      if (title.isEmpty) title = altRx.firstMatch(block)?.group(1) ?? '';
+      if (title.isEmpty) continue;
+      if (hits.any((h) => h.url == url)) continue;
+      hits.add(_SearchHit(url, _decodeEntities(title)));
     }
     return hits;
   }
@@ -266,6 +292,15 @@ class WatchHentaiExtractor {
   }
 
   String? _extractStreamUrl(String videoHtml) {
+    // dooplayer themes embed the player as
+    // <iframe data-primary-player-url=".../player/<post>/<server>/mp4/">.
+    final playerMatch = RegExp(
+      r'''data-primary-player-url\s*=\s*['"](https?://[^'"]+)['"]''',
+      caseSensitive: false,
+    ).firstMatch(videoHtml);
+    if (playerMatch != null) {
+      return _decodeEntities(playerMatch.group(1)!);
+    }
     final m = RegExp(
       r'''(?:data-litespeed-src|src)\s*=\s*['"](https?://watchhentai\.net/jwplayer/\?source=[^'"]+)''',
       caseSensitive: false,
@@ -280,6 +315,13 @@ class WatchHentaiExtractor {
         .allMatches(jwHtml)
         .map((m) => m.group(1)!)
         .toList();
+    if (all.isEmpty) {
+      // Player pages now carry the direct file as a bare URL.
+      all.addAll(RegExp(r'''https?://[^\s"'<>]+\.mp4''', caseSensitive: false)
+          .allMatches(jwHtml)
+          .map((m) => m.group(0)!)
+          .toSet());
+    }
     if (all.isEmpty) return null;
 
     final qualified = all

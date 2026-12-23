@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
+import 'package:crypto/crypto.dart' as cr;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:pointycastle/export.dart' as pc;
 
 class VidNestAnimeResult {
   final String url;
@@ -26,7 +29,11 @@ class VidNestExtractor {
   VidNestExtractor._internal();
 
   static const _baseUrl = 'https://vidnest.fun';
-  static const _apiBaseUrl = 'https://new.vidnest.fun';
+  // new.vidnest.fun died (Cloudflare 523); the embed page now calls the
+  // pro mox host (see vidnest.fun's JS chunks for the current base).
+  static const _apiBaseUrl = 'https://promox.vidnest.fun';
+  static const _apiSecret =
+      'K3p8vQ2mX9rL5wZ0fN7bG1sH4tJ6dC9_y8S3wM1nQ5pL2';
   static const _ua =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -61,6 +68,32 @@ class VidNestExtractor {
     }
   }
 
+  // v2 payloads {"d","n","v":2}: key = SHA256("<n>|<secret>"), AES-256-GCM,
+  // iv = first 12 bytes of b64url(d), tag = last 16. Secret and host ship in
+  // vidnest.fun's public JS chunks; if playback empties again they rotated.
+  Map<String, dynamic>? _decryptV2(String d, String n) {
+    try {
+      final key = Uint8List.fromList(
+          cr.sha256.convert(utf8.encode('$n|$_apiSecret')).bytes);
+      final padded = d + '=' * ((4 - d.length % 4) % 4);
+      final raw = base64Url.decode(padded);
+      if (raw.length <= 28) return null;
+      final iv = raw.sublist(0, 12);
+      final ctTag = Uint8List.fromList(raw.sublist(12));
+      final cipher = pc.GCMBlockCipher(pc.AESEngine())
+        ..init(
+          false,
+          pc.AEADParameters(pc.KeyParameter(key), 128, iv, Uint8List(0)),
+        );
+      final plain = utf8.decode(cipher.process(ctTag));
+      final decoded = jsonDecode(plain);
+      return decoded is Map<String, dynamic> ? decoded : null;
+    } catch (e) {
+      if (kDebugMode) debugPrint('[VidNestExtractor] v2 decrypt failed: $e');
+      return null;
+    }
+  }
+
   Future<List<VidNestAnimeResult>> extract({
     required int anilistId,
     required int episodeNumber,
@@ -71,7 +104,14 @@ class VidNestExtractor {
 
     try {
       final catParam = category.toLowerCase() == 'dub' ? 'dub' : 'sub';
-      final endpoint = '$_apiBaseUrl/hianime/anime/$anilistId/$episodeNumber/$catParam';
+      // The API demands a random `_n` nonce (base64url of 16 bytes, no
+      // signing) or it answers 403 "missing or invalid nonce".
+      final secure = Random.secure();
+      final nonceBytes =
+          Uint8List.fromList(List.generate(16, (_) => secure.nextInt(256)));
+      final nonce = base64Url.encode(nonceBytes).replaceAll('=', '');
+      final endpoint =
+          '$_apiBaseUrl/hianime/anime/$anilistId/$episodeNumber/$catParam/hd-2?_n=$nonce';
 
       final res = await client.get(
         Uri.parse(endpoint),
@@ -81,14 +121,19 @@ class VidNestExtractor {
           'Referer': '$_baseUrl/',
           'Origin': _baseUrl,
         },
-      ).timeout(const Duration(seconds: 12));
+      ).timeout(const Duration(seconds: 15));
 
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
         if (json is Map) {
-          final data = json['encrypted'] == true
-              ? _decrypt(json['data']?.toString() ?? '')
-              : json['data'];
+          final dynamic data;
+          if (json['d'] is String && json['n'] is String) {
+            data = _decryptV2(json['d'] as String, json['n'] as String);
+          } else if (json['encrypted'] == true) {
+            data = _decrypt(json['data']?.toString() ?? '');
+          } else {
+            data = json['data'];
+          }
 
           if (data is Map && data['sources'] is List && (data['sources'] as List).isNotEmpty) {
             final file = data['sources'][0]['file']?.toString();

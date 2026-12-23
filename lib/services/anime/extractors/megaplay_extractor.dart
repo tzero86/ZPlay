@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:html/parser.dart' as html_parser;
+import 'package:pointycastle/export.dart' as pc;
 
 class MegaPlayTrack {
   final String file;
@@ -180,14 +181,25 @@ class MegaPlayExtractor {
       }
 
       final sourcesJson = jsonDecode(sourcesRes.body);
-      if (sourcesJson is! Map ||
-          sourcesJson['sources'] is! Map ||
-          sourcesJson['sources']['file'] == null) {
+      if (sourcesJson is! Map) {
         if (kDebugMode) debugPrint('[MegaPlay] No file in sources JSON');
         return null;
       }
 
-      final streamFileUrl = sourcesJson['sources']['file'].toString();
+      // getSources used to return plaintext `sources.file`; it now returns
+      // the same JSON AES-256-CBC-encrypted in `enc` (key/IV ship in the
+      // player's own newclient.min.js). Accept both shapes.
+      String? streamFileUrl;
+      final sources = sourcesJson['sources'];
+      if (sources is Map && sources['file'] != null) {
+        streamFileUrl = sources['file'].toString();
+      } else if (sourcesJson['enc'] is String) {
+        streamFileUrl = _decryptEnc(sourcesJson['enc'] as String);
+      }
+      if (streamFileUrl == null || streamFileUrl.isEmpty) {
+        if (kDebugMode) debugPrint('[MegaPlay] No file in sources JSON');
+        return null;
+      }
       final streamHeaders = {
         'Referer': '$currentDomain/',
         'Origin': currentDomain,
@@ -226,5 +238,44 @@ class MegaPlayExtractor {
       if (kDebugMode) debugPrint('[MegaPlay] Scrape error: $e');
       return null;
     }
+  }
+
+  // Key/IV defaults from MegaPlay's newclient.min.js ("segment-decrypt"
+  // module, trustAesKey/trustAesIv). The player zero-pads the key to 32
+  // bytes and the IV to 16. If playback goes empty again these rotated —
+  // re-read them from that file.
+  static const _encKey = 'i?LMTAx0Q6,:}50U';
+  static const _encIv = "W0;27ToaUpl_P%'c";
+
+  static Uint8List _padBytes(String s, int len) {
+    final bytes = utf8.encode(s);
+    final out = Uint8List(len);
+    out.setRange(0, bytes.length < len ? bytes.length : len, bytes);
+    return out;
+  }
+
+  static String? _decryptEnc(String enc) {
+    try {
+      final padded = enc + '=' * ((4 - enc.length % 4) % 4);
+      final ct = base64Url.decode(padded);
+      final params = pc.PaddedBlockCipherParameters<
+        pc.ParametersWithIV<pc.KeyParameter>,
+        Null
+      >(
+        pc.ParametersWithIV(
+          pc.KeyParameter(_padBytes(_encKey, 32)),
+          _padBytes(_encIv, 16),
+        ),
+        null,
+      );
+      final cipher = pc.PaddedBlockCipher('AES/CBC/PKCS7')..init(false, params);
+      final plain = utf8.decode(cipher.process(ct));
+      final data = jsonDecode(plain);
+      if (data is Map && data['file'] != null) return data['file'].toString();
+      if (data is String && data.isNotEmpty) return data;
+    } catch (e) {
+      if (kDebugMode) debugPrint('[MegaPlay] enc decrypt failed: $e');
+    }
+    return null;
   }
 }

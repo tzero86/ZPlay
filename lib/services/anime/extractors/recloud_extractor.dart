@@ -53,6 +53,31 @@ class ReCloudExtractor {
 
   final http.Client _client = http.Client();
 
+  // The origin (cdn.4animo.xyz -> novuscloud.buzz) intermittently answers
+  // 502 and the sources step can take well over 10 s, so one retry with a
+  // longer deadline beats reporting "no streams" for a winnable episode.
+  Future<http.Response?> _getRetry(Uri uri, Map<String, String> headers) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final res = await _client
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 20));
+        if (res.statusCode == 200 || attempt == 1) return res;
+        if (kDebugMode) {
+          debugPrint('[ReCloud] status ${res.statusCode}, retrying $uri');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+      } catch (e) {
+        if (attempt == 1) {
+          if (kDebugMode) debugPrint('[ReCloud] GET $uri failed: $e');
+          return null;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+      }
+    }
+    return null;
+  }
+
   /// Scrapes the video stream and subtitles from ReCloud (4Animo) for an Anilist Anime ID and Episode.
   Future<ReCloudResult?> extract({
     required int anilistId,
@@ -63,19 +88,20 @@ class ReCloudExtractor {
       final cat = category.toLowerCase() == 'dub' ? 'dub' : 'sub';
       final embedUrl = '$baseUrl/embed/ani/$anilistId/$episodeNumber/$cat?k=1';
 
-      final embedRes = await _client.get(
+      final embedRes = await _getRetry(
         Uri.parse(embedUrl),
-        headers: {
+        {
           'User-Agent': _userAgent,
           'Accept':
               'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
           'Referer': 'https://google.com/',
         },
-      ).timeout(const Duration(seconds: 10));
+      );
 
-      if (embedRes.statusCode != 200) {
+      if (embedRes == null || embedRes.statusCode != 200) {
         if (kDebugMode) {
-          debugPrint('[ReCloud] Embed request failed: ${embedRes.statusCode}');
+          debugPrint(
+              '[ReCloud] Embed request failed: ${embedRes?.statusCode}');
         }
         return null;
       }
@@ -94,18 +120,19 @@ class ReCloudExtractor {
           ? sourcesPath
           : '$baseUrl$sourcesPath';
 
-      final sourcesRes = await _client.get(
+      final sourcesRes = await _getRetry(
         Uri.parse(sourcesUrl),
-        headers: {
+        {
           'User-Agent': _userAgent,
           'Referer': embedUrl,
           'Accept': 'application/json, text/plain, */*',
         },
-      ).timeout(const Duration(seconds: 10));
+      );
 
-      if (sourcesRes.statusCode != 200) {
+      if (sourcesRes == null || sourcesRes.statusCode != 200) {
         if (kDebugMode) {
-          debugPrint('[ReCloud] Sources request failed: ${sourcesRes.statusCode}');
+          debugPrint(
+              '[ReCloud] Sources request failed: ${sourcesRes?.statusCode}');
         }
         return null;
       }

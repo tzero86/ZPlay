@@ -21,38 +21,18 @@ class LunaAnimeResult {
 
 /// Pure-Dart Luna Stream Extractor for AnimeScraperService.
 ///
-/// Ported 1-to-1 from Vyla Luna provider.
-/// Resolves high-speed HLS streams directly from luna-stream.me using Next.js Server Actions.
+/// Originally ported from Vyla Luna (Next.js Server Actions on
+/// luna-stream.me — that route is dead: the site 503s in maintenance and
+/// the action POST 405s). The same backend now serves a keyless-for-luna
+/// -origins API at api.luna-stream.me; only its megaplay route currently
+/// answers for AniList ids.
 class LunaExtractor {
   static final LunaExtractor instance = LunaExtractor._internal();
   LunaExtractor._internal();
 
-  static const _actionFetchSources = 'afb0491c5516f9fff5fcb464d627638df76062f8';
-  static const _watchUrl = 'https://luna-stream.me/anime/watch/21/gogoanime/1';
+  static const _apiBase = 'https://api.luna-stream.me';
   static const _ua =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-
-  static const _providers = [
-    {'id': 'megaplay', 'name': 'Helios'},
-    {'id': 'gogoanime', 'name': 'Quasar'},
-    {'id': 'zoro', 'name': 'Zenith'},
-    {'id': 'anibd', 'name': 'Nova'},
-    {'id': 'pahe', 'name': 'Polaris'},
-    {'id': 'animepahe', 'name': 'Vega'},
-  ];
-
-  Map<String, dynamic>? _parseRscResponse(String text) {
-    for (final line in text.split('\n')) {
-      if (line.startsWith('1:')) {
-        try {
-          final jsonStr = line.substring(2);
-          final parsed = jsonDecode(jsonStr);
-          if (parsed is Map) return Map<String, dynamic>.from(parsed);
-        } catch (_) {}
-      }
-    }
-    return null;
-  }
 
   String _cleanUrl(String rawUrl) {
     if (rawUrl.isEmpty) return '';
@@ -72,46 +52,49 @@ class LunaExtractor {
 
     try {
       final subtype = category.toLowerCase() == 'dub' ? 'dub' : 'sub';
+      final uri = Uri.parse('$_apiBase/anime/megaplay/sources').replace(
+        queryParameters: {
+          'id': '$anilistId',
+          'epNum': '$episodeNumber',
+          if (subtype == 'dub') 'dub': 'true',
+        },
+      );
 
-      final futures = _providers.map((p) async {
-        final pId = p['id']!;
-        final pName = p['name']!;
+      final res = await client.get(
+        uri,
+        headers: {
+          'User-Agent': _ua,
+          // The API is keyless for requests claiming a luna-stream.me
+          // origin (ALLOWED_KEYLESS_DOMAINS); without it: 401.
+          'Origin': 'https://luna-stream.me',
+          'Referer': 'https://luna-stream.me/',
+          'Accept': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 15));
 
-        try {
-          final res = await client.post(
-            Uri.parse(_watchUrl),
-            headers: {
-              'User-Agent': _ua,
-              'Next-Action': _actionFetchSources,
-              'Content-Type': 'text/plain;charset=UTF-8',
-              'Accept': 'text/x-component',
-              'Referer': _watchUrl,
-              'Origin': 'https://luna-stream.me',
-            },
-            body: jsonEncode([anilistId, pId, '$episodeNumber', episodeNumber, subtype, null]),
-          ).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final parsed = jsonDecode(res.body);
+        final data = parsed is Map ? parsed['data'] : null;
+        final sources = data is Map ? data['sources'] : null;
 
-          if (res.statusCode != 200) return <LunaAnimeResult>[];
-
-          final parsed = _parseRscResponse(res.body);
-          if (parsed == null || parsed['sources'] is! List) return <LunaAnimeResult>[];
-
-          final sources = parsed['sources'] as List;
-          final list = <LunaAnimeResult>[];
-
+        if (sources is List) {
           for (final s in sources) {
             if (s is! Map) continue;
-            final rawUrl = s['url']?.toString();
+            final rawUrl = (s['proxyUrl'] ?? s['url'])?.toString();
             if (rawUrl == null || rawUrl.isEmpty) continue;
 
             final url = _cleanUrl(rawUrl);
             final format = (s['type']?.toString() ?? '').toLowerCase();
-            final isHls = format == 'hls' || format == 'm3u8' || url.contains('.m3u8') || url.contains('.txt');
+            final isHls = format == 'hls' ||
+                format == 'm3u8' ||
+                url.contains('.m3u8') ||
+                url.contains('.txt') ||
+                url.contains('/proxy?url=');
 
-            list.add(LunaAnimeResult(
+            results.add(LunaAnimeResult(
               url: url,
-              server: 'Luna ($pName)',
-              quality: s['quality']?.toString() ?? '1080p',
+              server: 'Luna (Helios)',
+              quality: s['quality']?.toString() ?? 'auto',
               type: isHls ? 'hls' : 'mp4',
               headers: {
                 'User-Agent': _ua,
@@ -119,15 +102,7 @@ class LunaExtractor {
               },
             ));
           }
-          return list;
-        } catch (_) {
-          return <LunaAnimeResult>[];
         }
-      });
-
-      final settled = await Future.wait(futures);
-      for (final list in settled) {
-        results.addAll(list);
       }
     } catch (e) {
       if (kDebugMode) debugPrint('[LunaExtractor] extraction error: $e');

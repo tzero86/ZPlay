@@ -140,7 +140,10 @@ class AniHQExtractor {
         }
 
         final voeMatch = RegExp(r'''data-video=["'](https?://[^"']*voe[^"']*)["']''', caseSensitive: false).firstMatch(html) ??
-            RegExp(r'''href=["'](https?://[^"']*voe[^"']*)["']''', caseSensitive: false).firstMatch(html);
+            RegExp(r'''href=["'](https?://[^"']*voe[^"']*)["']''', caseSensitive: false).firstMatch(html) ??
+            // The embed link no longer sits in an attribute; the page's
+            // JSON-LD VideoObject carries it as "embedUrl".
+            RegExp(r'''"embedUrl"\s*:\s*"(https?://[^"]*voe[^"]*)"''', caseSensitive: false).firstMatch(html);
 
         if (voeMatch != null && voeMatch.group(1) != null) {
           final voeUrl = voeMatch.group(1)!;
