@@ -79,20 +79,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:zplay/pages/search/search_page.dart';
 import 'package:zplay/services/addon/addon_manager.dart';
 import 'package:zplay/services/home/home_page_settings.dart';
 import 'package:zplay/services/layout/device_profile.dart';
 import 'package:zplay/services/metadata/metadata_service.dart';
-import 'package:zplay/services/platform/voice_search.dart';
 import 'package:zplay/services/playback/now_playing_service.dart';
 import 'package:zplay/shell/app_shell.dart';
 import 'package:zplay/services/layout/form_factor.dart';
 import 'package:zplay/shell/app_shell_scope.dart';
-import 'package:zplay/shell/shell_rail.dart';
 import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/movie/movie_card.dart';
-import 'package:zplay/widgets/search/tv_on_screen_keyboard.dart';
 
 /// The device's own canvas: 1920x1080 physical at density 320, so 960x540 dp.
 const Size _televisionCanvas = Size(960, 540);
@@ -262,27 +258,6 @@ bool _pageIsScrolledTo(WidgetTester tester, double offset) {
     }
   }
   return false;
-}
-
-/// Sends the back press the way Android sends it: the engine's own `popRoute`
-/// on `flutter/navigation`, decoded by the binding, walked through the shell's
-/// route observers.
-///
-/// A key event is *not* enough to stand in for it. Android delivers back by
-/// both routes, and `KeyEventResult.handled` on the first cannot stop the
-/// second - the binding dispatches `popRoute` without consulting the key path
-/// at all. A test that sends only the key event therefore cannot see the defect
-/// these back tests exist for.
-Future<void> _pressPlatformBack(WidgetTester tester) async {
-  final ByteData message = const JSONMethodCodec().encodeMethodCall(
-    const MethodCall('popRoute'),
-  );
-  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-    'flutter/navigation',
-    message,
-    (_) {},
-  );
-  await tester.pump();
 }
 
 Future<void> _pumpTelevisionShell(WidgetTester tester) async {

@@ -94,18 +94,6 @@ void main() {
   ///
   /// **The physical key has to be supplied by hand.** `LogicalKeyboardKey.goBack`
   /// has no physical mapping in the simulator's US-layout tables, so
-  /// `tester.sendKeyEvent(LogicalKeyboardKey.goBack)` asserts inside
-  /// `KeyEventSimulator._findPhysicalKey` before any handler is reached - the
-  /// event never exists. Android delivers BACK as keycode 4, and this framework's
-  /// own Android table maps keycode 4 to `PhysicalKeyboardKey.digit3` (those
-  /// tables are keyed by the platform's keycode, not by HID usage), so this is
-  /// the event the engine sends for that press: logical `goBack`, which is the
-  /// whole of what the page reads, and a physical key the simulator can look up.
-  Future<void> pressBack(WidgetTester tester) => tester.sendKeyEvent(
-    LogicalKeyboardKey.goBack,
-    physicalKey: PhysicalKeyboardKey.digit3,
-  );
-
   /// Mount the page and let the availability answer land, so the microphone -
   /// if this device has one - is on screen before anything is asked of focus.
   Future<void> openSearchPage(WidgetTester tester) async {
@@ -169,7 +157,8 @@ void main() {
     expect(
       find.descendant(of: card, matching: find.byType(FocusableWrapper)),
       findsOneWidget,
-      reason: 'and it is a control of the root D-pad layer, like every other one',
+      reason:
+          'and it is a control of the root D-pad layer, like every other one',
     );
 
     // The nearest `Focus` above the field is the card's, and the centre button on
@@ -183,7 +172,11 @@ void main() {
     // The ring follows the focus change on the next frame.
     await tester.pump();
 
-    expect(cardNode.hasPrimaryFocus, isTrue, reason: 'the remote is on the box');
+    expect(
+      cardNode.hasPrimaryFocus,
+      isTrue,
+      reason: 'the remote is on the box',
+    );
 
     final field = tester.widget<EditableText>(find.byType(EditableText));
     expect(
@@ -272,7 +265,6 @@ void main() {
     );
   });
 
-
   testWidgets('a pointer device still opens with the field focused', (
     tester,
   ) async {
@@ -305,8 +297,6 @@ void main() {
           'focuses a text field by pointing at it',
     );
   });
-
-
 
   testWidgets('a pointer device keeps the field on BACK', (tester) async {
     // Nothing about a phone or a desktop changes: there is no remote to lose,

@@ -29,7 +29,6 @@ import 'package:zplay/services/layout/form_factor.dart';
 import 'package:zplay/services/metadata/metadata_service.dart';
 import 'package:zplay/shell/app_shell_scope.dart';
 import 'package:zplay/widgets/common/card_poster_frame.dart';
-import 'package:zplay/widgets/common/focusable_card.dart';
 import 'package:zplay/widgets/movie/movie_card.dart';
 
 import '../support/tv_nav_harness.dart';
@@ -144,15 +143,21 @@ void main() {
     for (var i = 0; i < card.evaluate().length; i++) {
       if (tester.getRect(card.at(i)) == cell) {
         return tester.getRect(
-          find.descendant(of: card.at(i), matching: find.byType(CardPosterFrame)).first,
+          find
+              .descendant(
+                of: card.at(i),
+                matching: find.byType(CardPosterFrame),
+              )
+              .first,
         );
       }
     }
     throw StateError('no card at $cell');
   }
 
-  testWidgets('the columns are the width of the card that is drawn',
-      (tester) async {
+  testWidgets('the columns are the width of the card that is drawn', (
+    tester,
+  ) async {
     await mountBrowse(tester);
 
     final row = topRow(tester);
@@ -163,7 +168,8 @@ void main() {
       expect(
         cell.width - art.width,
         lessThanOrEqualTo(8),
-        reason: 'a column the width band asked for leaves the 112 dp card '
+        reason:
+            'a column the width band asked for leaves the 112 dp card '
             'drowning in empty canvas: $cell against $art',
       );
     }
@@ -177,13 +183,17 @@ void main() {
     expect(art.height, closeTo(166.9, 1));
   });
 
-  testWidgets('the columns are spread evenly, with even outer margins',
-      (tester) async {
+  testWidgets('the columns are spread evenly, with even outer margins', (
+    tester,
+  ) async {
     await mountBrowse(tester);
 
     final row = topRow(tester);
-    expect(row.length, greaterThanOrEqualTo(6),
-        reason: 'four sparse columns use barely half the canvas');
+    expect(
+      row.length,
+      greaterThanOrEqualTo(6),
+      reason: 'four sparse columns use barely half the canvas',
+    );
 
     expect(row.first.left, closeTo(_margin, 0.5));
     expect(row.last.right, closeTo(_canvasWidth - _margin, 0.5));
@@ -192,7 +202,8 @@ void main() {
       expect(
         row[i].left - row[i - 1].right,
         closeTo(_gap, 0.5),
-        reason: 'the gap between columns is uniform, not a dead band at the end',
+        reason:
+            'the gap between columns is uniform, not a dead band at the end',
       );
     }
   });

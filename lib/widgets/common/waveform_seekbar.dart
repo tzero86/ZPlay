@@ -48,6 +48,7 @@ class WaveformSeekbar extends StatefulWidget {
     MusicSeekbarStyle style = MusicSeekbarStyle.waveformEqualizer,
     this.compact = false,
   }) : _look = _SeekbarLook.music,
+       // ignore: prefer_initializing_formals
        _style = style;
 
   WaveformSeekbar.audiobook({
@@ -58,6 +59,7 @@ class WaveformSeekbar extends StatefulWidget {
     this.isPlaying = false,
     AudiobookSeekbarStyle style = AudiobookSeekbarStyle.audioWaveformCanvas,
   }) : _look = _SeekbarLook.audiobook,
+       // ignore: prefer_initializing_formals
        _style = style,
        compact = false;
 

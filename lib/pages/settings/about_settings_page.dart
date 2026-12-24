@@ -28,9 +28,7 @@ class AboutSettingsPage extends StatelessWidget {
                   height: 72,
                   decoration: BoxDecoration(
                     color: tokens.accent,
-                    borderRadius: BorderRadius.circular(
-                      ZplayLookRadius.card,
-                    ),
+                    borderRadius: BorderRadius.circular(ZplayLookRadius.card),
                   ),
                   child: Icon(
                     Icons.play_arrow_rounded,
@@ -47,7 +45,9 @@ class AboutSettingsPage extends StatelessWidget {
                 FutureBuilder<PackageInfo>(
                   future: PackageInfo.fromPlatform(),
                   builder: (context, snapshot) {
-                    final version = snapshot.hasData ? snapshot.data!.version : '1.1.6';
+                    final version = snapshot.hasData
+                        ? snapshot.data!.version
+                        : '1.1.6';
                     return Text(
                       'Version $version • Next-Gen Streaming Hub',
                       style: ZplayType.label.toStyle(
@@ -70,9 +70,7 @@ class AboutSettingsPage extends StatelessWidget {
               children: [
                 Text(
                   'Universal Entertainment Ecosystem',
-                  style: ZplayType.subtitle.toStyle(
-                    color: tokens.textPrimary,
-                  ),
+                  style: ZplayType.subtitle.toStyle(color: tokens.textPrimary),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -97,25 +95,29 @@ class AboutSettingsPage extends StatelessWidget {
           _buildTechTile(
             context: context,
             title: 'High-Performance Video Engine',
-            subtitle: 'Powered by embedded media_kit / libmpv with hardware-accelerated decoding.',
+            subtitle:
+                'Powered by embedded media_kit / libmpv with hardware-accelerated decoding.',
           ),
           const SizedBox(height: 10),
           _buildTechTile(
             context: context,
             title: 'Debrid & Multi-Source Scrapers',
-            subtitle: 'Direct high-speed cloud playback via Real-Debrid, TorBox, and Stremio addons.',
+            subtitle:
+                'Direct high-speed cloud playback via Real-Debrid, TorBox, and Stremio addons.',
           ),
           const SizedBox(height: 10),
           _buildTechTile(
             context: context,
             title: 'Liquid Glass GLSL Shaders',
-            subtitle: 'Custom real-time optical refraction, lenses, and fluid physics.',
+            subtitle:
+                'Custom real-time optical refraction, lenses, and fluid physics.',
           ),
           const SizedBox(height: 10),
           _buildTechTile(
             context: context,
             title: 'Trakt & Cloud Synchronization',
-            subtitle: 'Cross-platform watchlist, episode tracking, and playback scrobbling.',
+            subtitle:
+                'Cross-platform watchlist, episode tracking, and playback scrobbling.',
           ),
 
           const SizedBox(height: 24),
@@ -184,9 +186,7 @@ class AboutSettingsPage extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: ZplayType.subtitle.toStyle(
-                    color: tokens.textPrimary,
-                  ),
+                  style: ZplayType.subtitle.toStyle(color: tokens.textPrimary),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -282,7 +282,7 @@ class AboutSettingsPage extends StatelessWidget {
       subtitle:
           'ZPlay is a modified version of PlayTorrio V3, distributed under the '
           'GNU General Public License v3.0. Its remote and D-pad navigation is '
-          "ported from VyseTV by Ayman (also GPL-3.0). Tap to read the licence.",
+          'ported from VyseTV by Ayman (also GPL-3.0). Tap to read the licence.',
       trailing: Icon(
         Icons.chevron_right_rounded,
         size: 20,
@@ -291,7 +291,8 @@ class AboutSettingsPage extends StatelessWidget {
       onTap: () => showLicensePage(
         context: context,
         applicationName: 'ZPlay',
-        applicationLegalese: 'Copyright (C) 2026 tzero86\n'
+        applicationLegalese:
+            'Copyright (C) 2026 tzero86\n'
             'Based on PlayTorrio V3, Copyright (C) 2026 Ayman\n'
             'https://github.com/tzero86/ZPlay\n'
             'https://github.com/ayman708-UX/PlayTorrioV3\n\n'
@@ -365,10 +366,7 @@ class _CreditTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: trailing,
-            ),
+            Padding(padding: const EdgeInsets.only(top: 2), child: trailing),
           ],
         ),
       ),

@@ -3,7 +3,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zplay/shell/app_shell.dart';
 import 'package:zplay/shell/app_shell_scope.dart';
 import 'package:zplay/shell/side_rail.dart';
 
@@ -33,7 +32,8 @@ Widget _rail({
                 liveTvSelected: liveTv,
                 onSelect: (s) => taps?.add(s),
                 onLiveTv: onLiveTv ?? () {},
-                pageActions: actions ?? ValueNotifier(const <ShellPageAction>[]),
+                pageActions:
+                    actions ?? ValueNotifier(const <ShellPageAction>[]),
                 expanded: open,
               ),
             ),
@@ -73,36 +73,60 @@ void main() {
   });
 
   Iterable<BoxDecoration> decorationsOf(WidgetTester t) => t
-      .widgetList<DecoratedBox>(find.descendant(of: find.byType(SideRail), matching: find.byType(DecoratedBox)))
+      .widgetList<DecoratedBox>(
+        find.descendant(
+          of: find.byType(SideRail),
+          matching: find.byType(DecoratedBox),
+        ),
+      )
       .map((d) => d.decoration)
       .whereType<BoxDecoration>();
 
   Finder scrimFinder() => find.descendant(
-        of: find.byType(SideRail),
-        matching: find.byWidgetPredicate(
-          (w) => w is DecoratedBox && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).gradient is LinearGradient,
-        ),
-      );
+    of: find.byType(SideRail),
+    matching: find.byWidgetPredicate(
+      (w) =>
+          w is DecoratedBox &&
+          w.decoration is BoxDecoration &&
+          (w.decoration as BoxDecoration).gradient is LinearGradient,
+    ),
+  );
 
-  testWidgets('rail has no opaque background or border, collapsed or expanded', (t) async {
-    size(t);
-    for (final open in [false, true]) {
-      await t.pumpWidget(_rail(expanded: open));
-      await t.pumpAndSettle();
-      final rail = t.widget<AnimatedContainer>(
-        find.descendant(of: find.byType(SideRail), matching: find.byType(AnimatedContainer)).first,
-      );
-      final deco = rail.decoration as BoxDecoration?;
-      expect(deco?.color == null || deco!.color!.a == 0, isTrue, reason: 'open=$open');
-      expect(rail.foregroundDecoration, isNull, reason: 'open=$open');
-      for (final d in decorationsOf(t).where((d) => d.gradient == null && d.borderRadius == null)) {
-        expect(d.color == null || d.color!.a == 0, isTrue);
-        expect(d.border, isNull);
+  testWidgets(
+    'rail has no opaque background or border, collapsed or expanded',
+    (t) async {
+      size(t);
+      for (final open in [false, true]) {
+        await t.pumpWidget(_rail(expanded: open));
+        await t.pumpAndSettle();
+        final rail = t.widget<AnimatedContainer>(
+          find
+              .descendant(
+                of: find.byType(SideRail),
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        );
+        final deco = rail.decoration as BoxDecoration?;
+        expect(
+          deco?.color == null || deco!.color!.a == 0,
+          isTrue,
+          reason: 'open=$open',
+        );
+        expect(rail.foregroundDecoration, isNull, reason: 'open=$open');
+        for (final d in decorationsOf(
+          t,
+        ).where((d) => d.gradient == null && d.borderRadius == null)) {
+          expect(d.color == null || d.color!.a == 0, isTrue);
+          expect(d.border, isNull);
+        }
       }
-    }
-  });
+    },
+  );
 
-  testWidgets('expanded rail shows a gradient scrim, hidden when collapsed', (t) async {
+  testWidgets('expanded rail shows a gradient scrim, hidden when collapsed', (
+    t,
+  ) async {
     size(t);
     await t.pumpWidget(_rail(expanded: true));
     await t.pumpAndSettle();
@@ -110,26 +134,79 @@ void main() {
     final g = (scrim.decoration as BoxDecoration).gradient! as LinearGradient;
     expect(g.colors.first.a, greaterThan(0.9));
     expect(g.colors.last.a, 0);
-    expect(find.ancestor(of: scrimFinder(), matching: find.byType(IgnorePointer)), findsWidgets);
-    expect(t.widget<AnimatedOpacity>(find.ancestor(of: scrimFinder(), matching: find.byType(AnimatedOpacity)).first).opacity, 1);
+    expect(
+      find.ancestor(of: scrimFinder(), matching: find.byType(IgnorePointer)),
+      findsWidgets,
+    );
+    expect(
+      t
+          .widget<AnimatedOpacity>(
+            find
+                .ancestor(
+                  of: scrimFinder(),
+                  matching: find.byType(AnimatedOpacity),
+                )
+                .first,
+          )
+          .opacity,
+      1,
+    );
 
     await t.pumpWidget(_rail());
     await t.pumpAndSettle();
-    expect(t.widget<AnimatedOpacity>(find.ancestor(of: scrimFinder(), matching: find.byType(AnimatedOpacity)).first).opacity, 0);
+    expect(
+      t
+          .widget<AnimatedOpacity>(
+            find
+                .ancestor(
+                  of: scrimFinder(),
+                  matching: find.byType(AnimatedOpacity),
+                )
+                .first,
+          )
+          .opacity,
+      0,
+    );
   });
 
-  testWidgets('the selected slot is marked, and Live TV takes the mark from Browse', (t) async {
-    size(t);
-    await t.pumpWidget(_rail(current: ShellSlot.browse));
-    await t.pumpAndSettle();
-    expect(t.getSemantics(find.bySemanticsLabel('Browse')).flagsCollection.isSelected.toBoolOrNull(), isTrue);
-    await t.pumpWidget(_rail(current: ShellSlot.browse, liveTv: true));
-    await t.pumpAndSettle();
-    expect(t.getSemantics(find.bySemanticsLabel('Browse')).flagsCollection.isSelected.toBoolOrNull(), isFalse);
-    expect(t.getSemantics(find.bySemanticsLabel('Live TV')).flagsCollection.isSelected.toBoolOrNull(), isTrue);
-  });
+  testWidgets(
+    'the selected slot is marked, and Live TV takes the mark from Browse',
+    (t) async {
+      size(t);
+      await t.pumpWidget(_rail(current: ShellSlot.browse));
+      await t.pumpAndSettle();
+      expect(
+        t
+            .getSemantics(find.bySemanticsLabel('Browse'))
+            .flagsCollection
+            .isSelected
+            .toBoolOrNull(),
+        isTrue,
+      );
+      await t.pumpWidget(_rail(current: ShellSlot.browse, liveTv: true));
+      await t.pumpAndSettle();
+      expect(
+        t
+            .getSemantics(find.bySemanticsLabel('Browse'))
+            .flagsCollection
+            .isSelected
+            .toBoolOrNull(),
+        isFalse,
+      );
+      expect(
+        t
+            .getSemantics(find.bySemanticsLabel('Live TV'))
+            .flagsCollection
+            .isSelected
+            .toBoolOrNull(),
+        isTrue,
+      );
+    },
+  );
 
-  testWidgets('tapping an item reports its slot; Live TV reports onLiveTv', (t) async {
+  testWidgets('tapping an item reports its slot; Live TV reports onLiveTv', (
+    t,
+  ) async {
     size(t);
     final taps = <ShellSlot>[];
     var live = 0;
@@ -146,8 +223,17 @@ void main() {
     size(t);
     var fired = 0;
     final actions = ValueNotifier<List<ShellPageAction>>([
-      ShellPageAction(icon: Icons.auto_awesome_rounded, tooltip: 'AI Taste Quiz', onTap: () => fired++, accent: true),
-      ShellPageAction(icon: Icons.calendar_month_rounded, tooltip: 'TV Airing Calendar', onTap: () {}),
+      ShellPageAction(
+        icon: Icons.auto_awesome_rounded,
+        tooltip: 'AI Taste Quiz',
+        onTap: () => fired++,
+        accent: true,
+      ),
+      ShellPageAction(
+        icon: Icons.calendar_month_rounded,
+        tooltip: 'TV Airing Calendar',
+        onTap: () {},
+      ),
     ]);
     addTearDown(actions.dispose);
     await t.pumpWidget(_rail(actions: actions));
@@ -165,9 +251,14 @@ void main() {
   });
 
   group('motion', () {
-    Future<double> widthAfterExpand(WidgetTester t, {required bool reduced, Duration after = Duration.zero}) async {
+    Future<double> widthAfterExpand(
+      WidgetTester t, {
+      required bool reduced,
+      Duration after = Duration.zero,
+    }) async {
       size(t);
-      t.platformDispatcher.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: reduced);
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(disableAnimations: reduced);
       addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
       final open = ValueNotifier(false);
       addTearDown(open.dispose);
@@ -179,12 +270,22 @@ void main() {
       return t.getSize(find.byType(SideRail)).width;
     }
 
-    testWidgets('rail expands to its full width in one frame under disableAnimations', (t) async {
-      expect(await widthAfterExpand(t, reduced: true), SideRail.expandedWidth);
-    });
+    testWidgets(
+      'rail expands to its full width in one frame under disableAnimations',
+      (t) async {
+        expect(
+          await widthAfterExpand(t, reduced: true),
+          SideRail.expandedWidth,
+        );
+      },
+    );
 
     testWidgets('rail animates over ~200 ms normally', (t) async {
-      final mid = await widthAfterExpand(t, reduced: false, after: const Duration(milliseconds: 60));
+      final mid = await widthAfterExpand(
+        t,
+        reduced: false,
+        after: const Duration(milliseconds: 60),
+      );
       expect(mid, greaterThan(SideRail.collapsedWidth));
       expect(mid, lessThan(SideRail.expandedWidth));
       await t.pump(const Duration(milliseconds: 300));

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zplay/pages/search/search_page.dart';
-import 'package:zplay/shell/app_shell.dart';
 import 'package:zplay/shell/app_shell_scope.dart';
 import 'package:zplay/widgets/search/tv_on_screen_keyboard.dart';
 

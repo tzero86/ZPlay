@@ -101,6 +101,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.3
 
+  path_provider_platform_interface: any
+  plugin_platform_interface: any
 dependency_overrides:
   # The package's own repository (ayman708-UX/torrserver_flutter) was deleted, and
   # every desktop build path in 0.0.7 downloads its engine binary from that dead

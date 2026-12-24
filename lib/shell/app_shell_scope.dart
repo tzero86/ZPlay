@@ -48,7 +48,8 @@ class AppShellScope extends InheritedWidget {
 
   /// [railInset] of the nearest shell, or zero outside one.
   static double railInsetOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppShellScope>()?.railInset ?? 0;
+      context.dependOnInheritedWidgetOfExactType<AppShellScope>()?.railInset ??
+      0;
 
   /// The live shell controller. The shell creates one for its whole lifetime and
   /// never swaps it, which is what lets [updateShouldNotify] be false.
@@ -90,8 +91,8 @@ class AppShellController {
     required ValueListenable<ShellSlot> current,
     required bool Function(ShellSlot slot) onSelect,
     required FormFactor Function() formFactor,
-  }) : _current = current,
-       _onSelect = onSelect,
+  }) : _current = current, // ignore: prefer_initializing_formals
+       _onSelect = onSelect, // ignore: prefer_initializing_formals
        _readFormFactor = formFactor;
 
   final ValueListenable<ShellSlot> _current;
@@ -108,7 +109,6 @@ class AppShellController {
   final _VerticalRequest _browseVertical = _VerticalRequest(
     BrowseVertical.moviesAndTv,
   );
-
 
   /// Actions the current page lends to the shell's bar, drawn as icons in the
   /// floating nav capsule on desktop and tablet (see `ShellRail`). Home puts its

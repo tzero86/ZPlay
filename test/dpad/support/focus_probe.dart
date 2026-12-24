@@ -14,10 +14,19 @@ import 'package:zplay/dpad/input_mode_tracker.dart';
 
 /// [home] inside `InputModeTracker > MaterialApp(builder: dpadBuilder)`. Call
 /// [enterRemoteMode] after pumping to switch to D-pad mode.
-Widget dpadHost(Widget home, {GlobalKey<NavigatorState>? navigatorKey, ThemeData? theme}) {
+Widget dpadHost(
+  Widget home, {
+  GlobalKey<NavigatorState>? navigatorKey,
+  ThemeData? theme,
+}) {
   final key = navigatorKey ?? GlobalKey<NavigatorState>();
   return InputModeTracker(
-    child: MaterialApp(navigatorKey: key, theme: theme, builder: dpadBuilder(key), home: home),
+    child: MaterialApp(
+      navigatorKey: key,
+      theme: theme,
+      builder: dpadBuilder(key),
+      home: home,
+    ),
   );
 }
 
@@ -33,7 +42,7 @@ FocusNode focusNodeOf(WidgetTester tester, Finder control) {
   final element = control.evaluate().first;
   // inside a wrapper: nearest enclosing Focus
   final up = Focus.maybeOf(element, scopeOk: false, createDependency: false);
-  if (up != null && up.context != null && !(up.context!.widget is FocusScope)) {
+  if (up != null && up.context != null && up.context!.widget is! FocusScope) {
     // `Focus.maybeOf` from a descendant answers the wrapper's own node
     return up;
   }
@@ -41,7 +50,10 @@ FocusNode focusNodeOf(WidgetTester tester, Finder control) {
   void visit(Element e) {
     if (found != null) return;
     if (e.widget is Focus) {
-      e.visitChildElements((c) => found ??= Focus.maybeOf(c, scopeOk: false, createDependency: false));
+      e.visitChildElements(
+        (c) =>
+            found ??= Focus.maybeOf(c, scopeOk: false, createDependency: false),
+      );
       return;
     }
     e.visitChildElements(visit);

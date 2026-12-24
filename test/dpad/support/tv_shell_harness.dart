@@ -87,8 +87,9 @@ Future<void> tvShellSetUp() async {
     'zplay_p2p_warning_never_show': true,
   });
   MetadataService.client = MockClient((request) async {
-    if (request.url.path.contains('/catalog/'))
+    if (request.url.path.contains('/catalog/')) {
       return http.Response(_catalogBody(), 200);
+    }
     return http.Response(jsonEncode(<String, Object?>{}), 200);
   });
   MetadataService.clearCache();

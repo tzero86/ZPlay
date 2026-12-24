@@ -17,8 +17,9 @@ void main() {
     IptvAliveChecker.probeOverride = originalProbe;
   });
 
-  testWidgets('stale saved feeds are re-probed and marked working',
-      (tester) async {
+  testWidgets('stale saved feeds are re-probed and marked working', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     const portal = IptvPortal(
       url: 'http://panel.test',
@@ -26,7 +27,7 @@ void main() {
       password: 'pass',
       source: 'Saved',
     );
-    final hit = ChannelHit(
+    const hit = ChannelHit(
       portal: VerifiedPortal(
         portal: portal,
         name: 'Saved panel',
@@ -34,7 +35,7 @@ void main() {
         maxConnections: '',
         activeConnections: '',
       ),
-      stream: const IptvStream(
+      stream: IptvStream(
         streamId: '123',
         name: 'F1 feed',
         icon: '',
@@ -48,7 +49,8 @@ void main() {
     await IptvAliveStore.save(
       portal.key,
       AliveSnapshot(
-        checkedAt: DateTime.now().millisecondsSinceEpoch -
+        checkedAt:
+            DateTime.now().millisecondsSinceEpoch -
             const Duration(days: 2).inMilliseconds,
         aliveIds: const <String>{},
       ),

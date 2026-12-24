@@ -110,8 +110,9 @@ class AnimeScraperService {
                 }
               })
               .catchError((e) {
-                if (kDebugMode)
+                if (kDebugMode) {
                   debugPrint('[AnimeScraper] MegaPlay ($cat) error: $e');
+                }
               }),
         );
       }
@@ -156,8 +157,9 @@ class AnimeScraperService {
                 }
               })
               .catchError((e) {
-                if (kDebugMode)
+                if (kDebugMode) {
                   debugPrint('[AnimeScraper] ReCloud ($cat) error: $e');
+                }
               }),
         );
       }
@@ -204,8 +206,9 @@ class AnimeScraperService {
                 }
               })
               .catchError((e) {
-                if (kDebugMode)
+                if (kDebugMode) {
                   debugPrint('[AnimeScraper] TryEmbed ($cat) error: $e');
+                }
               }),
         );
       }
@@ -244,8 +247,9 @@ class AnimeScraperService {
                   }
                 })
                 .catchError((e) {
-                  if (kDebugMode)
+                  if (kDebugMode) {
                     debugPrint('[AnimeScraper] AniDB ($cat) error: $e');
+                  }
                 }),
           );
         }
@@ -318,8 +322,9 @@ class AnimeScraperService {
                 }
               })
               .catchError((e) {
-                if (kDebugMode)
+                if (kDebugMode) {
                   debugPrint('[AnimeScraper] Luna ($cat) error: $e');
+                }
               }),
         );
       }
@@ -360,8 +365,9 @@ class AnimeScraperService {
                   }
                 })
                 .catchError((e) {
-                  if (kDebugMode)
+                  if (kDebugMode) {
                     debugPrint('[AnimeScraper] AniHQ ($cat) error: $e');
+                  }
                 }),
           );
         }
@@ -403,8 +409,9 @@ class AnimeScraperService {
                 }
               })
               .catchError((e) {
-                if (kDebugMode)
+                if (kDebugMode) {
                   debugPrint('[AnimeScraper] AniPM ($cat) error: $e');
+                }
               }),
         );
       }
@@ -444,8 +451,9 @@ class AnimeScraperService {
                 }
               })
               .catchError((e) {
-                if (kDebugMode)
+                if (kDebugMode) {
                   debugPrint('[AnimeScraper] VidNest ($cat) error: $e');
+                }
               }),
         );
       }
@@ -521,8 +529,9 @@ class AnimeScraperService {
               }
             }
           } catch (e) {
-            if (kDebugMode)
+            if (kDebugMode) {
               debugPrint('[AnimeScraper] CloudStream anime scrape error: $e');
+            }
           }
         }());
       }
@@ -603,8 +612,9 @@ class AnimeScraperService {
                   }
                 })
                 .catchError((e) {
-                  if (kDebugMode)
+                  if (kDebugMode) {
                     debugPrint('[AnimeScraper] In-player MegaPlay error: $e');
+                  }
                 }),
           );
         }
@@ -652,8 +662,9 @@ class AnimeScraperService {
                   }
                 })
                 .catchError((e) {
-                  if (kDebugMode)
+                  if (kDebugMode) {
                     debugPrint('[AnimeScraper] In-player ReCloud error: $e');
+                  }
                 }),
           );
         }
@@ -700,8 +711,9 @@ class AnimeScraperService {
                   }
                 })
                 .catchError((e) {
-                  if (kDebugMode)
+                  if (kDebugMode) {
                     debugPrint('[AnimeScraper] In-player TryEmbed error: $e');
+                  }
                 }),
           );
         }
@@ -734,8 +746,9 @@ class AnimeScraperService {
                 }
               })
               .catchError((e) {
-                if (kDebugMode)
+                if (kDebugMode) {
                   debugPrint('[AnimeScraper] In-player Dulo error: $e');
+                }
               }),
         );
       }
@@ -774,8 +787,9 @@ class AnimeScraperService {
                   }
                 })
                 .catchError((e) {
-                  if (kDebugMode)
+                  if (kDebugMode) {
                     debugPrint('[AnimeScraper] In-player AniDB error: $e');
+                  }
                 }),
           );
         }
@@ -817,10 +831,11 @@ class AnimeScraperService {
                   }
                 })
                 .catchError((e) {
-                  if (kDebugMode)
+                  if (kDebugMode) {
                     debugPrint(
                       '[AnimeScraper] In-player Luna ($cat) error: $e',
                     );
+                  }
                 }),
           );
         }
@@ -862,10 +877,11 @@ class AnimeScraperService {
                   }
                 })
                 .catchError((e) {
-                  if (kDebugMode)
+                  if (kDebugMode) {
                     debugPrint(
                       '[AnimeScraper] In-player AniHQ ($cat) error: $e',
                     );
+                  }
                 }),
           );
         }
@@ -908,10 +924,11 @@ class AnimeScraperService {
                   }
                 })
                 .catchError((e) {
-                  if (kDebugMode)
+                  if (kDebugMode) {
                     debugPrint(
                       '[AnimeScraper] In-player AniPM ($cat) error: $e',
                     );
+                  }
                 }),
           );
         }
@@ -953,10 +970,11 @@ class AnimeScraperService {
                   }
                 })
                 .catchError((e) {
-                  if (kDebugMode)
+                  if (kDebugMode) {
                     debugPrint(
                       '[AnimeScraper] In-player VidNest ($cat) error: $e',
                     );
+                  }
                 }),
           );
         }
@@ -1021,8 +1039,9 @@ class AnimeScraperService {
               }
             }
           } catch (e) {
-            if (kDebugMode)
+            if (kDebugMode) {
               debugPrint('[AnimeScraper] CloudStream in-player error: $e');
+            }
           }
         }());
       }

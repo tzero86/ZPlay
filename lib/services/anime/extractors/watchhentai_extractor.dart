@@ -73,8 +73,9 @@ class WatchHentaiExtractor {
       _setHeaders(req, referer: referer);
       final resp = await req.close().timeout(const Duration(seconds: 25));
       if (resp.statusCode != 200) {
-        if (kDebugMode)
+        if (kDebugMode) {
           debugPrint('[WatchHentai] $url HTTP ${resp.statusCode}');
+        }
         await resp.drain<void>();
         return null;
       }
@@ -237,8 +238,9 @@ class WatchHentaiExtractor {
       final html = await _get('$_origin/?s=${Uri.encodeQueryComponent(q)}');
       if (html == null) continue;
       final hits = _parseHits(html);
-      if (kDebugMode)
+      if (kDebugMode) {
         debugPrint('[WatchHentai] search "$q" -> ${hits.length} hits');
+      }
       for (final h in hits) {
         if (allHits.any((x) => x.url == h.url)) continue;
         allHits.add(h);
@@ -263,13 +265,15 @@ class WatchHentaiExtractor {
       }
     }
 
-    if (kDebugMode)
+    if (kDebugMode) {
       debugPrint(
         '[WatchHentai] best: "${best!.title}" score=${bestScore.toStringAsFixed(2)}',
       );
+    }
     if (bestScore < 0.50) {
-      if (kDebugMode)
+      if (kDebugMode) {
         debugPrint('[WatchHentai] best score below threshold, no match');
+      }
       return null;
     }
     return best?.url;
@@ -377,8 +381,9 @@ class WatchHentaiExtractor {
     if (videoHtml == null) return null;
     final jwUrl = _extractStreamUrl(videoHtml);
     if (jwUrl == null) {
-      if (kDebugMode)
+      if (kDebugMode) {
         debugPrint('[WatchHentai] no jwplayer iframe in $videoUrl');
+      }
       return null;
     }
 
@@ -389,8 +394,9 @@ class WatchHentaiExtractor {
     }
     final stream = _pickBestSource(jwHtml);
     if (stream == null) {
-      if (kDebugMode)
+      if (kDebugMode) {
         debugPrint('[WatchHentai] no playable source in jwplayer page');
+      }
       return null;
     }
     if (kDebugMode) debugPrint('[WatchHentai] stream: $stream');
