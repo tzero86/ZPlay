@@ -2,6 +2,12 @@
 
 All notable changes to ZPlay will be documented in this file.
 
+## [2.0.1] - 2026-12-23
+
+- Fixed anime playback failing with "No playable streams found" (MegaPlay now decrypts its current `enc` payload; ReCloud hardened against intermittent origin failures).
+- Revived working anime providers to their current contracts (AniHQ, WatchHentai, Luna, VidNest, TryEmbed, AniPM) and rewired AniDB/Dulo to their new endpoints.
+- Removed dead anime providers (123Anime, Hentaini, AniNeko) that no longer have a usable source.
+
 ## [2.0.0] - 2026-12-19
 
 ZPlay 2.0 is a new look and a new way to start watching. Pages are pure black and lit by the artwork you are looking at, with a new coral logo. Click and play: Play picks a working source by itself, and Torrentio (no key needed), Public Domain Movies and Archive Cinema come preinstalled, so it works without any account. Television navigation was rebuilt around a D-pad-first side rail, and the player is new, with a side panel, Up Next, chapters, subtitle sync and remembered subtitle timing.
